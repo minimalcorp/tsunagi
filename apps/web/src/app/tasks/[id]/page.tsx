@@ -181,7 +181,7 @@ export default function TaskDetailPage({ params }: TaskDetailPageProps) {
     }
   };
 
-  // タブ作成（新規tab_idを返す。markdown は同じファイルのタブがあればそれを返す）
+  // タブ作成（新規tab_idを返す。file は同じファイルのタブがあればそれを返す）
   const handleTabCreate = async (
     mode: Tab['mode'] = 'claude',
     options: TabCreateOptions = {}
@@ -195,8 +195,8 @@ export default function TaskDetailPage({ params }: TaskDetailPageProps) {
 
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        if (mode === 'markdown') {
-          toast.error(undefined, 'Markdown を開けませんでした', body.error ?? response.statusText);
+        if (mode === 'file') {
+          toast.error(undefined, 'ファイルを開けませんでした', body.error ?? response.statusText);
           return undefined;
         }
         throw new Error('Failed to create tab');
@@ -217,9 +217,9 @@ export default function TaskDetailPage({ params }: TaskDetailPageProps) {
     }
   };
 
-  // Markdown タブの表示ファイル差し替え（相対リンク）。既に開いているファイルならそのタブへ切り替える
-  const handleMarkdownNavigate = async (tabId: string, filePath: string) => {
-    const opened = tabs.find((t) => t.mode === 'markdown' && t.filePath === filePath);
+  // File タブの表示ファイル差し替え（相対リンク）。既に開いているファイルならそのタブへ切り替える
+  const handleFileNavigate = async (tabId: string, filePath: string) => {
+    const opened = tabs.find((t) => t.mode === 'file' && t.filePath === filePath);
     if (opened) {
       setActiveTabId(opened.tab_id);
       return;
@@ -237,32 +237,31 @@ export default function TaskDetailPage({ params }: TaskDetailPageProps) {
     } catch (error) {
       toast.error(
         undefined,
-        'Markdown を開けませんでした',
+        'ファイルを開けませんでした',
         error instanceof Error ? error.message : undefined
       );
     }
   };
 
-  // Markdown タブの未読（エージェントが開いた手順書）は、そのタブを表示した時に落とす
+  // File タブの未読（エージェントが開いたファイル）は、そのタブを表示した時に落とす
   const activeTab = tabs.find((t) => t.tab_id === activeTabId);
-  const unreadMarkdownTabId =
-    activeTab?.mode === 'markdown' && activeTab.unread ? activeTab.tab_id : null;
+  const unreadFileTabId = activeTab?.mode === 'file' && activeTab.unread ? activeTab.tab_id : null;
   useEffect(() => {
-    if (!unreadMarkdownTabId) return;
-    fetch(apiUrl(`/api/tasks/${id}/tabs/${unreadMarkdownTabId}`), {
+    if (!unreadFileTabId) return;
+    fetch(apiUrl(`/api/tasks/${id}/tabs/${unreadFileTabId}`), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ unread: false }),
     })
       .then(() =>
         setTabs((prev) =>
-          prev.map((t) => (t.tab_id === unreadMarkdownTabId ? { ...t, unread: false } : t))
+          prev.map((t) => (t.tab_id === unreadFileTabId ? { ...t, unread: false } : t))
         )
       )
       .catch(() => {
         // 既読化の失敗は表示に影響しない
       });
-  }, [id, unreadMarkdownTabId]);
+  }, [id, unreadFileTabId]);
 
   // タブ削除
   const handleTabDelete = async (tab_id: string) => {
@@ -501,7 +500,7 @@ export default function TaskDetailPage({ params }: TaskDetailPageProps) {
               onTabCreate={handleTabCreate}
               onTabDelete={handleTabDelete}
               onTabRename={handleTabRename}
-              onMarkdownNavigate={handleMarkdownNavigate}
+              onFileNavigate={handleFileNavigate}
               onAgentStatusChange={handleAgentStatusChange}
             />
           ) : (

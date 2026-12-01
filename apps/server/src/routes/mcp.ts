@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { Server as SocketIOServer } from 'socket.io';
 import { prisma } from '../lib/db.js';
-import { LocalFileError, markdownViewerUrl } from '../lib/markdown-file.js';
-import { openMarkdownTab } from '../lib/services/markdown-tab.js';
+import { LocalFileError, fileViewerUrl } from '../lib/local-file.js';
+import { openFileTab } from '../lib/services/file-tab.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -229,8 +229,30 @@ function createMcpServer(io?: SocketIOServer): Server {
         },
       },
       {
+        name: 'tsunagi_open_file',
+        description:
+          'ファイルをタスク詳細の File Viewer タブで開き、ユーザーがエディタを開かずに確認できるようにする。' +
+          '拡張子で viewer を選ぶ: Markdown（.md / .markdown。GFM・mermaid・タスクリストのチェック書き戻し）、' +
+          '画像（.png / .jpg / .jpeg / .gif / .webp / .avif / .svg）、動画（.mp4 / .m4v / .webm / .mov）。' +
+          'ファイルが更新されると表示も自動で更新される。同じファイルのタブがあれば再利用する。' +
+          'ユーザーの表示中タブは切り替えず未読表示になる。' +
+          'id, session_id, cwd のいずれか1つ以上でタスクを指定する(必須)。',
+        inputSchema: {
+          type: 'object',
+          required: ['path'],
+          properties: {
+            path: {
+              type: 'string',
+              description: '開くファイルの絶対パス（worktree 外も可）',
+            },
+            ...taskIdentifierProperties,
+          },
+        },
+      },
+      {
         name: 'tsunagi_open_markdown',
         description:
+          '（tsunagi_open_file の旧名。Markdown 以外も開ける tsunagi_open_file を使う）' +
           'Markdown ファイル（手順書・チェックリスト等）をタスク詳細の Markdown Viewer タブで開く。' +
           'GFM のタスクリスト・mermaid・alert を表示でき、ユーザーがチェックした結果は元ファイルに書き戻される。' +
           '同じファイルのタブがあれば再利用する。ユーザーの表示中タブは切り替えず未読表示になる。' +
@@ -420,6 +442,7 @@ function createMcpServer(io?: SocketIOServer): Server {
           return { content: [{ type: 'text', text: JSON.stringify(tab, null, 2) }] };
         }
 
+        case 'tsunagi_open_file':
         case 'tsunagi_open_markdown': {
           checkTypos(args as Record<string, unknown> | undefined);
           const {
@@ -437,11 +460,11 @@ function createMcpServer(io?: SocketIOServer): Server {
           if (!task) throw new TaskServiceError('Task not found', 'TASK_NOT_FOUND');
           let result;
           try {
-            result = await openMarkdownTab(task.id, filePath, { unread: true, io });
+            result = await openFileTab(task.id, filePath, { unread: true, io });
           } catch (error) {
             if (error instanceof LocalFileError) {
               return {
-                content: [{ type: 'text', text: `Cannot open markdown: ${error.message}` }],
+                content: [{ type: 'text', text: `Cannot open file: ${error.message}` }],
                 isError: true,
               };
             }
@@ -458,9 +481,9 @@ function createMcpServer(io?: SocketIOServer): Server {
                     tabId: result.tab.tab_id,
                     reused: result.reused,
                     path: realPath,
-                    viewerUrl: markdownViewerUrl(realPath),
+                    viewerUrl: fileViewerUrl(realPath),
                     message:
-                      'Opened in the task detail Markdown tab. Share viewerUrl with the user as well.',
+                      'Opened in the task detail file viewer tab. Share viewerUrl with the user as well.',
                   },
                   null,
                   2

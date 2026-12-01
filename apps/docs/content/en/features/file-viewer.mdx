@@ -1,0 +1,49 @@
+---
+title: File Viewer
+description: Check Markdown, images, and videos created by Claude in a task detail tab without opening an editor.
+---
+
+import { Callout } from 'nextra/components';
+
+# File Viewer
+
+Shows a local file in a task detail tab. The viewer is chosen by the file extension.
+
+| Kind     | Extensions                                          | Display                                                  |
+| -------- | --------------------------------------------------- | -------------------------------------------------------- |
+| Markdown | `.md` `.markdown`                                   | [Markdown Viewer](/en/features/markdown-viewer/)         |
+| Image    | `.png` `.jpg` `.jpeg` `.gif` `.webp` `.avif` `.svg` | Fit / actual size (click to toggle), dimensions and size |
+| Video    | `.mp4` `.m4v` `.webm` `.mov`                        | Browser video player (seekable)                          |
+
+The view updates automatically when the file changes.
+
+## Opening a file
+
+| Method              | Details                                                                                                        |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Task detail tab     | Use the <kbd>FolderOpen</kbd> button in the tab bar to pick a file or enter an absolute path                   |
+| Claude Code / Codex | After writing an image, video, or runbook, the agent calls the MCP tool `tsunagi_open_file` and shares the URL |
+
+<Callout type="info">
+  Tabs opened by an agent are added with an unread dot without switching your current tab. An
+  existing tab for the same file is reused.
+</Callout>
+
+## File list
+
+The list under the <kbd>FolderOpen</kbd> button can be filtered by kind (All / Markdown / Image / Video).
+
+| Section             | Details                                                                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edited files        | Files the task's agents wrote with edit tools (Claude Code Write / Edit etc., Codex apply_patch), including files outside the worktree or ignored by `.gitignore` |
+| Uncommitted changes | Supported files git reports as uncommitted in the worktree (modified, added, untracked; newest first, excluding `.gitignore` targets)                             |
+
+<Callout type="warning">
+  Files created through Bash (script output, `cp`, etc.) are not listed under "Edited files".
+  Uncommitted files inside the worktree appear under "Uncommitted changes"; otherwise have the agent
+  open them with `tsunagi_open_file` or enter the path.
+</Callout>
+
+## Limitations
+
+- Only absolute paths with the extensions above can be opened (Markdown up to 5MB, images up to 50MB)

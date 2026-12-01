@@ -19,16 +19,16 @@ GitHub Flavored Markdown で書く。Viewer は以下を表示できる。
 - 注意書きは alert: `> [!NOTE]` / `> [!TIP]` / `> [!IMPORTANT]` / `> [!WARNING]` / `> [!CAUTION]`
 - 流れや構成は ` ```mermaid ` で図にする（Viewer 内でパン・ズームできる）
 - コマンドはコードブロック、比較は表
-- 画像・他の .md へのリンクは相対パスで書ける
+- 画像・動画・他の .md へのリンクは相対パスで書ける（クリックで Viewer に開く）
 
 ## 開き方
 
-1. ファイルを書き出したら、絶対パスで `tsunagi_open_markdown` を呼ぶ
+1. ファイルを書き出したら、絶対パスで `tsunagi_open_file` を呼ぶ（古い環境で無ければ `tsunagi_open_markdown`）
    - 現在のタスクの指定は `tsunagi-task` skill と同じ（`session_id` に環境変数 `TSUNAGI_SESSION_ID`、無ければ `cwd`）
    - 同じファイルのタブがあれば再利用される。ユーザーの表示中タブは切り替わらず、タブに未読ドットが付く
 2. 返却された `viewerUrl` をユーザーに提示する（ターミナルからクリックで単体ページを開ける）
 
-`tsunagi_open_markdown` が使えない環境では、次の URL を提示する（パスは URL エンコードする）:
+どちらのツールも使えない環境では、次の URL を提示する（パスは URL エンコードする）:
 
 ```
 http://localhost:${TSUNAGI_SERVER_PORT:-2791}/markdown-viewer?path=<絶対パス>

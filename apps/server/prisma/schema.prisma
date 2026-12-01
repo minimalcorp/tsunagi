@@ -44,8 +44,9 @@ model Task {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  repository Repository @relation(fields: [repoId], references: [id], onDelete: Cascade)
-  tabs       Tab[]
+  repository  Repository   @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  tabs        Tab[]
+  editedFiles EditedFile[]
 
   @@index([owner, repo])
   @@index([status])
@@ -59,7 +60,7 @@ model Tab {
   taskId       String    @map("task_id")
   order        Int       // タブ表示用の連番
   status       String    // 'idle' | 'running' | 'success' | 'error'
-  mode         String    @default("claude") // 'terminal' | 'claude' | 'codex' | 'local' | 'markdown'（local: ローカルLLMで起動するclaude。旧 'ollama' / 'lmstudio' も local 扱い。markdown: Markdown Viewer、PTY なし）
+  mode         String    @default("claude") // 'terminal' | 'claude' | 'codex' | 'local' | 'file'（local: ローカルLLMで起動するclaude。旧 'ollama' / 'lmstudio' も local 扱い。file: File Viewer、PTY なし。旧 'markdown' も file 扱い）
   createdAt    DateTime  @default(now()) @map("created_at")
   startedAt    DateTime  @map("started_at")
   completedAt  DateTime? @map("completed_at")
@@ -72,7 +73,7 @@ model Tab {
   name         String?
   // エージェントのセッションタイトル（Claude の ai-title / Codex の thread_name）から自動で付く名前
   autoName     String?   @map("auto_name")
-  // mode='markdown' のタブが表示するファイルの絶対パス（realpath）
+  // mode='file'（旧 'markdown'）のタブが表示するファイルの絶対パス（realpath）
   filePath     String?   @map("file_path")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
@@ -119,4 +120,21 @@ model AppSetting {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("app_settings")
+}
+
+// エージェント（Claude / Codex）が Write / Edit / apply_patch 等で編集したファイル。File Viewer の一覧に出す
+model EditedFile {
+  id       String   @id @default(uuid())
+  taskId   String   @map("task_id")
+  // 最後に編集したタブ（タブ削除後も記録は残す）
+  tabId    String   @map("tab_id")
+  // hook で受け取った絶対パス
+  path     String
+  editedAt DateTime @map("edited_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, path])
+  @@index([taskId, editedAt])
+  @@map("edited_files")
 }

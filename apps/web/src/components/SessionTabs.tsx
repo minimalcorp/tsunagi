@@ -15,7 +15,8 @@ import {
   Pencil,
   FileText,
 } from 'lucide-react';
-import { MarkdownOpenPopover } from '@/components/markdown-viewer/MarkdownOpenPopover';
+import { FileOpenPopover } from '@/components/file-viewer/FileOpenPopover';
+import { FILE_KIND_META, fileKindOf } from '@/components/file-viewer/file-kinds';
 import { basename, type MarkdownOutline } from '@/components/markdown-viewer/markdown-utils';
 import type { AgentTabOption, LocalLlmTabOption, TabStatusEntry } from '@/components/TerminalPanel';
 import { ConfirmDialog } from '@/components/ui/Dialog';
@@ -49,9 +50,10 @@ interface SessionTabsProps {
   onTabRename: (tabId: string, name: string) => void;
   /** タブごとのリアルタイムステータス */
   tabStatusMap?: Map<string, TabStatusEntry>;
-  /** Markdown タブ追加（worktree 内の一覧から選ぶ。省略時はボタン非表示） */
+  /** File タブ追加（編集したファイル・worktree 内の一覧から選ぶ。省略時はボタン非表示） */
   worktreePath?: string;
-  onTabCreateMarkdown?: (filePath: string) => void;
+  taskId?: string;
+  onTabCreateFile?: (filePath: string) => void;
   /** Markdown タブの進捗（マウント済みのタブのみ） */
   markdownOutlines?: Map<string, MarkdownOutline | null>;
 }
@@ -145,7 +147,7 @@ function TabNameInput({
   );
 }
 
-/** Markdown タブの進捗と未読ドット（エージェントが開いた手順書） */
+/** File タブの進捗（Markdown のみ）と未読ドット（エージェントが開いたファイル） */
 function MarkdownTabMeta({
   tab,
   outline,
@@ -167,6 +169,12 @@ function MarkdownTabMeta({
   );
 }
 
+function FileTabIcon({ filePath }: { filePath?: string }) {
+  const kind = filePath ? fileKindOf(filePath) : null;
+  const Icon = kind ? FILE_KIND_META[kind].icon : FileText;
+  return <Icon className="w-3 h-3" />;
+}
+
 export function SessionTabs({
   tabs,
   activeTabId,
@@ -182,7 +190,8 @@ export function SessionTabs({
   onTabRename,
   tabStatusMap,
   worktreePath,
-  onTabCreateMarkdown,
+  taskId,
+  onTabCreateFile,
   markdownOutlines,
 }: SessionTabsProps) {
   const [deleteTarget, setDeleteTarget] = useState<{ tabId: string; isRunning: boolean } | null>(
@@ -200,11 +209,11 @@ export function SessionTabs({
     modeCounts.set(label, count);
     defaultNames.set(tab.tab_id, `${label} ${count}`);
   }
-  // Markdown タブは表示中のファイル名を既定表示にする
+  // File タブは表示中のファイル名を既定表示にする
   const displayName = (tab: Tab) =>
     tab.name ??
     tab.autoName ??
-    (tab.mode === 'markdown' && tab.filePath ? basename(tab.filePath) : undefined) ??
+    (tab.mode === 'file' && tab.filePath ? basename(tab.filePath) : undefined) ??
     defaultNames.get(tab.tab_id) ??
     '';
 
@@ -256,9 +265,9 @@ export function SessionTabs({
             `}
               >
                 <div className="font-medium flex items-center gap-2">
-                  {tab.mode === 'markdown' ? (
-                    <span title={tab.filePath ?? 'Markdown'} className="flex items-center">
-                      <FileText className="w-3 h-3" />
+                  {tab.mode === 'file' ? (
+                    <span title={tab.filePath ?? 'File'} className="flex items-center">
+                      <FileTabIcon filePath={tab.filePath} />
                     </span>
                   ) : tab.mode === 'terminal' ? (
                     <span title="Terminal" className="flex items-center">
@@ -304,7 +313,7 @@ export function SessionTabs({
                       {name}
                     </span>
                   )}
-                  {tab.mode === 'markdown' && (
+                  {tab.mode === 'file' && (
                     <MarkdownTabMeta tab={tab} outline={markdownOutlines?.get(tab.tab_id)} />
                   )}
                 </div>
@@ -336,8 +345,8 @@ export function SessionTabs({
         {/* divider + アクションボタン群 */}
         <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
           <div className="w-px self-stretch bg-theme" />
-          {worktreePath && onTabCreateMarkdown && (
-            <MarkdownOpenPopover worktreePath={worktreePath} onOpen={onTabCreateMarkdown} />
+          {worktreePath && taskId && onTabCreateFile && (
+            <FileOpenPopover worktreePath={worktreePath} taskId={taskId} onOpen={onTabCreateFile} />
           )}
           {onTabCreateTerminal && (
             <Button size="icon" onClick={onTabCreateTerminal} title="Open terminal">

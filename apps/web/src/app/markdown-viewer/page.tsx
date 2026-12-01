@@ -11,6 +11,7 @@ import { MarkdownPathPicker } from '@/components/markdown-viewer/MarkdownPathPic
 import { CopyPathButton, TaskProgress } from '@/components/markdown-viewer/ViewerParts';
 import { basename, shortenHome, viewerHref } from '@/components/markdown-viewer/markdown-utils';
 import { recordRecentFile } from '@/components/markdown-viewer/recent-files';
+import { fileKindOf, standaloneHref } from '@/components/file-viewer/file-kinds';
 import type { MarkdownViewerContext } from '@/components/markdown-viewer/MarkdownViewer';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { getSharedSocket } from '@/lib/socket';
@@ -121,7 +122,11 @@ function MarkdownViewerPage() {
   const filePath = useSearchParams().get('path');
   useDocumentTitle(filePath ? basename(filePath) : 'Markdown Viewer');
 
-  const open = (target: string) => router.push(viewerHref(target));
+  // 画像・動画（Markdown 内のリンク）はブラウザの標準表示で開く
+  const open = (target: string) => {
+    if (fileKindOf(target) === 'markdown') router.push(viewerHref(target));
+    else window.open(standaloneHref(target), '_blank', 'noopener,noreferrer');
+  };
   const openPicker = () => router.push('/markdown-viewer');
 
   if (!filePath) {

@@ -33,6 +33,8 @@ export type NormalizedHookEvent =
       toolName?: string;
       /** todos を更新するツールなら、現在の todos に適用する関数（解釈できなければ null を返す） */
       applyTodos?: (current: Todo[]) => Todo[] | null;
+      /** ファイル編集ツールなら、編集したファイルのうち File Viewer で開けるものの絶対パス */
+      editedPaths?: string[];
     };
 
 export interface HookRequest {

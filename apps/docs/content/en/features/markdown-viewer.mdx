@@ -11,11 +11,11 @@ Renders a local Markdown file as GitHub Flavored Markdown. Clicking a `- [ ]` it
 
 ## Opening a file
 
-| Method              | Details                                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Task detail tab     | Use the <kbd>FileText</kbd> button in the tab bar to pick a .md in the worktree (newest first) or enter an absolute path |
-| Claude Code / Codex | After writing a runbook, the agent calls the MCP tool `tsunagi_open_markdown` and also shares the URL                    |
-| Standalone page     | `http://localhost:2791/markdown-viewer?path=<URL-encoded absolute path>`                                                 |
+| Method              | Details                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Task detail tab     | Use the <kbd>FolderOpen</kbd> button in the tab bar to pick a file or enter an absolute path ([File Viewer](/en/features/file-viewer/)) |
+| Claude Code / Codex | After writing a runbook, the agent calls the MCP tool `tsunagi_open_file` and also shares the URL                                       |
+| Standalone page     | `http://localhost:2791/markdown-viewer?path=<URL-encoded absolute path>`                                                                |
 
 Without `path`, the standalone page shows a path input and recently opened files.
 
@@ -30,7 +30,7 @@ Without `path`, the standalone page shows a path input and recently opened files
 - GFM tables, code, footnotes, etc.
 - Alerts: `> [!NOTE]` / `[!TIP]` / `[!IMPORTANT]` / `[!WARNING]` / `[!CAUTION]`
 - mermaid diagrams (pan and zoom, see below)
-- Relative links: `.md` files open in the viewer; images (png / jpg / gif / webp / svg) are displayed
+- Relative links: `.md` files, images, and videos open in the File Viewer; embedded images (png / jpg / gif / webp / avif / svg) are displayed
 
 The view refreshes automatically when the file changes. A check on a file that changed since it was loaded is not saved; the latest content is reloaded instead.
 

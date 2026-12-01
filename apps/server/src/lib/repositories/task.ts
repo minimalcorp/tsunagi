@@ -151,6 +151,9 @@ export async function deleteTask(id: string): Promise<boolean> {
 // タブCRUD操作
 // ============================================
 
+/** File Viewer タブの DB 上の mode（旧 'markdown' を含む。読み出し時は 'file' に正規化する） */
+const FILE_TAB_DB_MODES = ['file', 'markdown'];
+
 // タブ作成
 export async function createTab(
   taskId: string,
@@ -214,8 +217,8 @@ export async function updateTab(
     data: {
       ...(updates.status && { status: updates.status }),
       ...(updates.unread !== undefined && { unread: updates.unread }),
-      // markdown タブのみ表示ファイルを差し替え可能（相対リンク遷移）。パス検証は呼び出し側で行う
-      ...(tab.mode === 'markdown' &&
+      // file タブのみ表示ファイルを差し替え可能（相対リンク遷移）。パス検証は呼び出し側で行う
+      ...(FILE_TAB_DB_MODES.includes(tab.mode) &&
         typeof updates.filePath === 'string' && { filePath: updates.filePath }),
       ...(updates.completedAt !== undefined && {
         completedAt: updates.completedAt ? new Date(updates.completedAt) : null,
@@ -287,8 +290,8 @@ export async function deleteTab(taskId: string, tab_id: string): Promise<boolean
  */
 export async function markTaskTabsRead(taskId: string): Promise<number> {
   const result = await prisma.tab.updateMany({
-    // markdown タブの未読（エージェントが開いた手順書）はタブを開いた時だけ落とす
-    where: { taskId, unread: true, NOT: { mode: 'markdown' } },
+    // file タブの未読（エージェントが開いたファイル）はタブを開いた時だけ落とす
+    where: { taskId, unread: true, mode: { notIn: FILE_TAB_DB_MODES } },
     data: { unread: false },
   });
   return result.count;
@@ -394,7 +397,7 @@ function mapTab(tab: PrismaTab): Tab {
     tab_id: tab.tabId,
     order: tab.order,
     status: tab.status as Tab['status'],
-    mode: tab.mode as Tab['mode'],
+    mode: (FILE_TAB_DB_MODES.includes(tab.mode) ? 'file' : tab.mode) as Tab['mode'],
     unread: tab.unread,
     todos: tab.todos ? JSON.parse(tab.todos) : [],
     agentSessionId: tab.agentSessionId ?? undefined,

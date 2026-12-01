@@ -9,6 +9,7 @@ import { LOCAL_LLM_UNSET_ENV_KEYS, LOCAL_MODEL_ALIAS, buildLocalLlmEnv } from '.
 import { ensureActiveLoaded, getLocalLlmSettings } from '../local-llm.js';
 import { TODO_TOOL_NAMES, applyToolToTodos } from '../tab-todos.js';
 import { agentCliEnv, runAgentCli } from './cli.js';
+import { claudeEditedPaths } from './edited-paths.js';
 import { readClaudeTranscriptTitle } from './session-title.js';
 import {
   AgentLaunchError,
@@ -22,6 +23,7 @@ interface ClaudeHookBody {
   hook_event_name?: string;
   session_id?: string;
   transcript_path?: string;
+  cwd?: string;
   // PreToolUse / PostToolUse / PostToolUseFailure
   tool_name?: string;
   tool_input?: Record<string, unknown>;
@@ -149,11 +151,14 @@ export const claudeAdapter: AgentAdapter = {
         tool_name: toolName,
         tool_input: input,
         tool_response: response,
+        cwd,
       } = body as ClaudeHookBody;
+      const editedPaths = claudeEditedPaths(toolName, input, cwd);
       return {
         tabId,
         kind: 'tool-post',
         toolName,
+        ...(editedPaths.length > 0 && { editedPaths }),
         ...(toolName !== undefined &&
           TODO_TOOL_NAMES.has(toolName) && {
             applyTodos: (current) => applyToolToTodos(current, toolName, input, response),
