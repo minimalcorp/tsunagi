@@ -1,14 +1,11 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef, useCallback, type FormEvent } from 'react';
+import { useState, useEffect, useMemo, type FormEvent } from 'react';
 import type { Repository, Task } from '@minimalcorp/tsunagi-shared';
-import { Editor } from '@monaco-editor/react';
-import type { editor } from 'monaco-editor';
-import { MONACO_INDENT_OPTIONS } from '@/lib/monaco-options';
+import { MarkdownEditor } from './MarkdownEditor';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { markdownComponents } from './MarkdownComponents';
-import { useTheme } from '@/contexts/ThemeContext';
 import { LoadingSpinner } from './LoadingSpinner';
 import { useToast } from '@/hooks/useToast';
 import { Dialog } from './ui/Dialog';
@@ -63,8 +60,6 @@ export interface TaskDialogProps {
 interface DescriptionEditorViewerProps {
   value: string;
   onChange: (text: string) => void;
-  editorRef: React.MutableRefObject<editor.IStandaloneCodeEditor | null>;
-  theme: string;
   activeTab: 'editor' | 'preview';
   onTabChange: (tab: 'editor' | 'preview') => void;
   disabled?: boolean;
@@ -74,44 +69,19 @@ interface DescriptionEditorViewerProps {
 function DescriptionEditorViewer({
   value,
   onChange,
-  editorRef,
-  theme,
   activeTab,
   onTabChange,
   disabled,
   onFocusChange,
 }: DescriptionEditorViewerProps) {
-  const handleEditorChange = useCallback(
-    (text: string | undefined) => {
-      onChange(text ?? '');
-    },
-    [onChange]
-  );
-
   const editorElement = (
     <div className="border border-border rounded overflow-hidden h-full">
-      <Editor
-        height="100%"
-        defaultLanguage="markdown"
+      <MarkdownEditor
         value={value}
-        onChange={handleEditorChange}
-        onMount={(editorInstance) => {
-          editorRef.current = editorInstance;
-          editorInstance.layout();
-          // フォーカス状態を親に通知: ダイアログの Esc 閉じ制御に使用
-          editorInstance.onDidFocusEditorText(() => onFocusChange?.(true));
-          editorInstance.onDidBlurEditorText(() => onFocusChange?.(false));
-        }}
-        options={{
-          ...MONACO_INDENT_OPTIONS,
-          minimap: { enabled: false },
-          lineNumbers: 'on',
-          wordWrap: 'on',
-          fontSize: 13,
-          scrollBeyondLastLine: false,
-          readOnly: disabled,
-        }}
-        theme={theme === 'dark' ? 'vs-dark' : 'vs-light'}
+        onChange={onChange}
+        readOnly={disabled}
+        // フォーカス状態を親に通知: ダイアログの Esc 閉じ制御に使用
+        onFocusChange={onFocusChange}
       />
     </div>
   );
@@ -199,10 +169,8 @@ export function TaskDialog({
   const [isLoading, setIsLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [descriptionTab, setDescriptionTab] = useState<'editor' | 'preview'>('editor');
-  // description の monaco editor にフォーカスがあるかどうか。フォーカス中は Esc 閉じを無効化する
+  // description のエディタにフォーカスがあるかどうか。フォーカス中は Esc 閉じを無効化する
   const [isDescriptionEditorFocused, setIsDescriptionEditorFocused] = useState(false);
-  const descriptionEditorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
-  const { effectiveTheme } = useTheme();
 
   // Edit modeの初期化
   useEffect(() => {
@@ -531,8 +499,6 @@ export function TaskDialog({
             <DescriptionEditorViewer
               value={formData.description}
               onChange={(text) => setFormData((prev) => ({ ...prev, description: text }))}
-              editorRef={descriptionEditorRef}
-              theme={effectiveTheme}
               activeTab={descriptionTab}
               onTabChange={setDescriptionTab}
               disabled={isLoading}

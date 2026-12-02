@@ -29,7 +29,7 @@ Task Detailは、選択されたタスクの詳細情報を表示・編集する
 │  └────────────────────────────────────────────────┘  │
 │  ┌──────────────────────┬─────────────────────────┐  │
 │  │                      │                         │  │
-│  │  Monaco Editor       │  Logs (Chat UI)         │  │
+│  │  CodeMirror       │  Logs (Chat UI)         │  │
 │  │  (Prompt Input)      │  - User messages        │  │
 │  │                      │  - Claude responses     │  │
 │  │                      │  - Tool uses            │  │
@@ -57,7 +57,7 @@ interface ClaudeSession {
   id: string;
   taskId: string;
   name: string; // "Session 1", "Session 2", etc.（UI表示用）
-  prompt: string; // Monaco Editorの現在の入力内容（一時的なUIステート）
+  prompt: string; // CodeMirrorの現在の入力内容（一時的なUIステート）
   status: 'running' | 'paused' | 'completed' | 'failed' | 'cancelled'; // セッション状態
   createdAt: Date;
   updatedAt: Date;
@@ -412,13 +412,13 @@ function ViewLayoutToggle({ mode, onChange }: Props) {
 
 ---
 
-### 4. Claude Prompt (Monaco Editor)
+### 4. Claude Prompt (CodeMirror)
 
-Claudeへの指示をMonaco Editorで入力・実行します。
+Claudeへの指示をCodeMirrorで入力・実行します。
 
 #### 表示項目
 
-- **Monaco Editor**: プロンプト入力用のコードエディタ
+- **CodeMirror**: プロンプト入力用のコードエディタ
   - シンタックスハイライト
   - 複数行編集
   - Markdown/プレーンテキストモード切り替え
@@ -439,7 +439,7 @@ Claudeへの指示をMonaco Editorで入力・実行します。
 
 ```tsx
 'use client';
-import { Editor } from '@monaco-editor/react';
+import { MarkdownEditor } from '@/components/MarkdownEditor';
 import { useState } from 'react';
 
 function ClaudePromptEditor({ session, onExecute, onStop, onPromptChange }: Props) {
@@ -450,8 +450,7 @@ function ClaudePromptEditor({ session, onExecute, onStop, onPromptChange }: Prop
     await onExecute(session.id, prompt);
   };
 
-  const handleEditorChange = (value: string | undefined) => {
-    const newPrompt = value || '';
+  const handleEditorChange = (newPrompt: string) => {
     setPrompt(newPrompt);
     onPromptChange(session.id, newPrompt);
   };
@@ -484,20 +483,7 @@ function ClaudePromptEditor({ session, onExecute, onStop, onPromptChange }: Prop
       </div>
 
       <div className="flex-1 border rounded overflow-hidden">
-        <Editor
-          height="100%"
-          defaultLanguage="markdown"
-          value={prompt}
-          onChange={handleEditorChange}
-          options={{
-            minimap: { enabled: false },
-            lineNumbers: 'on',
-            wordWrap: 'on',
-            fontSize: 14,
-            scrollBeyondLastLine: false,
-          }}
-          theme="vs-light"
-        />
+        <MarkdownEditor value={prompt} onChange={handleEditorChange} />
       </div>
 
       {isRunning && (

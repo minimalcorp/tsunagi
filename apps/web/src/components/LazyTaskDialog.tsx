@@ -9,7 +9,7 @@ const loadTaskDialog = () => import('@/components/TaskDialog');
 const TaskDialog = dynamic(() => loadTaskDialog().then((m) => m.TaskDialog), { ssr: false });
 
 /**
- * TaskDialog を初めて開くまでマウントしない。TaskDialog は Monaco / react-markdown / mermaid を
+ * TaskDialog を初めて開くまでマウントしない。TaskDialog は CodeMirror / react-markdown / mermaid を
  * 引き連れており、トップや詳細ページの初期チャンクに含めると、ページ遷移のたびにボード表示より
  * 先にそのロードと評価を払うことになる。開いた後はマウントしたままにして、閉じるアニメーションと
  * 入力内容を保つ。
