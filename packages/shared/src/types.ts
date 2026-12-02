@@ -44,9 +44,24 @@ export type AgentId = 'claude' | 'codex';
 
 /**
  * タブの起動モード。local: ローカルLLM（Settings で選んだ使用中のモデル）で claude を起動。
- * ollama / lmstudio は旧形式（local と同じ扱い）。markdown: Markdown Viewer（PTY を持たない）
+ * ollama / lmstudio は旧形式（local と同じ扱い）。
+ * file: File Viewer（PTY を持たない。filePath の拡張子で Markdown / 画像 / 動画の viewer を選ぶ）。
+ * DB 上の旧値 'markdown' はサーバーが読み出し時に 'file' へ正規化する
  */
-export type TabMode = 'terminal' | 'claude' | 'codex' | 'local' | 'markdown' | LocalLlmProvider;
+export type TabMode = 'terminal' | 'claude' | 'codex' | 'local' | 'file' | LocalLlmProvider;
+
+/** File Viewer が扱うファイルの種類（拡張子で決まる） */
+export type FileViewerKind = 'markdown' | 'image' | 'video';
+
+/** File Viewer で開けるファイル（一覧・編集履歴の 1 件） */
+export interface ViewableFile {
+  /** 絶対パス */
+  path: string;
+  /** 一覧の root（worktree）からの相対パス。root 外なら undefined */
+  relativePath?: string;
+  kind: FileViewerKind;
+  mtimeMs: number;
+}
 
 // Tab型（タブとメッセージ履歴を分離）
 export interface Tab {
@@ -64,7 +79,7 @@ export interface Tab {
   name?: string;
   /** エージェントのセッションタイトルから自動で付く名前 */
   autoName?: string;
-  /** mode='markdown' のタブが表示するファイルの絶対パス */
+  /** mode='file' のタブが表示するファイルの絶対パス（realpath） */
   filePath?: string;
   startedAt: string;
   completedAt?: string;

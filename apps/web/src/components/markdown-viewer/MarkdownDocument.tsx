@@ -14,7 +14,8 @@ import {
 import { CodeBlock } from '@/components/CodeBlock';
 import { apiUrl } from '@/lib/api-url';
 import { MermaidPanZoom } from './MermaidPanZoom';
-import { isExternalUrl, isMarkdownPath, resolveLocalReference, viewerHref } from './markdown-utils';
+import { fileKindOf, standaloneHref } from '@/components/file-viewer/file-kinds';
+import { isExternalUrl, resolveLocalReference } from './markdown-utils';
 import { remarkGithubAlerts, rehypeMarkdownViewer, type AlertType } from './plugins';
 
 const ALERTS: Record<AlertType, { label: string; icon: ReactNode }> = {
@@ -102,10 +103,10 @@ export const MarkdownDocument = memo(function MarkdownDocument({
           );
         }
         const target = resolveLocalReference(filePath, href);
-        if (target && isMarkdownPath(target)) {
+        if (target && fileKindOf(target)) {
           return (
             <a
-              href={viewerHref(target)}
+              href={standaloneHref(target)}
               title={target}
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -118,7 +119,7 @@ export const MarkdownDocument = memo(function MarkdownDocument({
             </a>
           );
         }
-        // Markdown 以外のローカルファイルは開けないため、リンクにしない
+        // File Viewer で開けないローカルファイルはリンクにしない
         return (
           <span className="local-link" title={target ?? href}>
             {children}

@@ -1,28 +1,28 @@
 import type { Server as SocketIOServer } from 'socket.io';
 import type { Tab } from '@minimalcorp/tsunagi-shared';
 import * as taskRepo from '../repositories/task.js';
-import { resolveMarkdownFile } from '../markdown-file.js';
+import { resolveViewableFile } from '../local-file.js';
 
-export interface OpenMarkdownTabResult {
+export interface OpenFileTabResult {
   tab: Tab;
   /** 既存タブを再利用した場合 true */
   reused: boolean;
 }
 
 /**
- * タスクに Markdown Viewer タブを開く。同じファイル（realpath）のタブがあれば再利用する。
- * パスが不正な場合は LocalFileError を投げる。
+ * タスクに File Viewer タブを開く。同じファイル（realpath）のタブがあれば再利用する。
+ * パスが不正・対応外の場合は LocalFileError を投げる。
  */
-export async function openMarkdownTab(
+export async function openFileTab(
   taskId: string,
   rawPath: unknown,
   options: { unread?: boolean; io?: SocketIOServer } = {}
-): Promise<OpenMarkdownTabResult | null> {
-  const { realPath } = await resolveMarkdownFile(rawPath);
+): Promise<OpenFileTabResult | null> {
+  const { realPath } = await resolveViewableFile(rawPath);
   const task = await taskRepo.getTask(taskId);
   if (!task) return null;
 
-  const existing = task.tabs?.find((tab) => tab.mode === 'markdown' && tab.filePath === realPath);
+  const existing = task.tabs?.find((tab) => tab.mode === 'file' && tab.filePath === realPath);
   let tab: Tab | null;
   let reused = false;
   if (existing) {
@@ -31,7 +31,7 @@ export async function openMarkdownTab(
       ? await taskRepo.updateTab(taskId, existing.tab_id, { unread: true })
       : existing;
   } else {
-    tab = await taskRepo.createTab(taskId, 'markdown', {
+    tab = await taskRepo.createTab(taskId, 'file', {
       filePath: realPath,
       unread: options.unread ?? false,
     });

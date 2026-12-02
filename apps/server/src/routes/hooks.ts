@@ -9,6 +9,7 @@ import {
   type NormalizedHookEvent,
 } from '../lib/agents/index.js';
 import { TAB_NAME_MAX_LENGTH, setTabAutoName } from '../lib/repositories/task.js';
+import { recordEditedFiles } from '../lib/repositories/edited-files.js';
 import { emitTabsChanged } from '../lib/services/task-service.js';
 
 interface FastifyWithIO extends FastifyInstance {
@@ -160,6 +161,12 @@ async function applyHookEvent(
         }));
       if (!todosUpdated) {
         await updateTabStatus(tabId, 'running');
+      }
+      if (event.editedPaths) {
+        // File Viewer の「編集したファイル」一覧用。失敗してもステータス更新には影響させない
+        await recordEditedFiles(tabId, event.editedPaths).catch((err: unknown) =>
+          fastify.log.warn(err, '[hooks] Failed to record edited files')
+        );
       }
       io.to(room).emit('status-changed', { sessionId: tabId, status: 'running' });
       break;

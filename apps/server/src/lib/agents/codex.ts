@@ -9,6 +9,7 @@ import { planToTodos } from '../tab-todos.js';
 import { agentCliEnv, runAgentCli } from './cli.js';
 import { readCodexThreadName } from './session-title.js';
 import type { AgentAdapter, AgentProfileSpec, NormalizedHookEvent } from './types.js';
+import { codexEditedPaths } from './edited-paths.js';
 
 // Fastify(API) の公開ポート。index.ts と同じ既定値・同じ環境変数を見る
 const SERVER_PORT = Number(process.env.TSUNAGI_SERVER_PORT) || 2791;
@@ -59,6 +60,7 @@ interface CodexHookBody {
   transcript_path?: string | null;
   tool_name?: string;
   tool_input?: unknown;
+  cwd?: string;
 }
 
 function shellQuote(value: string): string {
@@ -316,11 +318,13 @@ export const codexAdapter: AgentAdapter = {
     if (kind) return { tabId, kind };
 
     if (eventName === 'PostToolUse') {
-      const { tool_name: toolName, tool_input: input } = body as CodexHookBody;
+      const { tool_name: toolName, tool_input: input, cwd } = body as CodexHookBody;
+      const editedPaths = codexEditedPaths(toolName, input, cwd);
       return {
         tabId,
         kind: 'tool-post',
         toolName,
+        ...(editedPaths.length > 0 && { editedPaths }),
         // update_plan は毎回計画全体が渡されるため全置換する
         ...(toolName === 'update_plan' && { applyTodos: () => planToTodos(input) }),
       };

@@ -11,7 +11,7 @@ import {
 } from 'react';
 import type { LocalLlmProvider, Tab, Task } from '@minimalcorp/tsunagi-shared';
 import { SessionTabs } from '@/components/SessionTabs';
-import { MarkdownTabView } from '@/components/markdown-viewer/MarkdownTabView';
+import { FileTabView } from '@/components/file-viewer/FileTabView';
 import type { MarkdownOutline } from '@/components/markdown-viewer/markdown-utils';
 import { EditorPane } from '@/components/task-detail/EditorPane';
 import { TaskViewModeToggle } from '@/components/task-detail/TaskViewModeToggle';
@@ -53,8 +53,8 @@ interface TerminalPanelProps {
   onTabDelete: (tabId: string) => void;
   /** タブ名の変更（空文字で名前を外す） */
   onTabRename: (tabId: string, name: string) => void;
-  /** Markdown タブ内の相対リンクで表示ファイルを差し替える */
-  onMarkdownNavigate?: (tabId: string, filePath: string) => void;
+  /** File タブ内の相対リンクで表示ファイルを差し替える */
+  onFileNavigate?: (tabId: string, filePath: string) => void;
   /** Todoリスト更新時のコールバック（タスクカードの Progress Bar 用） */
   onTodosUpdated?: (tabId: string, todos: Todo[]) => void;
   /** Claudeステータス変化時のコールバック（詳細を開いたまま完了したときの既読化用） */
@@ -64,7 +64,7 @@ interface TerminalPanelProps {
 /** タブ追加モード */
 export type TabCreateMode = Tab['mode'];
 
-/** タブ追加時の追加情報（markdown タブの表示ファイル） */
+/** タブ追加時の追加情報（file タブの表示ファイル） */
 export interface TabCreateOptions {
   filePath?: string;
 }
@@ -105,7 +105,7 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
       onTabCreate,
       onTabDelete,
       onTabRename,
-      onMarkdownNavigate,
+      onFileNavigate,
       onTodosUpdated,
       onAgentStatusChange,
     },
@@ -114,11 +114,9 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
     const { mode: selectedViewMode, canSplit, setMode: setViewMode } = useTaskViewMode();
     // タブが無いときはエディタと表示切り替えを出さない（保存済みの選択は変えない）
     const hasTabs = tabs.length > 0;
-    // Markdown タブは送信先の PTY が無いため、エディタを出さない
-    const isMarkdownActive = tabs.some(
-      (tab) => tab.tab_id === activeTabId && tab.mode === 'markdown'
-    );
-    const viewMode = hasTabs && !isMarkdownActive ? selectedViewMode : 'terminal';
+    // File タブは送信先の PTY が無いため、エディタを出さない
+    const isFileActive = tabs.some((tab) => tab.tab_id === activeTabId && tab.mode === 'file');
+    const viewMode = hasTabs && !isFileActive ? selectedViewMode : 'terminal';
 
     // Markdown タブの進捗（マウント済みのタブのみ。タブラベルに出す）
     const [markdownOutlines, setMarkdownOutlines] = useState<Map<string, MarkdownOutline | null>>(
@@ -132,9 +130,9 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
         return next;
       });
     }, []);
-    const handleMarkdownNavigate = useCallback(
-      (tabId: string, filePath: string) => onMarkdownNavigate?.(tabId, filePath),
-      [onMarkdownNavigate]
+    const handleFileNavigate = useCallback(
+      (tabId: string, filePath: string) => onFileNavigate?.(tabId, filePath),
+      [onFileNavigate]
     );
 
     // アクティブな TerminalView がツールバーの内容を描画する先
@@ -285,8 +283,8 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
 
     const handleTabCreateLocalLlm = useCallback(() => handleTabCreate('local'), [handleTabCreate]);
 
-    const handleTabCreateMarkdown = useCallback(
-      (filePath: string) => handleTabCreate('markdown', { filePath }),
+    const handleTabCreateFile = useCallback(
+      (filePath: string) => handleTabCreate('file', { filePath }),
       [handleTabCreate]
     );
 
@@ -368,7 +366,8 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
             onTabRename={onTabRename}
             tabStatusMap={tabStatusMap}
             worktreePath={task.worktreePath}
-            onTabCreateMarkdown={handleTabCreateMarkdown}
+            taskId={task.id}
+            onTabCreateFile={handleTabCreateFile}
             markdownOutlines={markdownOutlines}
           />
         </div>
@@ -378,7 +377,7 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
           {hasTabs && (
             <div className="flex items-center gap-2 px-2 py-1 border-b border-border flex-shrink-0">
               <div ref={setToolbarSlot} className="flex flex-1 min-w-0 items-center gap-2" />
-              {!isMarkdownActive && (
+              {!isFileActive && (
                 <TaskViewModeToggle mode={viewMode} canSplit={canSplit} onChange={setViewMode} />
               )}
             </div>
@@ -410,12 +409,12 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
                       pointerEvents: isActive && !isEditorOnly ? 'auto' : 'none',
                     }}
                   >
-                    {tab.mode === 'markdown' ? (
-                      <MarkdownTabView
+                    {tab.mode === 'file' ? (
+                      <FileTabView
                         tab={tab}
                         isActive={isActive}
                         toolbarContainer={toolbarSlot}
-                        onNavigate={handleMarkdownNavigate}
+                        onNavigate={handleFileNavigate}
                         onOutlineChange={handleOutlineChange}
                       />
                     ) : (

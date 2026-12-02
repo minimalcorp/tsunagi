@@ -103,9 +103,16 @@ subagentの返却を受けた後、メインセッションの役割:
 ユーザーが読んだり手作業で進めたりする Markdown ファイル（手順書・runbook・チェックリスト・作業計画等）を書き出したら、tsunagi の Markdown Viewer で開く。リポジトリの成果物（README 等）や、tsunagi タスクの実装計画（`description` に書く）には使わない。
 
 - GitHub Flavored Markdown で書く。手作業の手順はタスクリスト `- [ ] 手順`、区切りは `##` 見出し、注意書きは `> [!NOTE]` / `> [!WARNING]` 等の alert、流れは ` ```mermaid ` の図
-- 書き出したら絶対パスで `tsunagi_open_markdown`（`path` + `session_id` か `cwd`）を呼ぶ。タスク詳細に Markdown タブが開く（表示中タブは切り替わらず未読ドットが付く）
+- 書き出したら絶対パスで `tsunagi_open_file`（`path` + `session_id` か `cwd`）を呼ぶ。タスク詳細に File タブが開く（表示中タブは切り替わらず未読ドットが付く）
 - 返却された `viewerUrl` もユーザーに提示する
 - ユーザーが Viewer でチェックした結果はファイルに保存される。進捗の確認や続きの作業の前にファイルを読み直す
+
+## 画像・動画を書き出した時（File Viewer）
+
+画像（png / jpg / gif / webp / avif / svg）や動画（mp4 / m4v / webm / mov）を生成・変換したら、絶対パスで `tsunagi_open_file` を呼んでタスク詳細のタブに開き、`viewerUrl` を提示する。ユーザーがエディタを開かずに確認できる。
+
+- 複数書き出した場合は、最初に見るべきものだけを開く
+- 上書きすると表示も自動で更新されるため、作り直した時に開き直す必要はない
 
 ## よくある間違い
 

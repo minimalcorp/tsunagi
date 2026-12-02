@@ -11,11 +11,11 @@ import { Callout } from 'nextra/components';
 
 ## 開き方
 
-| 方法                | 内容                                                                                                     |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| タスク詳細のタブ    | タブ列の <kbd>FileText</kbd> ボタンから、worktree 内の .md（更新が新しい順）を選ぶか、絶対パスを入力する |
-| Claude Code / Codex | 手順書を書き出すと MCP ツール `tsunagi_open_markdown` でタブを開き、URL も提示する                       |
-| 単体ページ          | `http://localhost:2791/markdown-viewer?path=<URL エンコードした絶対パス>`                                |
+| 方法                | 内容                                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| タスク詳細のタブ    | タブ列の <kbd>FolderOpen</kbd> ボタンから選ぶか、絶対パスを入力する（[File Viewer](/ja/features/file-viewer/)） |
+| Claude Code / Codex | 手順書を書き出すと MCP ツール `tsunagi_open_file` でタブを開き、URL も提示する                                  |
+| 単体ページ          | `http://localhost:2791/markdown-viewer?path=<URL エンコードした絶対パス>`                                       |
 
 `path` を省略した単体ページでは、パス入力と最近開いたファイルを表示します。
 
@@ -29,7 +29,7 @@ import { Callout } from 'nextra/components';
 - 表・コード・脚注など GFM の記法
 - alert: `> [!NOTE]` / `[!TIP]` / `[!IMPORTANT]` / `[!WARNING]` / `[!CAUTION]`
 - mermaid 図（下記の操作でパン・ズーム）
-- 相対リンク: `.md` は Viewer で開き、画像（png / jpg / gif / webp / svg）は表示する
+- 相対リンク: `.md`・画像・動画は File Viewer で開き、埋め込み画像（png / jpg / gif / webp / avif / svg）は表示する
 
 ファイルが外部で変更されると自動で再表示します。開いた後に他で変更されたファイルへのチェックは保存せず、最新を読み込み直します。
 

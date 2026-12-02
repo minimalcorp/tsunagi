@@ -1,6 +1,7 @@
 export default {
   'repository-management': 'リポジトリ管理',
   'task-management': 'タスク管理',
+  'file-viewer': 'File Viewer',
   'markdown-viewer': 'Markdown Viewer',
   'auto-update': '自動更新',
   plugin: 'Tsunagi プラグイン',

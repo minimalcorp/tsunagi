@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiUrl } from '@/lib/api-url';
-import { getSharedSocket } from '@/lib/socket';
+import { useFileWatch } from '@/components/file-viewer/useFileWatch';
 import { toaster } from '@/lib/toaster';
 import { toggleTaskAt } from './markdown-utils';
 
@@ -91,26 +91,12 @@ export function useMarkdownFile(filePath: string) {
     };
   }, [filePath]);
 
-  // 変更監視（再接続時はサーバー側の room が消えるので張り直す）
+  // 変更監視（自分の書き込みによる通知は無視する）
   const realPath = state.status === 'ready' ? state.data.path : null;
-  useEffect(() => {
-    if (!realPath) return;
-    const socket = getSharedSocket();
-    const watch = () => socket.emit('markdown:watch', { path: realPath });
-    const onChanged = (event: { path: string; exists: boolean; mtimeMs: number | null }) => {
-      if (event.path !== realPath) return;
-      if (event.exists && event.mtimeMs !== null && event.mtimeMs === ownWriteMtime.current) return;
-      void load({ notifyChange: true });
-    };
-    if (socket.connected) watch();
-    socket.on('connect', watch);
-    socket.on('markdown:changed', onChanged);
-    return () => {
-      socket.off('connect', watch);
-      socket.off('markdown:changed', onChanged);
-      socket.emit('markdown:unwatch', { path: realPath });
-    };
-  }, [realPath, load]);
+  useFileWatch(realPath, (event) => {
+    if (event.exists && event.mtimeMs !== null && event.mtimeMs === ownWriteMtime.current) return;
+    void load({ notifyChange: true });
+  });
 
   const toggleTask = useCallback(
     async (offset: number, checked: boolean) => {
