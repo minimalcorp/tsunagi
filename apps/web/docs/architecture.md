@@ -20,7 +20,7 @@ Tsunagiのアーキテクチャ、技術スタック、ディレクトリ構造�
 - **@ark-ui/react** - ヘッドレスUIコンポーネント（45+コンポーネント）
   - Dialog, Select, Tabs, DatePicker, Toast, Tooltip など
   - ステートマシンベース、Tailwind CSS公式サポート
-- **@monaco-editor/react** - プロンプト入力用コードエディタ
+- **CodeMirror 6** (`@codemirror/*`) - プロンプト入力用 Markdown エディタ
 - **@hello-pangea/dnd** - ドラッグ&ドロップ機能（タスクの並び替え用）
 
 ### バックエンド

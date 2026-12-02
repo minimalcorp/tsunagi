@@ -342,7 +342,7 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
     container.addEventListener('touchmove', onTouchMove, { passive: true });
 
     const observer = new ResizeObserver(() => {
-      // editor session (Ctrl+G Monaco modal) 中は fit / sendResize を一切行わない。
+      // editor session (Ctrl+G エディタモーダル) 中は fit / sendResize を一切行わない。
       // Base UI Dialog が body に scrollbar-gutter 等を付与して viewport 幅が変わっても
       // PTY へ SIGWINCH を投げない。alt screen 中の size 変更 → 復帰後の Ink redraw で
       // main buffer のログエリアが消える問題を回避する。
@@ -394,10 +394,10 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
   useEffect(() => {
     function handleEditorSessionOpen() {
       // xterm の _keyUp による focus 再取得を防ぐ + ResizeObserver 抑制の根拠フラグ。
-      // Monaco modal の scroll lock で body 幅が変化しても PTY へ resize を投げないことで
+      // エディタモーダルの scroll lock で body 幅が変化しても PTY へ resize を投げないことで
       // alt screen 中の SIGWINCH → 復帰後の Ink full-redraw による main buffer 消失を防ぐ。
       isExternalEditorOpenRef.current = true;
-      // xterm から明示的に blur して Monaco がフォーカスを取得できるようにする
+      // xterm から明示的に blur して エディタがフォーカスを取得できるようにする
       termRef.current?.blur();
     }
     function handleEditorSessionDone() {

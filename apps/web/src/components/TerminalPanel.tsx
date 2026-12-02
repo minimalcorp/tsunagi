@@ -344,7 +344,7 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
     };
 
     const isEditorOnly = viewMode === 'editor';
-    // タブごとの下書きは EditorPane が Monaco のモデルとして持つ（リロードでは保持しない）
+    // タブごとの下書きは EditorPane が EditorState として持つ（リロードでは保持しない）
     const draftIds = useMemo(() => tabs.map((tab) => tab.tab_id), [tabs]);
 
     return (

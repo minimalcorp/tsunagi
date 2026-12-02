@@ -283,7 +283,7 @@ git commit -m "message"
 - **TypeScript** - 型安全性
 - **Tailwind CSS v4** - スタイリング
 - **Ark UI** - ヘッドレスUIコンポーネント
-- **Monaco Editor** - コードエディタ
+- **CodeMirror 6** - Markdown エディタ
 - **@hello-pangea/dnd** - ドラッグ&ドロップ
 - **simple-git** - Git操作
 - **@anthropic-ai/claude-agent-sdk** - Claude Agent SDK統合（v0.2.17）

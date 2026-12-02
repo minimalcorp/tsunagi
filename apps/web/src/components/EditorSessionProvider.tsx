@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MonacoEditorModal } from '@/components/MonacoEditorModal';
+import { MarkdownEditorModal } from '@/components/MarkdownEditorModal';
 import { apiUrl } from '@/lib/api-url';
 
 interface EditorSession {
@@ -64,7 +64,7 @@ export function EditorSessionProvider() {
   }
 
   return (
-    <MonacoEditorModal
+    <MarkdownEditorModal
       open={session !== null}
       onOpenChange={(details) => {
         if (!details.open) handleCancel();

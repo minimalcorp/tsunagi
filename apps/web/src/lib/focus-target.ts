@@ -1,7 +1,7 @@
 /**
  * タスク詳細のフォーカス先を 1 か所で管理する。
  * ウィンドウ復帰・再接続・タブ切り替え等で各コンポーネントが勝手に xterm へ戻すと、
- * 入力中の Monaco からフォーカスを奪うため、戻り先はここで決める。
+ * 入力中のエディタからフォーカスを奪うため、戻り先はここで決める。
  */
 export type PaneFocusTarget = 'terminal' | 'editor';
 export type FocusTarget = PaneFocusTarget | 'modal';
