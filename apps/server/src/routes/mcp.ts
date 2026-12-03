@@ -144,7 +144,8 @@ function createMcpServer(io?: SocketIOServer): Server {
             effort: { type: 'number', description: '工数（時間）' },
             order: {
               type: 'number',
-              description: '順序（指定位置に挿入、既存タスクは玉突きでずれる）',
+              description:
+                '順序（指定位置に挿入、既存タスクは玉突きでずれる）。省略時は最上部（0）。明らかに優先度の低いタスクのみ、既存タスクの order を参考に指定する',
             },
             status: {
               type: 'string',

@@ -243,20 +243,13 @@ export async function createTask(
   }
 
   // 3. order解決 + bumpOrder + DB登録をアトミックに実行（失敗したら worktree を削除）
+  // order 未指定時は最上部（order 0）に挿入する
   let newTask: Task;
+  let bumped: { id: string; order: number }[] = [];
   try {
     newTask = await prisma.$transaction(async (tx) => {
-      let resolvedOrder: number;
-      if (order !== undefined) {
-        resolvedOrder = order;
-        await taskRepo.bumpOrder(resolvedOrder, undefined, tx);
-      } else {
-        const result = await tx.task.aggregate({
-          where: { owner, repo, deletedAt: null },
-          _max: { order: true },
-        });
-        resolvedOrder = (result._max.order ?? -1) + 1;
-      }
+      const resolvedOrder = order ?? 0;
+      bumped = await taskRepo.bumpOrder({ owner, repo }, resolvedOrder, undefined, tx);
 
       return await taskRepo.createTask(
         {
@@ -286,7 +279,8 @@ export async function createTask(
 
   // 初期Tabは作らない。タブはユーザーがタスク詳細で起動先（Claude / Ollama 等）を選んで作る
 
-  // 4. Socket.IO通知
+  // 4. Socket.IO通知（玉突きでずれた order を先に反映してから新規タスクを追加させる）
+  if (bumped.length > 0) options?.io?.emit('tasks:reordered', { orders: bumped });
   options?.io?.emit('task:created', { task: newTask, warnings });
 
   return { task: newTask, warnings };
@@ -312,7 +306,12 @@ export async function updateTask(
 
   // order変更時は玉突き処理
   if (updates.order !== undefined) {
-    await taskRepo.bumpOrder(updates.order, task.id);
+    const bumped = await taskRepo.bumpOrder(
+      { owner: task.owner, repo: task.repo },
+      updates.order,
+      task.id
+    );
+    if (bumped.length > 0) options?.io?.emit('tasks:reordered', { orders: bumped });
   }
 
   const updatedTask = await taskRepo.updateTask(task.id, updates);

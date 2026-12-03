@@ -107,21 +107,31 @@ export async function updateTask(
   return mapTask(updatedTask);
 }
 
-// 指定order以上のタスクを+1ずらす（玉突き）
+/**
+ * 同一リポジトリ内で指定order以上のタスクを+1ずらす（玉突き）。
+ * クライアントへ tasks:reordered で通知できるよう、ずらしたタスクの新しい order を返す。
+ */
 export async function bumpOrder(
+  scope: { owner: string; repo: string },
   targetOrder: number,
   excludeTaskId?: string,
   tx?: TxClient
-): Promise<void> {
+): Promise<{ id: string; order: number }[]> {
   const client = tx ?? prisma;
+  const where = {
+    owner: scope.owner,
+    repo: scope.repo,
+    order: { gte: targetOrder },
+    deletedAt: null,
+    ...(excludeTaskId ? { id: { not: excludeTaskId } } : {}),
+  };
+  const targets = await client.task.findMany({ where, select: { id: true, order: true } });
+  if (targets.length === 0) return [];
   await client.task.updateMany({
-    where: {
-      order: { gte: targetOrder },
-      deletedAt: null,
-      ...(excludeTaskId ? { id: { not: excludeTaskId } } : {}),
-    },
+    where: { id: { in: targets.map((t) => t.id) } },
     data: { order: { increment: 1 } },
   });
+  return targets.map((t) => ({ id: t.id, order: t.order + 1 }));
 }
 
 /**

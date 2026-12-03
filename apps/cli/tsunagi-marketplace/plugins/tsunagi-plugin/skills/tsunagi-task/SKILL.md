@@ -58,6 +58,10 @@ tsunagi タスクの status に `in_progress` を渡してはいけない（「�
 | 更新     | tsunagi_update_task | id or session_id or cwd | title?, description?, status?, effort?, order?, baseBranch?, pullRequestUrl? |
 | 削除     | tsunagi_delete_task | id or session_id or cwd | -                                                                            |
 
+## 作成時の order
+
+新規タスクは原則 `order` を省略する（最上部に挿入される）。明らかに優先度が低いタスクのみ、既存タスクの `order` を参考に適切な位置を指定する。
+
 ## タスク一覧取得のガイドライン
 
 `tsunagi_list_tasks` の `status` は単一値または配列で指定可能。ユースケースに応じて適切なステータスセットを指定すること。
