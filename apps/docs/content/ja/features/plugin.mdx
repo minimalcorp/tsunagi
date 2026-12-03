@@ -26,7 +26,7 @@ MCP server は Tsunagi のタスク管理を [Model Context Protocol](https://do
 | `tsunagi_list_repos`              | 登録済みリポジトリを一覧                                                               |
 | `tsunagi_list_tasks`              | タスクを一覧 (status / owner / repo 等でフィルタ可)                                    |
 | `tsunagi_get_task`                | `id` / `session_id` / `cwd` でタスクを取得                                             |
-| `tsunagi_create_task`             | 新しいタスクと worktree を作成                                                         |
+| `tsunagi_create_task`             | 新しいタスクと worktree を作成（`order` 省略時は列の最上部）                           |
 | `tsunagi_update_task`             | タスクの title / description / status / order / effort 等を更新                        |
 | `tsunagi_delete_task`             | タスクと worktree を削除                                                               |
 | `tsunagi_ensure_default_worktree` | `.default` worktree をリモートと同期                                                   |

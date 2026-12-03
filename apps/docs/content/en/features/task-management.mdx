@@ -76,7 +76,8 @@ Click <kbd>+</kbd> on a column and fill in:
 
 When you click **Create**, Tsunagi:
 
-1. Inserts a new task row with status `backlog`
+1. Inserts a new task row with status `backlog` at the top of the column
+   (existing tasks shift down by one)
 2. Creates a git worktree at `~/.tsunagi/workspaces/<owner>/<repo>/<branch-dir>/`
    based on the Base Branch
 3. Broadcasts a real-time event so the task appears immediately in every
