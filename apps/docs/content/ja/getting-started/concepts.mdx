@@ -15,7 +15,7 @@ Tsunagi の用語はそれほど多くありません。以下を押さえてお
 - **owner / repo / branch** の組 — git コンテキストを識別
 - **ステータス**: `backlog` → `planning` → `coding` → `reviewing` → `done`
 - 0個以上の **タブ** (エージェントセッション等)
-- ステータス内ソート用の **order**
+- リポジトリ列内のソート用の **order**
 
 タスクは Tsunagi が扱う最小単位です。タスクを作成すると、Tsunagi は worktree を自動的に作成します。タスクを削除すると worktree も削除されます。
 
@@ -33,9 +33,9 @@ Tsunagi の worktree は以下の場所に配置されます:
 
 ## タブ (Tab)
 
-**タブ** は1つのタスクに紐付くターミナルセッションです。タスクの worktree 内で、Claude Code・[Codex](/ja/features/codex/)・ローカルLLM (Ollama / LM Studio を使う Claude Code)・素のターミナルのいずれかを実行します。1つのタスクは複数のタブを持てます——例えば「機能を実装するタブ」と「テストをデバッグするタブ」を同時に走らせることができます。
+**タブ** は1つのタスクに紐付くセッションです。タスクの worktree 内で、Claude Code・[Codex](/ja/features/codex/)・素のターミナル・[ローカルLLM（実験的機能）](/ja/experimental/local-llm/) のいずれかを実行します。Markdown・画像・動画を表示する [File Viewer](/ja/features/file-viewer/) のタブもあります。1つのタスクは複数のタブを持てます——例えば「機能を実装するタブ」と「テストをデバッグするタブ」を同時に走らせることができます。
 
-各タブは Tsunagi がタスクの worktree 内で起動する PTY バックエンドのターミナルセッションと 1対1 でマップされます。
+ターミナルのタブは、Tsunagi がタスクの worktree 内で起動する PTY バックエンドのターミナルセッションと 1対1 でマップされます。
 
 ## Hooks
 
@@ -55,7 +55,8 @@ Tsunagi はタスク管理を [MCP (Model Context Protocol) サーバー](https:
 - `tsunagi_delete_task`
 - `tsunagi_list_tasks`
 - `tsunagi_get_task`
-- ...他にもいくつか
+- `tsunagi_open_file` — ファイルをタスク詳細のタブで開く
+- ...他にもいくつか ([一覧](/ja/features/plugin/#mcp-server))
 
 これらを組み合わせることで、Tsunagi を「いま進行中の作業の信頼できる情報源」として扱えるようになります (人間にとってもエージェントにとっても)。
 

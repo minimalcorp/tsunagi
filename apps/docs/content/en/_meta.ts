@@ -13,4 +13,7 @@ export default {
   features: {
     title: 'Features',
   },
+  experimental: {
+    title: 'Experimental',
+  },
 };

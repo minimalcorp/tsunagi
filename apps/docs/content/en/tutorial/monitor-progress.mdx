@@ -1,23 +1,23 @@
 ---
 title: 3. Monitor Progress
-description: Watch Claude work in real time from the task list view.
+description: Watch Claude work in real time from the top page.
 ---
 
 # 3. Monitor Progress
 
-Go back to the main task list (top-left **Tsunagi** logo). You should see
+Go back to the top page with **Back to Board**. You should see
 your task card with several pieces of live information.
 
 ## What you can see at a glance
 
+- **Agent state** — an icon for running, waiting, failed or finished
 - **Status** — the colored badge showing `coding` (or `reviewing` once
   Claude is done)
 - **Progress bar** — derived from Claude's todo list. As Claude completes
-  each todo, the bar fills up.
+  each todo, the bar fills up, and the current step is shown.
 - **Branch** — the worktree branch this task lives on
-- **Effort** — the size you set when creating the task
-- **Last updated time** — refreshed in real time from Claude's hook
-  events
+- **Unread marker** — shown on the left edge when the work finished and you
+  haven't opened the task yet
 
 <Screenshot src="/screenshots/worktree-tabs.webp" alt="Task list with active progress" />
 
@@ -36,9 +36,13 @@ The same mechanism handles:
 
 ## You can run multiple tasks in parallel
 
-This is the whole point of Tsunagi. Open a second task in a second tab and
-prompt a different Claude session — both will run their progress bars side
-by side. The single task list view stays your "PM cockpit."
+This is the whole point of Tsunagi. Open a second task and prompt a
+different Claude session — both progress bars move side by side. The top page
+stays your "PM cockpit."
+
+The left sidebar of the task detail also lists running and unread tasks
+automatically, so you can jump between tasks without going back to the top
+page.
 
 For this tutorial, one task is enough.
 

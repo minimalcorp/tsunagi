@@ -32,7 +32,7 @@ import {
 const STATUS_POLL_MS = 3000;
 
 const DOCS_URL = 'https://docs.searxng.org/admin/installation.html';
-const DOCKER_DOCS_URL = 'https://minimalcorp.github.io/tsunagi/ja/features/local-search/';
+const DOCKER_DOCS_URL = 'https://minimalcorp.github.io/tsunagi/ja/experimental/local-search/';
 
 interface FormState {
   port: string;

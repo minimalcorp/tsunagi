@@ -7,7 +7,7 @@ import { Callout } from 'nextra/components';
 
 # 環境変数管理
 
-Tsunagi が起動する Claude セッションはすべてシェルの中で動きます。多くのプロジェクトはそのシェルに特定の環境変数が必要です——データベース URL、API トークン、feature flag、プロファイル名など。Tsunagi ではこれらの変数を 1 箇所で定義し、適切にスコープされた形で各セッションに自動注入できます。
+Tsunagi が起動するタブ (Claude Code・Codex・ターミナル) はすべてシェルの中で動きます。多くのプロジェクトはそのシェルに特定の環境変数が必要です——データベース URL、API トークン、feature flag、プロファイル名など。Tsunagi ではこれらの変数を 1 箇所で定義し、適切にスコープされた形で各セッションに自動注入できます。
 
 <Screenshot src="/screenshots/settings-env.webp" alt="環境変数 UI" />
 
@@ -17,15 +17,28 @@ Tsunagi が起動する Claude セッションはすべてシェルの中で動�
 
 | スコープ       | 適用対象                                            | 典型的な用途                                                                         |
 | -------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| **グローバル** | リポジトリを問わずすべての Claude セッション        | デフォルトの `EDITOR` や `PAGER` 等、すべてで使いたいもの                            |
+| **グローバル** | リポジトリを問わずすべてのタブ                      | デフォルトの `EDITOR` や `PAGER` 等、すべてで使いたいもの                            |
 | **オーナー**   | 1 つの GitHub organization 配下のすべてのリポジトリ | org 全体で共通のシークレット (例: `my-org` 配下の全 repo で共有される `AWS_PROFILE`) |
 | **リポジトリ** | 特定の 1 つの `owner/repo` ペア                     | プロジェクト固有の設定 (`DATABASE_URL`、`STRIPE_SECRET_KEY` 等)                      |
 
 3 つのスコープすべてを **Settings → Environment Variables** の同じ画面から管理できます。
 
+## テキストの貼り付けで一括登録
+
+Key の入力欄 (**Paste to import**) に複数行のテキストを貼り付けると、まとめて登録できます。
+
+| 形式                       | 例                                                |
+| -------------------------- | ------------------------------------------------- |
+| `.env` / AWS credentials   | `KEY=value` (`[section]` 行と `#` コメントは無視) |
+| シェル                     | `export KEY="value"`                              |
+| Windows コマンドプロンプト | `SET KEY=value`                                   |
+| PowerShell                 | `$Env:KEY="value"`                                |
+
+キーは大文字に変換されます (AWS credentials の `aws_access_key_id` は `AWS_ACCESS_KEY_ID`)。既存の変数を上書きする場合は確認ダイアログが表示されます。
+
 ## マージ順
 
-Tsunagi が Claude セッションを起動するとき、スコープの具体性が高くなる順に変数をマージして、その結果をシェルに渡します:
+Tsunagi がタブを起動するとき、スコープの具体性が高くなる順に変数をマージして、その結果をシェルに渡します:
 
 ```
 グローバル → オーナー (タスクの repo のもの) → リポジトリ (タスクの repo) → シェル
@@ -45,13 +58,13 @@ Tsunagi が Claude セッションを起動するとき、スコープの具体�
 
 いくつかの環境変数は Tsunagi または Claude Code 自身に特別な意味を持ちます。通常これらは Tsunagi の設定画面で定義するのではなく、Tsunagi を起動するログインシェルで設定するものですが、存在を知っておくと便利です。
 
-| 変数                 | 用途                                                                                                                                                                                                                                    |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLAUDE_CONFIG_DIR`  | [Claude プロファイル](/ja/features/claude-profiles/) で選んだプロファイルのディレクトリ。Tsunagi が注入します                                                                                                                           |
-| `EDITOR`             | Tsunagi が各 Claude タブの中でバンドル済みの Monaco ヘルパーに事前設定します。これにより `git commit` 等が `vi` の代わりに Monaco モーダルを開きます。グローバルスコープで Tsunagi 設定画面に `EDITOR` を定義するとこれを上書きできます |
-| `TSUNAGI_SESSION_ID` | 各 Claude タブのシェルに自動注入されます。スクリプトやプラグインがセッション内から現在のタスクを特定するのに使います                                                                                                                    |
+| 変数                 | 用途                                                                                                                                                                                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE_CONFIG_DIR`  | [Claude プロファイル](/ja/features/claude-profiles/) で選んだプロファイルのディレクトリ。Tsunagi が注入します                                                                                                                                                                           |
+| `EDITOR`             | Tsunagi が各タブの中でバンドル済みのエディタヘルパーに事前設定します。これにより Claude Code の `Ctrl+G` 等が `vi` の代わりにブラウザ上の[エディタモーダル](/ja/features/task-management/#ctrlg-で開くエディタ)を開きます。Tsunagi 設定画面に `EDITOR` を定義するとこれを上書きできます |
+| `TSUNAGI_SESSION_ID` | 各 Claude タブのシェルに自動注入されます。スクリプトやプラグインがセッション内から現在のタスクを特定するのに使います                                                                                                                                                                    |
 
-Claude の認証は [Claude プロファイル](/ja/features/claude-profiles/) で設定します。`ANTHROPIC_API_KEY`・`CLAUDE_CODE_OAUTH_TOKEN`・`CLAUDE_CONFIG_DIR` は設定画面では定義できません。
+Claude / Codex の認証は [Claude プロファイル](/ja/features/claude-profiles/) / [Codex](/ja/features/codex/) で設定します。次の変数は設定画面では定義できません: `ANTHROPIC_API_KEY`・`CLAUDE_CODE_OAUTH_TOKEN`・`CLAUDE_CONFIG_DIR`・`TSUNAGI_CLAUDE_PROFILE`・`CODEX_API_KEY`・`CODEX_ACCESS_TOKEN`・`CODEX_HOME`・`TSUNAGI_CODEX_PROFILE`。
 
 ## データの保存先
 

@@ -5,17 +5,17 @@ description: 最初のリポジトリを登録し、Tsunagi を作業に接続�
 
 # 初回セットアップ
 
-[Tsunagi をインストール](/ja/getting-started/installation/) して [http://localhost:2791](http://localhost:2791) を開いた後、UI が初回セットアップを案内します。このページでは各ステップが内部で何を行っているか、何を選ぶべきかを説明します。
+[Tsunagi をインストール](/ja/getting-started/installation/) して [http://localhost:2791](http://localhost:2791) を開くと、トップページのオンボーディングが「ログイン → リポジトリのクローン → タスク作成」の順に案内します。このページでは各ステップが内部で何を行っているか、何を選ぶべきかを説明します。
 
 ## 1. Claude / Codex にログインする
 
 Tsunagi は普段ターミナルで `claude` / `codex` を使うときと同じ設定（`~/.claude` / `~/.codex`）を使います。どちらかで既にログイン済みなら、このステップは自動で完了します。
 
-未ログインの場合は、Settings の **Global** → **Claude Profile**（Codex なら **Codex Profile**）で **System default** の **Login** を押し、表示されたターミナルで認証します。アカウントを使い分ける場合は [Claude プロファイル](/ja/features/claude-profiles/) / [Codex](/ja/features/codex/) を参照してください。
+未ログインの場合は、ヘッダーの **Settings** → **Global** → **Claude Profile**（Codex なら **Codex Profile**）で **Login** を押し、表示されたターミナルで認証します。アカウントを使い分ける場合は [Claude プロファイル](/ja/features/claude-profiles/) / [Codex](/ja/features/codex/) を参照してください。
 
 ## 2. リポジトリを登録する
 
-UI で **Add Repository** をクリックし、clone URL (例: `git@github.com:your-org/your-repo.git`) をペーストします。Tsunagi は以下を行います:
+トップページ右端の **Clone repository** 列をクリックし、Git URL (例: `git@github.com:your-org/your-repo.git`) をペーストします。Tsunagi は以下を行います:
 
 1. **bare repository** として `~/.tsunagi/workspaces/<owner>/<repo>/.bare/` にクローン
 2. `origin/HEAD` を読んでデフォルトブランチ (`main`, `master` 等) を検出
@@ -29,22 +29,26 @@ UI で **Add Repository** をクリックし、clone URL (例: `git@github.com:y
 
 プロジェクトによっては追加の環境変数 (データベース URL、API トークン、ローカル feature flag 等) が必要です。Tsunagi では以下のスコープで環境変数を定義できる設定画面を提供しています:
 
-- **グローバル** — すべての Claude セッションに適用
+- **グローバル** — すべてのタブに適用
 - **オーナー単位** — 1つの GitHub organization 配下のすべてのリポジトリに適用
 - **リポジトリ単位** — 特定の1つのリポジトリにのみ適用
 
-これらは各 worktree で起動するシェルの環境にマージされます。
+これらは各 worktree で起動するシェルの環境にマージされます。`.env` などのテキストを貼り付けて一括登録することもできます。
 
 <Screenshot src="/screenshots/settings-env.webp" alt="環境変数設定画面" />
 
 マージ順と優先度の詳細は [環境変数管理](/ja/features/environment-variables/) を参照してください。
 
-## 4. セットアップを確認する
+## 4. (おすすめ) 音声入力を用意する
 
-メインページを開いてください。以下が表示されているはずです:
+エージェントへの指示は話した方が速く伝わります。[mukuchi](/ja/features/voice-input/)（無料）を入れておくと、Tsunagi のタブに話した内容をそのまま入力できます。
 
-- 登録したリポジトリがタスクパネルに表示されている
+## 5. セットアップを確認する
+
+トップページを開いてください。以下が表示されているはずです:
+
+- 登録したリポジトリの列
 - 空のタスクリスト (まだタスクを作成していないので)
-- **Add Task** ボタンが有効になっている
+- 列上部の <kbd>+</kbd> (Add task) ボタン
 
 これで [最初の開発サイクル チュートリアル](/ja/tutorial/create-task/) に進む準備ができました。

@@ -7,18 +7,22 @@ import { Callout } from 'nextra/components';
 
 # 自動更新
 
-npm に新しいバージョンが公開されると、Tsunagi は裏で自動的にインストールします。インストールが終わると、右上と Settings 左下に **Restart to update** が表示されます。再起動するタイミングはユーザーが選びます。
+npm に新しいバージョンが公開されると、Tsunagi は裏で自動的にインストールします。インストールが終わると、ヘッダー右上 (トップページ・タスク詳細・Settings) に更新バッジが表示されます。再起動するタイミングはユーザーが選びます。
+
+## 変更内容の確認
+
+更新バッジを押すと、`vX → vY` と、その間の各バージョンのリリースノート (GitHub Releases) を表示します。**Compare changes on GitHub** で差分全体も確認できます。
 
 ## 流れ
 
-1. 1時間ごと (または Settings の確認ボタン) に npm の最新バージョンを確認
+1. 1時間ごと (または Settings 左下の **Check for updates**) に npm の最新バージョンを確認
 2. 新しいバージョンを `~/.tsunagi/versions/<version>/` に `npm install --prefix` でインストール。実行中の Tsunagi には影響しません
-3. **Restart to update** を押すと、Tsunagi が終了処理を済ませてから新しいバージョンで起動し直します。`tsunagi` コマンドを実行したターミナルはそのまま使えます
+3. 更新バッジの **Restart to update** を押すと、Tsunagi が終了処理を済ませてから新しいバージョンで起動し直します。`tsunagi` コマンドを実行したターミナルはそのまま使えます
 4. 画面は新しいバージョンに切り替わると自動で再読み込みされます
 
 <Callout type="warning">
-  実行中 (running) または権限確認待ち (waiting)
-  のタスクがある間は再起動できません。再起動すると開いているターミナルセッションは閉じます。
+  実行中 (running) または権限確認待ち (waiting) のタスクがある間は再起動できません
+  (該当タスクの一覧を表示します)。再起動すると開いているターミナルセッションは閉じます。
 </Callout>
 
 ## 起動に失敗した場合

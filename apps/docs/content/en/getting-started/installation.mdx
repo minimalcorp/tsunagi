@@ -30,8 +30,16 @@ npm install -g @minimalcorp/tsunagi
 tsunagi
 ```
 
-Same result — Tsunagi binds to port `2791` for the web UI and `2792` for the
-Fastify backend.
+Same result — the web UI opens in your browser.
+
+| Port   | Purpose                                                       |
+| ------ | ------------------------------------------------------------- |
+| `2791` | Web UI and API (change with `PORT`). This is the one you open |
+| `2792` | Internal Next.js server                                       |
+| `2793` | Bundled documentation (this site)                             |
+
+The `tsunagi` command takes no arguments. `Ctrl+C` shuts down gracefully (up
+to 30 seconds); press `Ctrl+C` again to force exit.
 
 ## What happens on first launch
 
@@ -44,8 +52,7 @@ Tsunagi performs the following on startup:
 4. Checks the `claude` / `codex` CLI versions (exits if neither is usable). The Tsunagi Claude Code plugin is not
    installed; internal terminals load it per session through
    `CLAUDE_CODE_PLUGIN_DIRS` (see [Tsunagi plugin](/en/features/plugin/)).
-5. Starts the Fastify backend on port `2792` and the Next.js web UI on
-   port `2791`.
+5. Starts the web UI, API and docs, then opens your browser.
 6. On shutdown, cleans up the PID lock.
 
 New versions are installed automatically and applied on restart (see
@@ -62,6 +69,18 @@ New versions are installed automatically and applied on restart (see
 ├── backups/                  # database backups
 └── workspaces/               # git worktrees
 ```
+
+## Environment variables at startup
+
+Set these in the shell that launches Tsunagi.
+
+| Variable                                                  | Purpose                                                   |
+| --------------------------------------------------------- | --------------------------------------------------------- |
+| `PORT`                                                    | Web UI port (default `2791`)                              |
+| `TSUNAGI_DISABLE_AUTO_UPDATE`                             | `1` disables [auto update](/en/features/auto-update/)     |
+| `TSUNAGI_NPM_REGISTRY`                                    | npm registry used for update checks                       |
+| `TSUNAGI_BASIC_AUTH_USER` / `TSUNAGI_BASIC_AUTH_PASSWORD` | Basic auth ([Remote Access](/en/features/remote-access/)) |
+| `TSUNAGI_DEBUG`                                           | Enables debug logging                                     |
 
 ## Single-instance constraint
 

@@ -6,8 +6,8 @@ description: Register your first repository and connect Tsunagi to your work.
 # Initial Setup
 
 After [installing Tsunagi](/en/getting-started/installation/) and opening
-[http://localhost:2791](http://localhost:2791), the UI walks you through the
-initial setup. This page explains what each step is doing under the hood
+[http://localhost:2791](http://localhost:2791), onboarding on the top page
+walks you through log in → clone a repository → create a task. This page explains what each step is doing under the hood
 and what to choose.
 
 ## 1. Log in to Claude / Codex
@@ -16,15 +16,15 @@ Tsunagi uses the same configuration as running `claude` / `codex` in your
 terminal (`~/.claude` / `~/.codex`). If you are already logged in with
 either, this step completes automatically.
 
-Otherwise, open Settings → **Global** → **Claude Profile** (or **Codex
-Profile**), click **Login** on **System default** and authenticate in the
+Otherwise, click **Settings** in the header → **Global** → **Claude Profile**
+(or **Codex Profile**), click **Login** and authenticate in the
 terminal that appears. To use several accounts, see
 [Claude Profiles](/en/features/claude-profiles/) / [Codex](/en/features/codex/).
 
 ## 2. Register a repository
 
-In the UI, click **Add Repository** and paste a clone URL (for example
-`git@github.com:your-org/your-repo.git`). Tsunagi will:
+Click the **Clone repository** column at the right end of the top page and
+paste a Git URL (for example `git@github.com:your-org/your-repo.git`). Tsunagi will:
 
 1. Clone the repository as a **bare repository** under
    `~/.tsunagi/workspaces/<owner>/<repo>/.bare/`.
@@ -46,24 +46,30 @@ upgrades the worktree to point at it.
 Some projects need extra environment variables (database URLs, API tokens,
 local feature flags). Tsunagi exposes a settings page where you can define:
 
-- **Global** variables — applied to every Claude session
+- **Global** variables — applied to every tab
 - **Per-owner** variables — applied to all repos under one GitHub org
 - **Per-repo** variables — applied to one specific repo
 
-These are merged into the environment of the shell that runs Claude inside
-each worktree.
+These are merged into the environment of the shell that runs inside each
+worktree. You can also paste `.env`-style text to import many at once.
 
 <Screenshot src="/screenshots/settings-env.webp" alt="Environment variables settings" />
 
 See [Environment Variables](/en/features/environment-variables/) for the
 merge order and precedence.
 
-## 4. Verify your setup
+## 4. (Recommended) Set up voice input
 
-Open the main page. You should see:
+Instructions reach agents faster when you speak them. Install
+[mukuchi](/en/features/voice-input/) (free) to type what you say straight into
+Tsunagi's tabs.
 
-- The repository you registered, listed in the task panel.
+## 5. Verify your setup
+
+Open the top page. You should see:
+
+- A column for the repository you registered.
 - An empty task list (you have not created any tasks yet).
-- The **Add Task** button enabled.
+- The <kbd>+</kbd> (Add task) button at the top of the column.
 
 You're now ready to follow the [First Development Cycle tutorial](/en/tutorial/create-task/).
