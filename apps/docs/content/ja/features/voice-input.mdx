@@ -1,16 +1,46 @@
 ---
 title: 音声入力（mukuchi）
-description: mukuchi で、話した内容をタブのターミナルにそのまま入力する。
+description: Tsunagi は mukuchi と組み合わせると、話すだけで複数のエージェントに指示を出せる。
 ---
+
+import { Callout } from 'nextra/components';
 
 # 音声入力（mukuchi）
 
-Tsunagi 自体は音声入力の機能を持ちません。音声入力には、同じく minimalcorp が公開している [mukuchi](https://mukuchi.minimalcorp.com/) を使います。
+Tsunagi で音声入力をするなら、同じく minimalcorp が公開している [**mukuchi**](https://mukuchi.minimalcorp.com/) との組み合わせがおすすめです。Tsunagi 自体は音声入力の機能を持たず、mukuchi と併用する前提で設計しています。
 
-mukuchi は常駐型の音声入力アプリです。話した区間だけを端末内で文字起こしし、前面のアプリのカーソル位置に入力します。ブラウザで開いた Tsunagi のタブ（Claude Code / Codex のターミナル）にも、そのまま入力できます。
+<Callout type="info">
+  **mukuchi** —
+  話した言葉だけを、そのまま入力。端末内で文字起こしする常駐型の音声入力アプリです。無料・アカウント登録不要。
+  [mukuchi をダウンロード →](https://mukuchi.minimalcorp.com/)
+</Callout>
 
-- **対応 OS**: macOS（Apple Silicon、macOS 13 以降）/ Windows 11（x64）。Linux は準備中
-- **料金**: 無料・アカウント登録不要
-- **ショートカット**: Mac は `⌥Space`、Windows は `Alt+Space`（既定）
+## なぜ Tsunagi × mukuchi か
 
-ダウンロードは [mukuchi の公式サイト](https://mukuchi.minimalcorp.com/) から行えます。
+Tsunagi での仕事は「コードを書く」より「複数のエージェントに指示を出し、結果を確認する」ことが中心です。指示はタイピングより話した方が速く、長く、具体的に伝えられます。
+
+- **タブを切り替えて話すだけ** — mukuchi は前面のアプリのカーソル位置に入力するので、Tsunagi のどのタブ（Claude Code / Codex のターミナル、エディタ）にもそのまま入力できます
+- **送信まで声で完結** — mukuchi の音声コマンド「送信」は `Cmd+Enter`。Tsunagi の[エディタ](/ja/features/task-management/#ターミナルと並べて使うエディタ)は `Cmd+Enter` でターミナルへ送信するので、話して → 「送信」で指示が届きます。「確定」「エンター」で Enter、「改行」で改行も入力できます
+- **端末内で処理** — 音声認識はすべて端末内で行い、音声を外部に送りません。業務のコードや仕様を話しても安心です
+- **使用量の上限なし** — 1 日中エージェントに話しかけても追加料金はかかりません
+- **外出先でも** — [外部からの利用](/ja/features/remote-access/) で開いた Tsunagi にも同じように入力できます
+
+## おすすめの使い方
+
+1. タスク詳細で表示モードを **左右分割** にする
+2. エディタにフォーカスし、mukuchi で指示を話す（`⌥Space` / `Alt+Space`）
+3. 内容を必要に応じて手で直し、「送信」と話す（または `Cmd+Enter`）
+
+短い返答（「はい」「続けて」など）はターミナルに直接話しかけても構いません。
+
+## mukuchi の概要
+
+| 項目           | 内容                                                                     |
+| -------------- | ------------------------------------------------------------------------ |
+| 対応 OS        | macOS（Apple Silicon、macOS 13 以降）/ Windows 11（x64）。Linux は準備中 |
+| 料金           | 無料・アカウント登録不要                                                 |
+| ショートカット | Mac は `⌥Space`、Windows は `Alt+Space`（既定・変更可）                  |
+| 言語           | 日本語 / 英語                                                            |
+| ソースコード   | [GitHub](https://github.com/minimalcorp/mukuchi) で公開                  |
+
+動作環境の詳細とダウンロードは [mukuchi の公式サイト](https://mukuchi.minimalcorp.com/) を参照してください。Tsunagi の Settings → Global の **Voice Input** からも開けます。

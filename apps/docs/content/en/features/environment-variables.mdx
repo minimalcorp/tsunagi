@@ -7,7 +7,7 @@ import { Callout } from 'nextra/components';
 
 # Environment Variables
 
-Every Claude session Tsunagi launches runs inside a shell. Many projects
+Every tab Tsunagi launches (Claude Code, Codex, terminal) runs inside a shell. Many projects
 need specific environment variables in that shell to work correctly —
 database URLs, API tokens, feature flags, profile names. Tsunagi lets
 you define those variables in one place and automatically injects them
@@ -22,16 +22,32 @@ specific:
 
 | Scope          | Applies to                                          | Typical use                                                               |
 | -------------- | --------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Global**     | Every Claude session, regardless of repository      | Universal things like a default `EDITOR` or `PAGER`                       |
+| **Global**     | Every tab, regardless of repository                 | Universal things like a default `EDITOR` or `PAGER`                       |
 | **Owner**      | Every repository under a single GitHub organization | Org-wide secrets (e.g., an `AWS_PROFILE` shared by all repos in `my-org`) |
 | **Repository** | One specific `owner/repo` pair                      | Project-specific config (`DATABASE_URL`, `STRIPE_SECRET_KEY`)             |
 
 You manage all three scopes from the same **Settings → Environment
 Variables** page.
 
+## Import by pasting text
+
+Paste multi-line text into the key field (**Paste to import**) to add many
+variables at once.
+
+| Format                   | Example                                                      |
+| ------------------------ | ------------------------------------------------------------ |
+| `.env` / AWS credentials | `KEY=value` (`[section]` lines and `#` comments are ignored) |
+| Shell                    | `export KEY="value"`                                         |
+| Windows Command Prompt   | `SET KEY=value`                                              |
+| PowerShell               | `$Env:KEY="value"`                                           |
+
+Keys are upper-cased (`aws_access_key_id` in AWS credentials becomes
+`AWS_ACCESS_KEY_ID`). A confirmation dialog appears before existing variables
+are overwritten.
+
 ## Merge order
 
-When Tsunagi launches a Claude session, it merges variables in order of
+When Tsunagi launches a tab, it merges variables in order of
 increasing specificity and passes the result into the shell:
 
 ```
@@ -70,16 +86,17 @@ Tsunagi or to Claude Code itself. You usually don't define these in
 Tsunagi's settings page — you set them in your login shell before
 starting Tsunagi — but knowing they exist helps.
 
-| Variable             | Purpose                                                                                                                                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `CLAUDE_CONFIG_DIR`  | Directory of the profile chosen in [Claude Profiles](/en/features/claude-profiles/). Injected by Tsunagi                                                                                                                             |
-| `EDITOR`             | Tsunagi pre-sets this to its bundled Monaco helper inside every Claude tab, so `git commit` and similar commands open the Monaco modal instead of `vi`. Defining `EDITOR` in Tsunagi settings at the global scope will override this |
-| `TSUNAGI_SESSION_ID` | Injected automatically into each Claude tab's shell. Scripts and the plugin use this to identify the current task from inside the session                                                                                            |
+| Variable             | Purpose                                                                                                                                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CLAUDE_CONFIG_DIR`  | Directory of the profile chosen in [Claude Profiles](/en/features/claude-profiles/). Injected by Tsunagi                                                                                                                                                                 |
+| `EDITOR`             | Tsunagi pre-sets this to its bundled editor helper inside every tab, so Claude Code's `Ctrl+G` and similar commands open the in-browser [editor modal](/en/features/task-management/#ctrlg-editor) instead of `vi`. Defining `EDITOR` in Tsunagi settings overrides this |
+| `TSUNAGI_SESSION_ID` | Injected automatically into each Claude tab's shell. Scripts and the plugin use this to identify the current task from inside the session                                                                                                                                |
 
-Claude authentication is configured in
-[Claude Profiles](/en/features/claude-profiles/). `ANTHROPIC_API_KEY`,
-`CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDE_CONFIG_DIR` can't be defined in the
-settings page.
+Claude / Codex authentication is configured in
+[Claude Profiles](/en/features/claude-profiles/) / [Codex](/en/features/codex/).
+These variables can't be defined in the settings page: `ANTHROPIC_API_KEY`,
+`CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CONFIG_DIR`, `TSUNAGI_CLAUDE_PROFILE`,
+`CODEX_API_KEY`, `CODEX_ACCESS_TOKEN`, `CODEX_HOME`, `TSUNAGI_CODEX_PROFILE`.
 
 ## Where the data is stored
 

@@ -25,7 +25,8 @@ you don't pollute a real project with hello-world files.
 
 ## Open the create dialog
 
-Click **+ Add Task** in the task list panel.
+On the top page, click <kbd>+</kbd> (Add task) at the top of your scratch
+repository's column.
 
 <Screenshot src="/screenshots/task-list.webp" alt="Add task button" />
 
@@ -35,11 +36,11 @@ Use these values:
 
 | Field       | Value                                                |
 | ----------- | ---------------------------------------------------- |
+| Repository  | (your scratch repository, pre-selected)              |
 | Title       | `Print hello world in any installed language`        |
-| Repository  | (your scratch repository)                            |
-| Branch      | `feat/hello-world` (or leave blank to auto-generate) |
 | Description | (optional, leave blank for now)                      |
-| Effort      | (optional, leave blank for now)                      |
+| Base Branch | (keep the default branch)                            |
+| Branch name | `feat/hello-world` (or leave blank to auto-generate) |
 
 <Callout type="info">
   The branch name is the actual git branch Tsunagi will create the worktree on. Pick something
@@ -48,11 +49,11 @@ Use these values:
 
 Click **Create**. Two things happen immediately:
 
-1. A new task appears at the top of the **Backlog** column with status
+1. A new task appears at the top of the repository's column with status
    `backlog`.
 2. Tsunagi creates a git worktree at
    `~/.tsunagi/workspaces/<owner>/<repo>/feat-hello-world/` based on the
-   default branch.
+   Base Branch.
 
 You can confirm the worktree exists by running this in another terminal:
 

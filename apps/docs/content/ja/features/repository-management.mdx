@@ -7,7 +7,7 @@ import { Callout } from 'nextra/components';
 
 # リポジトリ管理
 
-Tsunagi は **設定画面から登録** した GitHub リポジトリに対して動作します。登録されたリポジトリは `~/.tsunagi/workspaces/<owner>/<repo>/.bare/` に **bare repository** としてクローンされ、タスクごとの worktree を派生させるベースとして機能します。
+Tsunagi は **トップページの Clone 列から登録** した GitHub リポジトリに対して動作します。登録されたリポジトリは `~/.tsunagi/workspaces/<owner>/<repo>/.bare/` に **bare repository** としてクローンされ、タスクごとの worktree を派生させるベースとして機能します。
 
 複数の GitHub organization にまたがっていくつでもリポジトリを登録でき、タスク作成時に自由に切り替えられます。
 
@@ -15,10 +15,11 @@ Tsunagi は **設定画面から登録** した GitHub リポジトリに対し�
 
 ## リポジトリのクローン
 
-1. Tsunagi UI で **Settings** を開きます。
-2. **Add Repository** をクリックします。
-3. リポジトリの **clone URL** をペーストします (SSH 形式の `git@github.com:owner/repo.git` または HTTPS 形式の `https://github.com/owner/repo.git` のどちらでも可)。
-4. **Add** をクリックします。
+1. トップページ右端の **Clone repository** 列をクリックします。
+2. リポジトリの **Git URL** をペーストします (SSH 形式の `git@github.com:owner/repo.git` または HTTPS 形式の `https://github.com/owner/repo.git` のどちらでも可)。
+3. クローンはバックグラウンドで実行され、進捗は通知で表示されます。
+
+HTTPS で認証できない場合は SSH で (SSH の場合は HTTPS で) 自動的にクローンし直し、その旨を通知します。
 
 Tsunagi はローカルの `git` 設定を使ってクローンを実行するので、認証 (SSH キー、HTTPS 認証情報、GitHub CLI トークン等) は既にマシンにセットアップされているものがそのまま使われます。Tsunagi 自身がリポジトリの認証情報を保存・管理することはありません。
 
@@ -30,17 +31,20 @@ Tsunagi はローカルの `git` 設定を使ってクローンを実行する�
 2. `~/.tsunagi/workspaces/<owner>/<repo>/.bare/` に `git clone --bare <url>` を実行
 3. `origin/HEAD` を読んでデフォルトブランチ (`main`、`master` 等) を検出
 4. デフォルトブランチの tip を指す `.default` worktree を作成。この worktree は内部的なリファレンスチェックアウトとして、また新しいタスクブランチのベースとして使われます
-5. リポジトリレコードをローカル SQLite データベースに登録 (タスク作成ダイアログに表示されるようになる)
+5. リポジトリレコードをローカル SQLite データベースに登録 (トップページに列が追加される)
 
 これ以降、このリポジトリに対するタスク作成はワンクリックで可能になります。
 
+## 列の並び順
+
+トップページの列の並び順は、Settings → Global の **Repositories** で **Move up** / **Move down** (<kbd>ChevronUp</kbd> / <kbd>ChevronDown</kbd>) で変更できます。トップページの列ヘッダーの <kbd>ChevronsLeft</kbd> で、その列を先頭へ移動することもできます。
+
 ## リポジトリの削除
 
-Tsunagi でリポジトリが不要になったら、設定画面から削除できます。
+Tsunagi でリポジトリが不要になったら、設定画面から削除できます。次のどちらかで操作します。
 
-1. **Settings** を開きます。
-2. 削除したいリポジトリを選択します。
-3. **Remove Repository** をクリックして確認します。
+- Settings → Global の **Repositories** で、対象のゴミ箱ボタンを押して確認する
+- Settings の左ツリーで対象のリポジトリを選び、**Remove Repository** で `owner/repo` を入力して確認する
 
 Tsunagi は以下を実行します:
 

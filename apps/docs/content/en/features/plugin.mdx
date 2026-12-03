@@ -20,7 +20,7 @@ time.
 ## What's inside
 
 The plugin lives at
-[`tsunagi-marketplace/`](https://github.com/minimalcorp/tsunagi/tree/main/apps/web/tsunagi-marketplace)
+[`tsunagi-marketplace/`](https://github.com/minimalcorp/tsunagi/tree/main/apps/cli/tsunagi-marketplace)
 in the Tsunagi repository and is shipped as-is inside the npm package.
 It contains four main components.
 
@@ -35,7 +35,7 @@ Claude can call directly through the
 | `tsunagi_list_repos`              | List registered repositories                                                                               |
 | `tsunagi_list_tasks`              | List tasks with optional status / owner / repo filters                                                     |
 | `tsunagi_get_task`                | Fetch a task by `id`, `session_id`, or `cwd`                                                               |
-| `tsunagi_create_task`             | Create a new task and worktree                                                                             |
+| `tsunagi_create_task`             | Create a new task and worktree (top of the column when `order` is omitted)                                 |
 | `tsunagi_update_task`             | Update a task's title, description, status, order, effort, etc.                                            |
 | `tsunagi_delete_task`             | Delete a task and its worktree                                                                             |
 | `tsunagi_ensure_default_worktree` | Ensure the `.default` worktree is synced with the remote                                                   |
@@ -55,7 +55,7 @@ The plugin bundles a **skill** that documents how Claude should use the
 MCP tools — status transition rules, how to identify the current task,
 branch naming conventions, when to update `description`, and so on. The
 full text of the skill is in
-[`skills/tsunagi-task/SKILL.md`](https://github.com/minimalcorp/tsunagi/blob/main/apps/web/tsunagi-marketplace/plugins/tsunagi-plugin/skills/tsunagi-task/SKILL.md).
+[`skills/tsunagi-task/SKILL.md`](https://github.com/minimalcorp/tsunagi/blob/main/apps/cli/tsunagi-marketplace/plugins/tsunagi-plugin/skills/tsunagi-task/SKILL.md).
 
 You don't need to read the skill yourself — Claude reads it before
 calling any Tsunagi tool.
@@ -76,7 +76,7 @@ backlog by priority" or "sweep stale tasks." It reads task descriptions
 conversation stays compact.
 
 See
-[`agents/tsunagi-task-curator.md`](https://github.com/minimalcorp/tsunagi/blob/main/apps/web/tsunagi-marketplace/plugins/tsunagi-plugin/agents/tsunagi-task-curator.md)
+[`agents/tsunagi-task-curator.md`](https://github.com/minimalcorp/tsunagi/blob/main/apps/cli/tsunagi-marketplace/plugins/tsunagi-plugin/agents/tsunagi-task-curator.md)
 for the full agent definition.
 
 ### Hook handlers

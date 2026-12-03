@@ -1,274 +1,312 @@
 ---
 title: Task Management
-description: Everything Tsunagi offers around tasks — creation, sessions, progress tracking, and on-disk layout.
+description: Everything Tsunagi offers around tasks — the board, creation, sessions, progress tracking, and on-disk layout.
 ---
 
 import { Callout } from 'nextra/components';
 
 # Task Management
 
-Tasks are the atomic unit of work in Tsunagi. Every feature — agent
-sessions (Claude Code / Codex), git worktrees, progress tracking, the editor integration —
-hangs off a task. If you understand what a task is and what it owns,
-you understand most of Tsunagi.
+Tasks are the unit of work in Tsunagi. Agent sessions (Claude Code / Codex),
+git worktrees, progress tracking and editor integration all hang off a task.
+Once you understand what a task is and what it owns, you understand most of
+Tsunagi.
 
 <Screenshot src="/screenshots/task-list.webp" alt="Task list panel" />
 
-## What a task is
+## What is a task
 
-A task in Tsunagi is a record that binds together:
+A Tsunagi task is a record that bundles:
 
-| Field                       | Purpose                                                                |
-| --------------------------- | ---------------------------------------------------------------------- |
-| `title`                     | A short, human-readable name                                           |
-| `description`               | Markdown-formatted details, plan, PRD, etc.                            |
-| `owner` / `repo` / `branch` | The git context — which repository and which branch this task lives on |
-| `status`                    | Where the task is in its lifecycle (see below)                         |
-| `order`                     | Priority within a status column (drag to reorder)                      |
-| `effort`                    | Rough size estimate (`S` / `M` / `L` / `XL`)                           |
-| `tabs`                      | Zero or more tabs (agent sessions, etc.) attached to this task         |
-| `worktreeStatus`            | Internal state of the git worktree Tsunagi manages for this task       |
+| Field                       | Meaning                                                       |
+| --------------------------- | ------------------------------------------------------------- |
+| `title`                     | Short, human-readable title                                   |
+| `description`               | Markdown details, plan, PRD, etc.                             |
+| `owner` / `repo` / `branch` | Git context — which branch of which repository                |
+| `status`                    | Position in the lifecycle (see below)                         |
+| `order`                     | Priority within the repository column (drag to reorder)       |
+| `effort`                    | Estimated time in hours (e.g. `2.5`)                          |
+| `tabs`                      | Zero or more tabs attached to the task (agent sessions, etc.) |
+| `worktreeStatus`            | Internal state of the git worktree Tsunagi manages            |
 
-Every task **owns exactly one git worktree** on disk, and you do all the
-real work in that worktree — either through the agent sessions Tsunagi
-launches inside it, or directly with your own tools.
+Each task **owns exactly one git worktree** on disk, and all real work
+happens inside it — through agent sessions Tsunagi launches or your own
+manual work.
+
+## The board (top page)
+
+The top page is a board with **one column per repository**. Status is shown
+as a badge on each card, not as separate columns.
+
+| Element         | Details                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Column header   | `owner/repo`, task count and unread count. <kbd>ChevronsLeft</kbd> moves the column to the front                  |
+| Search / filter | Per-column title search and status filter (<kbd>SlidersHorizontal</kbd>). <kbd>+</kbd> adds a task to that column |
+| Task card       | Agent state icon, status, title, progress bar with the current step, branch, effort                               |
+| Clone column    | The rightmost column adds a repository ([Repository Management](/en/features/repository-management/))             |
+
+- You can also reorder columns under Settings → **Repositories**
+- Filters are kept per column for each browser tab
+- Coming back from a task detail restores the previous scroll position and the
+  last card you looked at
+
+### Unread markers
+
+Tasks whose agents finished while you weren't looking get a colored marker on
+the left edge of the card (finished, failed, or waiting for your input). The
+browser tab title also shows the unread count as `(n)`. Opening the task
+detail marks it as read.
+
+### Theme
+
+Switch between Light / Dark / System with the button in the header.
 
 ## Creating a task
 
-Click **+ Add Task** in the task list panel. Fill in:
+Click <kbd>+</kbd> on a column and fill in:
 
+- **Repository** — a registered repository (pre-selected from the column)
 - **Title** — what you want done
-- **Repository** — pick one of the registered repositories
-- **Branch** — the branch Tsunagi will create the worktree on. Choose a
-  meaningful name; Tsunagi will not auto-rename it later
-- **Description** — optional; great for writing a plan or PRD that
-  the agent can read
-- **Effort** — optional sizing hint
+- **Description** — optional. Handy for a plan or PRD for the agent to read
+  (Editor / Preview tabs)
+- **Base Branch** — the branch to branch off (defaults to the default branch)
+- **Branch name** — the git branch Tsunagi creates the worktree on. Leave it
+  blank to generate `feat/<slug>-xxxx` from the title. Tsunagi never renames
+  it later
 
-Click **Create**. Tsunagi will:
+When you click **Create**, Tsunagi:
 
-1. Insert a new task row into its database with status `backlog`
-2. Create the git worktree at
-   `~/.tsunagi/workspaces/<owner>/<repo>/<branch-dir>/` based on the
-   default branch
-3. Broadcast a real-time event so the task appears immediately in every
+1. Inserts a new task row with status `backlog` at the top of the column
+   (existing tasks shift down by one)
+2. Creates a git worktree at `~/.tsunagi/workspaces/<owner>/<repo>/<branch-dir>/`
+   based on the Base Branch
+3. Broadcasts a real-time event so the task appears immediately in every
    connected browser tab
 
-That's it — no manual `git` commands, no shell. The worktree is ready
-for the agent (or you) to start working in.
+That's it — no manual `git` commands or shell work. No tab is created
+automatically; pick one in the task detail
+([Tabs](#tabs--multiple-sessions-per-task)).
 
 ## Editing a task
 
-Click a task card to open the **task detail** view. From there you can
-edit:
+Open the task detail header's "…" menu → **Detail / Edit** to edit:
 
-- Title and description (Markdown editor with live preview)
-- Status (drag between columns or use the status selector)
-- Effort
-- Order within a status (drag to reorder)
+- Title and description
+- Status
+- Effort (hours)
+- Order
 
-Most edits happen in place without a separate "save" step. The task list
-in the main view updates in real time.
+`owner` / `repo` / `branch` are **immutable** after creation — they determine
+the worktree, so changing them would mean rebuilding it. To move work to
+another branch, create a new task.
 
-Note that `owner`, `repo`, and `branch` are **not editable** after a
-task is created — they determine the worktree, and changing them would
-require recreating the worktree from scratch. If you need to move a task
-to a different branch, create a new task instead.
+On the board, drag cards within a column to reorder their priority (status
+does not change).
 
 ## Deleting a task
 
 Deleting a task removes:
 
-- The task record from the database (soft delete — the row is marked
-  `deleted: true` and hidden from the UI)
-- All attached tab sessions (PTY processes are killed)
-- The git worktree on disk, including any uncommitted changes
+- The task record (soft delete — the row is marked `deleted: true` and hidden
+  from the UI)
+- All its tab sessions (PTY processes are killed)
+- The git worktree on disk (including uncommitted changes) and the local branch
 
-You can delete a task from three places:
+You can delete from two places:
 
-- **The task list** — right-click or use the card menu
-- **The task detail view** — use the overflow menu
-- **From an agent via MCP** — Claude Code or Codex can call `tsunagi_delete_task` if you
-  ask it to (see [Tsunagi Plugin](/en/features/plugin/))
+- **Task detail** — header "…" menu → **Delete**
+- **From an agent via MCP** — ask Claude Code / Codex and it calls
+  `tsunagi_delete_task` (see [Tsunagi Plugin](/en/features/plugin/))
 
 <Callout type="warning">
-  Uncommitted changes in the worktree are **lost** when you delete a task. Push or stash anything
-  you want to keep first.
+  Deleting a task **loses** uncommitted changes in its worktree. Push anything you want to keep
+  first.
 </Callout>
 
-The bare repository and the `.default` worktree are **never** affected
-by task deletion — only the task's own branch directory is removed.
+The bare repository and the `.default` worktree are **never** affected by task
+deletion — only that task's branch directory is removed.
 
-## Status auto-update
+## Automatic status updates
 
 Tasks move through these statuses:
 
 `backlog` → `planning` → `coding` → `reviewing` → `done`
 
-You can change status manually at any time, but Tsunagi also **updates
-status automatically** based on what the agent is doing. The bundled
-Tsunagi plugin includes a small skill that teaches the agent when to call
-`tsunagi_update_task` to advance the status (Codex receives the same skill
-at launch).
+You can change the status manually at any time, but Tsunagi **updates it
+automatically as the agent works**. The bundled Tsunagi plugin includes a small
+skill that tells the agent when to call `tsunagi_update_task` to advance the
+status (Codex receives the same skill at launch).
 
-| Status      | When                                                      |
-| ----------- | --------------------------------------------------------- |
-| `backlog`   | Task exists, no one is working on it yet                  |
-| `planning`  | A human-agent conversation about the approach is underway |
-| `coding`    | The agent is actively implementing                        |
-| `reviewing` | Implementation is done; ready for human review            |
-| `done`      | Task is complete and the human has confirmed              |
+| Status      | Meaning                                       |
+| ----------- | --------------------------------------------- |
+| `backlog`   | The task exists but nobody is working on it   |
+| `planning`  | Human and agent are discussing the approach   |
+| `coding`    | The agent is actively implementing            |
+| `reviewing` | Implementation done, waiting for human review |
+| `done`      | Work complete (e.g. the PR was merged)        |
 
-This means you can watch tasks flow across the board in real time, just
-like a physical kanban board — except no one has to physically move the
-cards.
+## Task detail page
+
+Opens when you click a task card.
+
+| Area         | Details                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------- |
+| Header       | **Back to Board**, title, "…" menu (Detail / Edit, Open Terminal, Open VS Code, Delete) |
+| Left sidebar | List of tasks you care about (see below). Shown at 768px and wider                      |
+| Tab bar      | Agent sessions, terminals and [File Viewer](/en/features/file-viewer/) tabs             |
+| Toolbar      | Tab ID, **Run Claude** / **Run Codex**, **Apply env**, todo progress, view mode toggle  |
+| Main         | Terminal / editor / file view                                                           |
+
+**Open Terminal** (Terminal.app on macOS, gnome-terminal on Linux) and **Open
+VS Code** (`code`) open the worktree in an external app.
+
+### Left sidebar task list
+
+The left side of the task detail lists tasks you care about, so you can jump
+between them.
+
+- Tasks whose agent starts running or that become unread are added
+  automatically
+- Split into **Active** (waiting → failed → finished → running) and **Done**
+- Swipe a row from right to left to remove it (a short swipe reveals a trash
+  button, a long swipe removes it). Running and waiting tasks can be removed too
+- <kbd>ListX</kbd> (**Clear list**) removes them all
+- A removed task is not added back automatically until you press the
+  <kbd>EyeOff</kbd> button in that task's header
+
+Removing a task from the list does not delete it. The list is stored in the
+browser and shared across tabs of the same browser.
 
 ## Tabs — multiple sessions per task
 
-A **tab** is a single terminal session (Claude Code, Codex, a local LLM,
-or a plain terminal) attached to a task. A task can
-have any number of tabs, each running independently inside the same
-worktree.
+A **tab** is one session attached to a task (Claude Code, Codex, local LLM,
+plain terminal, or file). A task can have any number of tabs, each running
+independently in the same worktree.
 
 <Screenshot src="/screenshots/worktree-tabs.webp" alt="Multiple tabs in a task" />
 
 Why multiple tabs?
 
-- Run one tab implementing a feature while another debugs the test suite
-- Start a throwaway exploratory session without losing the main thread
-- Compare two different approaches side by side
+- Run one tab implementing a feature while another debugs tests
+- Spin up a throwaway exploratory session without losing the main conversation
+- Compare two approaches side by side
 
-All tabs share the same worktree, so a file written in one tab is
-immediately visible to the others. Each agent tab is a full Claude Code
-/ Codex session — the same one you'd get running `claude` / `codex` in a
-terminal — so you can use any of its features inside a tab.
+All tabs share the same worktree, so files written in one tab are immediately
+visible to the others. Agent tabs are full Claude Code / Codex sessions — the
+same as running `claude` / `codex` in your terminal — so every feature works
+inside them.
 
-### How a tab is launched
+### Starting a tab
 
-Creating a task does not create a tab. Use the buttons on the right of
-the tab bar (or in the center of the screen when there are no tabs) to
-choose what to launch:
+Create a tab from the buttons on the right of the tab bar (or in the center of
+the screen when there are no tabs):
 
-- **Claude icon**: Claude Code with Anthropic (default)
-- **Codex icon** (the OpenAI logo): the Codex CLI (see
-  [Codex](/en/features/codex/))
-- **Local LLM icon** (the logo of the provider in use): Claude Code with the
-  local LLM chosen in Settings (shown only when a provider of
-  [Local LLM (experimental)](/en/features/local-llm/) is enabled)
-- **Terminal icon**: a plain shell without an agent
+- **Claude icon**: start Anthropic's Claude Code
+- **Codex icon** (OpenAI logo): start the Codex CLI (see [Codex](/en/features/codex/))
+- **Terminal icon**: a shell without an agent
+- **<kbd>FolderOpen</kbd>**: open a file in the [File Viewer](/en/features/file-viewer/)
+- **Local LLM icon**: shown only when [Local LLM (experimental)](/en/experimental/local-llm/)
+  is enabled
+
+If a CLI is missing or too old, its button is disabled and the tooltip says why.
 
 When you create a Claude tab, Tsunagi:
 
-1. Spawns a PTY-backed shell inside the task's worktree using `node-pty`
-2. Injects the environment variables defined in the Tsunagi settings
-   page (see [Environment Variables](/en/features/environment-variables/))
-3. Launches Claude Code in that shell with the repository's
+1. Starts a PTY-backed shell inside the task's worktree using `node-pty`
+2. Injects the environment variables defined in settings (see
+   [Environment Variables](/en/features/environment-variables/))
+3. Starts Claude Code in that shell with the repository's
    [Claude profile](/en/features/claude-profiles/)
-4. Wires Claude's hooks to the Tsunagi backend so the UI can read what
-   the session is doing in real time
+4. Connects Claude's hooks to the Tsunagi backend so the UI can follow the
+   session in real time
 
-For a Codex tab, steps 3–4 launch Codex instead, passing the hooks, MCP
-server, etc. via `-c` at launch (see [Codex](/en/features/codex/)).
+Codex tabs start Codex instead of steps 3–4 and pass hooks, the MCP server,
+etc. via `-c` at launch (see [Codex](/en/features/codex/)).
 
 ### Tab names
 
-Each tab shows a name, and its state (running, done, waiting for input, …) is shown as an icon (hover for the state name). The name is chosen in this order:
+Each tab shows a name, and its state (running, finished, waiting, …) as an
+icon (hover for the state name). The name is chosen in this order:
 
-1. A name you set: double-click the tab, or right-click → "Rename" (Enter to save, Esc to cancel, empty to clear). Claude can also change it with `tsunagi_rename_tab`
-2. The agent's session title (the title Claude Code generates or sets with `/rename`, or Codex's thread name), refreshed at the end of every turn
-3. The default: a per-launcher number such as `claude 1` / `codex 1` / `local 1` / `terminal 1`
+1. A name you set: double-click the tab, or right-click → "Rename" (Enter to
+   confirm, Esc to cancel, empty to clear, up to 50 characters). Claude can
+   also change it with `tsunagi_rename_tab`
+2. The agent's session title (the title Claude Code assigns, the `/rename`
+   name, or the Codex thread name). Updated at the end of every turn
+3. Default: a per-type counter such as `claude 1` / `codex 1` / `local 1` /
+   `terminal 1` (file tabs show the file name)
 
 ### Persistence across reloads
 
-Tab sessions are persisted on the server side. If you refresh the
-browser or lose your network connection, the PTY process keeps running
-on the Tsunagi backend, and reconnecting will restore the terminal
-output including whatever happened while you were away.
+Tab sessions are persisted on the server. If you reload the browser or lose
+the connection, the PTY keeps running in the Tsunagi backend, and reconnecting
+restores the terminal including output produced while you were away. You can
+also open the same tab from several browsers and devices at once.
 
-If you want to close a tab permanently, use the tab's close button —
-this kills the PTY process and removes the tab record from the task.
+To close a tab for good, use its close button — this kills the PTY and removes
+the tab record.
+
+### Claude Code rendering
+
+Settings → Global → **Claude Code の画面描画** chooses whether Claude Code uses
+its fullscreen renderer (`CLAUDE_CODE_NO_FLICKER=1`, on by default). When off,
+Claude Code follows its own `/tui` setting. Running tabs pick up the change
+after their current response finishes.
 
 ## Progress bar — real-time todo tracking
 
-Each task card in the task list shows a **progress bar** that reflects
-what the agent is doing in real time.
+Task cards and the task detail toolbar show a **progress bar** that reflects
+the agent's work in real time.
 
-How it works: when Claude calls its built-in task tools (`TaskCreate` /
-`TaskUpdate`, or `TodoWrite` on older setups) to record or update its
-steps, the Claude Code hook fires. The bundled Tsunagi plugin posts the
-tool call to the Tsunagi backend, which stores the updated list and
-broadcasts it via Socket.IO to every connected browser. The progress
-bar is rendered from the completed vs. total count, and the card shows
-the step Claude is working on. In the task detail view, click the
-progress in the tab header to see every step and whether it is pending,
-in progress, completed, or blocked. Codex tabs show the plan from
-`update_plan` the same way.
+How it works: when Claude records or updates work steps with its built-in task
+tools (`TaskCreate` / `TaskUpdate`, or `TodoWrite` in older setups), a Claude
+Code hook fires. The bundled Tsunagi plugin POSTs the tool call to the Tsunagi
+backend, which stores the updated list and broadcasts it to the browser over
+Socket.IO. The bar is drawn from completed vs. total, and the card also shows
+the current step. In the task detail, click the progress in the toolbar to see
+every step and its state (pending, in progress, completed, blocked). Codex tabs
+show their `update_plan` plan the same way.
 
-The progress stays after the session ends, because Claude keeps its
-task list per session and picks it up again on resume.
+Claude keeps its task list per session and carries it over on resume, so the
+progress stays visible after the session ends.
 
-This is why the [tutorial](/en/tutorial/start-session/) asks you to
-prompt Claude with "create a todo list, then..." — it's not just good
-prompting hygiene, it's what makes the progress bar work.
+This is why the [tutorial](/en/tutorial/start-session/) asks Claude to "create
+todos first" — it's not just a prompting best practice, it's what drives the
+progress bar.
 
-You don't need to do anything to set this up. Tsunagi launches Claude
-with the task tools enabled, and the progress bar appears as soon as
-Claude creates its first task.
+## Editor
 
-## Monaco editor integration
+### Editor next to the terminal
 
-Tsunagi includes a built-in **Monaco editor** modal that can open files
-from inside the UI. This is useful when an agent (or you) needs to edit
-something longer than a single-line terminal prompt — writing a commit
-message, editing a prompt in Markdown, or tweaking a config file.
+Use the toolbar to switch between **terminal only / split / editor only**.
+Split is not available when the window is narrower than 1024px.
 
-### How it's triggered
+Markdown written in the editor ([CodeMirror 6](https://codemirror.net/)) is
+typed into the active tab's terminal with `Cmd+Enter` (`Ctrl+Enter` on
+Windows / Linux) or the **送信** (send) button. Turn on **送信後にEnter**
+(Enter after send) to also press Enter afterwards.
 
-Tsunagi sets `EDITOR` in every tab's shell environment to
-point at a small helper script. Whenever a tool opens its default
-editor (`git commit`, `git rebase -i`, `npx prompt` in various CLIs,
-etc.), the helper opens a **Monaco modal** in the Tsunagi UI instead of
-launching a terminal-mode editor like `vi`.
+- Drafts and undo history are kept per tab (lost on page reload)
+- Continues lists and quotes, highlights code blocks, indents with Tab
+- Works with Japanese IME input
 
-You can also trigger Monaco directly from the terminal view with a
-keyboard shortcut (typically `Ctrl+G`) to open the current file at the
-cursor.
+For long prompts, we recommend speaking into the editor with
+[mukuchi](/en/features/voice-input/), tidying up, and then sending.
 
-### Editor in the task detail
+### Ctrl+G editor
 
-The toolbar above the terminal or editor switches between **terminal only, side
-by side, and editor only**. Side by side isn't available below 1024px wide.
+Tsunagi sets `EDITOR` to a helper script in every tab's shell. When a tool
+opens `$EDITOR` — for example `Ctrl+G` in Claude Code — an editor modal opens
+in the browser instead of `vi`.
 
-Press `Cmd+Enter` (`Ctrl+Enter` on Windows and Linux) or the send button to
-type the editor's Markdown into the active tab's terminal. Turn on
-**送信後にEnter** to also press Enter and submit it.
-
-### Why Monaco
-
-- **Syntax highlighting** and Markdown preview out of the box
-- **Multi-line editing** without fighting terminal line wrapping
-- **Stays inside the Tsunagi UI** — you never have to switch apps
-
-Inside the modal you edit normally, save (`Cmd+S` or `Ctrl+S`), and
-dismiss. Control returns to the agent session, which sees the edited
-file and continues.
-
-## Filtering and reordering
-
-The task list panel supports:
-
-- **Filtering** by repository, status, or free-text search
-- **Reordering** tasks within a status column by drag and drop
-- **Batch deletion** of `done` tasks via the column header menu
-
-Reordering persists across reloads — the `order` field is saved to the
-database. This is the mechanism the MCP server uses when you (or
-Claude via `tsunagi-task-curator`) bulk-reprioritize the backlog.
+- `Cmd+Enter` / `Ctrl+Enter` confirms and hands control back to the agent
+- **Cancel** returns the original text unchanged
+- An `EDITOR` you define in environment variables takes precedence
 
 ## Tasks on disk
 
-Under the hood, every task is backed by a **git worktree** in the
-Tsunagi workspace directory:
+Internally, each task is backed by a **git worktree** in Tsunagi's workspace
+directory:
 
 ```
 ~/.tsunagi/workspaces/<owner>/<repo>/
@@ -278,18 +316,15 @@ Tsunagi workspace directory:
 └── fix-another-task/
 ```
 
-Some useful consequences:
+This means:
 
-- **You can open a task's worktree directly** in your own editor
-  (`code ~/.tsunagi/workspaces/owner/repo/feat-xxx/`) and work outside
-  of Tsunagi. The Tsunagi UI keeps tracking file changes through its
-  agent sessions.
-- **Multiple agent sessions per task share one worktree**, so they can
-  see each other's edits.
-- **Different tasks live in completely separate directories**, so
-  parallel tasks never collide on the file system even though they
-  share the same bare clone.
+- **You can open a task's worktree in your own editor** (header "…" →
+  **Open VS Code**)
+- **Multiple agent sessions in one task share one worktree**, so they see each
+  other's edits
+- **Different tasks live in completely separate directories**, so parallel
+  tasks never collide on the filesystem (even though they share the bare clone)
 
-Tsunagi manages these worktrees automatically — `git worktree add` on
-task creation, `git worktree remove` on task deletion — so you
-typically never need to run `git worktree` commands yourself.
+Tsunagi manages these worktrees automatically — `git worktree add` on task
+creation, `git worktree remove` on deletion — so you normally never run
+`git worktree` yourself.

@@ -30,7 +30,15 @@ npm install -g @minimalcorp/tsunagi
 tsunagi
 ```
 
-挙動は同じです。Web UI はポート `2791`、Fastify バックエンドはポート `2792` で起動します。
+挙動は同じです。起動するとブラウザで Web UI が開きます。
+
+| ポート | 用途                                                    |
+| ------ | ------------------------------------------------------- |
+| `2791` | Web UI と API (`PORT` で変更可)。ブラウザで開くのはここ |
+| `2792` | 内部の Next.js サーバー                                 |
+| `2793` | 同梱のドキュメント (このサイト)                         |
+
+`tsunagi` コマンドに引数はありません。`Ctrl+C` で終了処理を行い (最大 30 秒)、もう一度 `Ctrl+C` を押すと強制終了します。
 
 ## 初回起動時に起こること
 
@@ -40,7 +48,7 @@ Tsunagi は起動時に以下を実行します:
 2. Prisma マイグレーションを適用してスキーマを最新化
 3. `~/.tsunagi/state/tsunagi.lock` に PID を書き込んで単一インスタンスを保証
 4. `claude` / `codex` CLI のバージョンを確認（どちらも使えなければ終了）。Tsunagi の Claude Code plugin は install せず、内部ターミナルの `CLAUDE_CODE_PLUGIN_DIRS` でセッション単位に読み込ませます ([Tsunagi プラグイン](/ja/features/plugin/) 参照)
-5. ポート `2792` で Fastify バックエンドを、ポート `2791` で Next.js Web UI を起動
+5. Web UI・API・ドキュメントを起動し、ブラウザを開く
 6. 終了時に PID lock を後始末
 
 新しいバージョンは自動でインストールされ、再起動で適用できます ([自動更新](/ja/features/auto-update/) 参照)。
@@ -56,6 +64,18 @@ Tsunagi は起動時に以下を実行します:
 ├── backups/                  # データベースバックアップ
 └── workspaces/               # git worktrees
 ```
+
+## 起動時の環境変数
+
+Tsunagi を起動するシェルで設定します。
+
+| 変数                                                      | 用途                                                       |
+| --------------------------------------------------------- | ---------------------------------------------------------- |
+| `PORT`                                                    | Web UI のポート (既定 `2791`)                              |
+| `TSUNAGI_DISABLE_AUTO_UPDATE`                             | `1` で[自動更新](/ja/features/auto-update/)を無効化        |
+| `TSUNAGI_NPM_REGISTRY`                                    | 更新確認に使う npm registry                                |
+| `TSUNAGI_BASIC_AUTH_USER` / `TSUNAGI_BASIC_AUTH_PASSWORD` | Basic 認証 ([外部からの利用](/ja/features/remote-access/)) |
+| `TSUNAGI_DEBUG`                                           | デバッグログを出力                                         |
 
 ## 単一インスタンス制約
 

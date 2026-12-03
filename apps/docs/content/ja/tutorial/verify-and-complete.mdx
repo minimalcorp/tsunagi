@@ -31,6 +31,8 @@ python3 hello.py
 
 Tsunagi でタスクのタブを開いて会話ログをスクロールすると、Claude が実際に何をしたかを正確に確認できます。ターミナルセッションは全コマンドと応答をキャプチャしています。
 
+タブ列の <kbd>FolderOpen</kbd> を押すと、Claude が編集したファイルと未コミットの変更が一覧でき、Markdown・画像・動画はそのままタブで開けます ([File Viewer](/ja/features/file-viewer/))。
+
 ## タスクを done としてマークする
 
 2 つの方法があります。
@@ -47,7 +49,7 @@ Claude は `tsunagi_update_task` MCP ツールを使ってステータスを設�
 
 ### Option B — UI で手動でステータスを変更する
 
-タスクカードをタスク一覧の `reviewing` カラムから `done` カラムへドラッグします。ステータスは即座に更新されます。
+タスク詳細のヘッダー「…」メニュー → **Detail / Edit** で Status を `done` に変更します。
 
 どちらの方法でも、タスクのバッジは `done` になります。
 

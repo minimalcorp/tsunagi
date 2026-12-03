@@ -8,7 +8,7 @@ import { Callout } from 'nextra/components';
 # Repository Management
 
 Tsunagi operates on GitHub repositories that you **register** from the
-settings page. Each registered repository is cloned as a **bare
+Clone column on the top page. Each registered repository is cloned as a **bare
 repository** under `~/.tsunagi/workspaces/<owner>/<repo>/.bare/` and
 serves as the base from which task-specific worktrees are spawned.
 
@@ -19,12 +19,14 @@ GitHub organizations, and switch between them freely when creating tasks.
 
 ## Cloning a repository
 
-1. Open **Settings** in the Tsunagi UI.
-2. Click **Add Repository**.
-3. Paste the repository's **clone URL** (either SSH like
+1. Click the **Clone repository** column at the right end of the top page.
+2. Paste the repository's **Git URL** (either SSH like
    `git@github.com:owner/repo.git` or HTTPS like
    `https://github.com/owner/repo.git`).
-4. Click **Add**.
+3. The clone runs in the background, with progress shown in a notification.
+
+If HTTPS authentication fails, Tsunagi retries over SSH (and vice versa) and
+tells you which one it used.
 
 Tsunagi performs the clone using your local `git` configuration, so
 authentication (SSH keys, HTTPS credentials, GitHub CLI tokens, etc.) is
@@ -43,20 +45,27 @@ When you add a repository, Tsunagi:
 4. Creates a `.default` worktree pointing at the tip of the default
    branch. This worktree is used internally as a reference checkout and
    as the base for new task branches.
-5. Registers the repository in its local SQLite database so it shows up
-   in the task creation dialog.
+5. Registers the repository in its local SQLite database, which adds a
+   column to the top page.
 
 From that point on, creating a task against this repository is a single
 click away.
 
+## Column order
+
+Change the order of the top-page columns with **Move up** / **Move down**
+(<kbd>ChevronUp</kbd> / <kbd>ChevronDown</kbd>) under Settings → Global →
+**Repositories**. The <kbd>ChevronsLeft</kbd> button in a column header moves
+that column to the front.
+
 ## Removing a repository
 
-If you no longer need a repository in Tsunagi, you can remove it from the
-settings page.
+If you no longer need a repository in Tsunagi, remove it from the settings
+page in either of these ways:
 
-1. Open **Settings**.
-2. Select the repository you want to remove.
-3. Click **Remove Repository** and confirm.
+- Under Settings → Global → **Repositories**, press the trash button and confirm
+- Select the repository in the Settings tree, then use **Remove Repository**
+  and type `owner/repo` to confirm
 
 Tsunagi will:
 

@@ -16,7 +16,7 @@ A unit of work. Each task has:
 - An **owner / repo / branch** triple identifying the git context
 - A **status**: `backlog` → `planning` → `coding` → `reviewing` → `done`
 - Zero or more **tabs** (agent sessions, etc.) attached to it
-- An **order** for sorting within its status column
+- An **order** for sorting within its repository column
 
 A task is the atomic unit Tsunagi cares about. When you create a task,
 Tsunagi automatically creates the worktree for it. When you delete a task,
@@ -40,14 +40,16 @@ named `.default`.
 
 ## Tab
 
-A **tab** is a terminal session attached to a task, running Claude Code,
-[Codex](/en/features/codex/), a local LLM (Claude Code with Ollama /
-LM Studio), or a plain terminal in the task's worktree. A task can have
+A **tab** is a session attached to a task, running Claude Code,
+[Codex](/en/features/codex/), a plain terminal, or a
+[local LLM (experimental)](/en/experimental/local-llm/) in the task's worktree.
+There are also [File Viewer](/en/features/file-viewer/) tabs that show
+Markdown, images and video. A task can have
 multiple tabs — useful when you want to run several conversations in
 parallel within the same worktree (for example: one tab implementing the
 feature, another debugging tests).
 
-Each tab maps 1-to-1 to a PTY-backed terminal session that Tsunagi launches
+Each terminal tab maps 1-to-1 to a PTY-backed terminal session that Tsunagi launches
 inside the task's worktree.
 
 ## Hooks
@@ -81,7 +83,8 @@ The MCP tools include:
 - `tsunagi_delete_task`
 - `tsunagi_list_tasks`
 - `tsunagi_get_task`
-- ...and a few more
+- `tsunagi_open_file` — open a file as a tab in the task detail
+- ...and a few more ([full list](/en/features/plugin/#mcp-server))
 
 Together they let you (or the agents) treat Tsunagi as the source of truth for
 "what work is in flight."

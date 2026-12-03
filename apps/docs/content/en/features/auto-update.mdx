@@ -8,23 +8,29 @@ import { Callout } from 'nextra/components';
 # Auto Update
 
 When a new version is published to npm, Tsunagi installs it in the
-background. Once it's installed, **Restart to update** appears at the top
-right and at the bottom left of Settings. You choose when to restart.
+background. Once it's installed, an update badge appears at the top right of
+the header (top page, task detail and Settings). You choose when to restart.
+
+## What's changed
+
+Click the update badge to see `vX → vY` and the release notes (GitHub
+Releases) of every version in between. **Compare changes on GitHub** shows the
+full diff.
 
 ## How it works
 
 1. Tsunagi checks npm for the latest version every hour (or when you press
-   the check button in Settings).
+   **Check for updates** at the bottom left of Settings).
 2. It installs the new version into `~/.tsunagi/versions/<version>/` with
    `npm install --prefix`. The running Tsunagi is not affected.
-3. When you press **Restart to update**, Tsunagi finishes its shutdown and
+3. When you press **Restart to update** in the update badge, Tsunagi finishes its shutdown and
    starts again on the new version. The terminal where you ran `tsunagi`
    stays attached.
 4. The page reloads automatically once the new version is up.
 
 <Callout type="warning">
-  You can't restart while a task is running or waiting for a permission prompt. Restarting closes
-  open terminal sessions.
+  You can't restart while a task is running or waiting for a permission prompt (those tasks are
+  listed). Restarting closes open terminal sessions.
 </Callout>
 
 ## If the new version fails to start

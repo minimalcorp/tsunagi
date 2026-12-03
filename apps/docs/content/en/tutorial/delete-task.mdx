@@ -11,7 +11,7 @@ Now that the task is `done` and verified, the last step is to delete it.
 Deleting a task in Tsunagi removes:
 
 - The task record from the database
-- The git worktree from disk (`~/.tsunagi/workspaces/.../feat-hello-world/`)
+- The git worktree and local branch from disk (`~/.tsunagi/workspaces/.../feat-hello-world/`)
 - Any associated tab sessions
 
 The bare repository is **not** affected — only the worktree directory.
@@ -27,7 +27,7 @@ Please delete this task using the MCP tool.
 Claude will call `tsunagi_delete_task` with the current task's ID. You'll
 see:
 
-1. The task disappear from the task list immediately
+1. The task disappears from the top page immediately
 2. The worktree directory removed from the file system
 3. The Claude tab closes (or shows a "task no longer exists" message)
 
@@ -35,8 +35,8 @@ This is one of the demonstrations of Tsunagi's MCP server: **Claude can
 manage Tsunagi's own state on your behalf**.
 
 <Callout type="info">
-  You can also delete a task manually from the UI's task list (right-click or the task detail menu),
-  but the MCP path is what makes Tsunagi's "delegate PM work to Claude" story real.
+  You can also delete a task manually from the task detail header's "…" menu → **Delete**, but the
+  MCP path is what makes Tsunagi's "delegate PM work to Claude" story real.
 </Callout>
 
 ## Confirm cleanup

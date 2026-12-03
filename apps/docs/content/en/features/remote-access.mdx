@@ -33,9 +33,9 @@ runs with no auth (suitable for localhost-only use).
 
 <Callout type="info">
   External requests (those arriving via Cloudflare) always require auth. Local same-machine
-  integrations — the Claude Code plugin hooks, MCP, the Monaco editor helper, health checks — stay
-  exempt so they keep working without credentials. External access can't impersonate local because
-  the check relies on headers Cloudflare always sets.
+  integrations — the Claude Code plugin hooks, MCP, the editor helper, health checks — stay exempt
+  so they keep working without credentials. External access can't impersonate local because the
+  check relies on headers Cloudflare always sets.
 </Callout>
 
 With Basic Auth on, exposing Tsunagi is as simple as pointing a tunnel at
