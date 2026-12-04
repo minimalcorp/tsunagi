@@ -89,8 +89,8 @@ function subscribeHover(onChange: () => void) {
 }
 
 interface ActiveTasksSidebarProps {
-  /** 表示中のタスクID */
-  currentTaskId: string;
+  /** 表示中のタスクID（未選択なら undefined） */
+  currentTaskId?: string;
 }
 
 /**
