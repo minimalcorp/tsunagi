@@ -2,17 +2,7 @@
 
 import { use, useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import {
-  ArrowLeft,
-  Code2,
-  Ellipsis,
-  EyeOff,
-  FolderX,
-  Pencil,
-  Terminal,
-  Trash2,
-} from 'lucide-react';
+import { Code2, Ellipsis, EyeOff, FolderX, Pencil, Terminal, Trash2 } from 'lucide-react';
 import { apiUrl } from '@/lib/api-url';
 import type { Task, Tab } from '@minimalcorp/tsunagi-shared';
 import { LazyTaskDialog } from '@/components/LazyTaskDialog';
@@ -27,9 +17,9 @@ import {
   type TerminalPanelHandle,
 } from '@/components/TerminalPanel';
 import type { AgentStatus } from '@/components/TerminalView';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/Dialog';
-import { cn } from '@/lib/utils';
+import { BackToBoardLink } from '@/components/task-detail/BackToBoardLink';
 import { UpdateIndicator } from '@/components/UpdateIndicator';
 import {
   DropdownMenu,
@@ -85,7 +75,8 @@ export default function TaskDetailPage({ params }: TaskDetailPageProps) {
     onTaskDeleted: (taskId) => {
       if (taskId === id) {
         toast.info('Task deleted', task?.title ?? undefined);
-        router.push('/');
+        // サイドバーを残したまま未選択画面へ。replace で削除済みタスクを履歴に残さない
+        router.replace('/tasks');
       }
     },
   });
@@ -377,7 +368,7 @@ export default function TaskDetailPage({ params }: TaskDetailPageProps) {
         toast.error(notificationId, 'Failed to delete task', errorMessage);
       });
 
-    router.push('/');
+    router.replace('/tasks');
   };
 
   // 初回ロード時のみローディング表示
@@ -403,17 +394,7 @@ export default function TaskDetailPage({ params }: TaskDetailPageProps) {
       {/* Header - Fixed at top */}
       <div className="sticky top-0 z-50 p-4 border-b border-border bg-card">
         <div className="flex items-center justify-between">
-          {/* Link にしてトップの RSC とチャンクを先読みさせる（router.push だと戻る時に取りに行く） */}
-          <Link
-            href="/"
-            className={cn(
-              buttonVariants({ variant: 'ghost' }),
-              'text-primary font-medium hover:bg-primary/10 hover:text-foreground'
-            )}
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Board
-          </Link>
+          <BackToBoardLink />
 
           <div className="absolute left-1/2 -translate-x-1/2 max-w-[50vw] flex items-center gap-1">
             <h1 className="min-w-0 truncate text-base font-semibold text-foreground">
