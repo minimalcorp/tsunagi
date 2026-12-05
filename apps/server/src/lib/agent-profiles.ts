@@ -3,7 +3,7 @@ import * as path from 'path';
 import type { AgentAuthStatus, AgentProfile } from '@minimalcorp/tsunagi-shared';
 import { prisma } from './db.js';
 import { getTsunagiDataDir } from './data-path.js';
-import { AGENTS, getAgentAvailability, type AgentAdapter } from './agents/index.js';
+import { PROFILE_AGENTS, getAgentAvailability, type ProfileAgentAdapter } from './agents/index.js';
 
 /**
  * エージェントのプロファイル（Claude: CLAUDE_CONFIG_DIR / Codex: CODEX_HOME）。
@@ -19,7 +19,7 @@ export const LOGIN_SESSION_PREFIX = 'agent-login-';
 export const DEFAULT_PROFILE = 'default';
 
 /** 汎用の環境変数として登録させないキー（認証はプロファイルで扱う） */
-export const RESERVED_ENV_KEYS = AGENTS.flatMap(({ profile }) => [
+export const RESERVED_ENV_KEYS = PROFILE_AGENTS.flatMap(({ profile }) => [
   profile.envKey,
   profile.configDirEnvKey,
   ...profile.authEnvKeys,
@@ -27,12 +27,12 @@ export const RESERVED_ENV_KEYS = AGENTS.flatMap(({ profile }) => [
 
 const PROFILE_NAME_PATTERN = /^[A-Za-z0-9 _-]+$/;
 
-export function getProfilesDir(agent: AgentAdapter): string {
+export function getProfilesDir(agent: ProfileAgentAdapter): string {
   return path.join(getTsunagiDataDir(), `${agent.id}-profiles`);
 }
 
 /** プロファイルの設定ディレクトリ。システム既定は undefined */
-export function getProfileConfigDir(agent: AgentAdapter, slug: string): string | undefined {
+export function getProfileConfigDir(agent: ProfileAgentAdapter, slug: string): string | undefined {
   if (slug === DEFAULT_PROFILE) return undefined;
   return path.join(getProfilesDir(agent), slug);
 }
@@ -55,7 +55,7 @@ export function validateProfileName(name: string): string | null {
   return null;
 }
 
-export async function listProfiles(agent: AgentAdapter): Promise<AgentProfile[]> {
+export async function listProfiles(agent: ProfileAgentAdapter): Promise<AgentProfile[]> {
   const rows = await prisma.agentProfile.findMany({
     where: { agent: agent.id },
     orderBy: { createdAt: 'asc' },
@@ -68,12 +68,15 @@ export async function listProfiles(agent: AgentAdapter): Promise<AgentProfile[]>
   }));
 }
 
-export async function profileExists(agent: AgentAdapter, slug: string): Promise<boolean> {
+export async function profileExists(agent: ProfileAgentAdapter, slug: string): Promise<boolean> {
   if (slug === DEFAULT_PROFILE) return true;
   return (await prisma.agentProfile.count({ where: { agent: agent.id, slug } })) > 0;
 }
 
-export async function createProfile(agent: AgentAdapter, name: string): Promise<AgentProfile> {
+export async function createProfile(
+  agent: ProfileAgentAdapter,
+  name: string
+): Promise<AgentProfile> {
   const error = validateProfileName(name);
   if (error) throw new Error(error);
   const trimmed = name.trim();
@@ -91,7 +94,7 @@ export async function createProfile(agent: AgentAdapter, name: string): Promise<
  * プロファイルを削除する。ログイン情報（macOS の Keychain 等）を残さないよう先に logout し、
  * このプロファイルを割り当てていたスコープは割り当てを外して親の設定を継承させる。
  */
-export async function deleteProfile(agent: AgentAdapter, slug: string): Promise<void> {
+export async function deleteProfile(agent: ProfileAgentAdapter, slug: string): Promise<void> {
   const configDir = getProfileConfigDir(agent, slug);
   if (!configDir) throw new Error('The system default profile cannot be deleted');
   await agent.profile.logout(configDir).catch(() => undefined);
@@ -104,7 +107,7 @@ export async function deleteProfile(agent: AgentAdapter, slug: string): Promise<
 
 /** CLI が未導入なら CLI を呼ばずに未ログインとする */
 export async function getProfileAuthStatus(
-  agent: AgentAdapter,
+  agent: ProfileAgentAdapter,
   slug: string
 ): Promise<AgentAuthStatus> {
   if (!(await getAgentAvailability(agent)).installed) return { loggedIn: false };
@@ -113,7 +116,7 @@ export async function getProfileAuthStatus(
 
 /** ログイン用 PTY の環境変数（PtyManager.createSession の env / unsetKeys） */
 export function loginPtyEnv(
-  agent: AgentAdapter,
+  agent: ProfileAgentAdapter,
   slug: string
 ): { env: Record<string, string>; unsetKeys: string[] } {
   const configDir = getProfileConfigDir(agent, slug);
@@ -134,7 +137,7 @@ export function resolveAgentProfileEnv(env: Record<string, string>): {
 } {
   const rest = { ...env };
   const unsetKeys: string[] = [];
-  for (const agent of AGENTS) {
+  for (const agent of PROFILE_AGENTS) {
     const { envKey, configDirEnvKey, authEnvKeys } = agent.profile;
     const slug = rest[envKey];
     delete rest[envKey];

@@ -49,7 +49,10 @@ export function getPluginDir(): string {
 // tsunagi が使う `-c` キー（hooks / hooks.state / tools.update_plan 等）を確認したバージョン
 const MIN_CODEX_VERSION = [0, 162, 0] as const;
 
-/** `<cli> --version` の出力（例: "2.1.292 (Claude Code)" / "codex-cli 0.162.1"）から x.y.z を取り出す */
+// tsunagi が渡す設定の形式（providers / plugins / mcp.servers）とプラグインのイベントを確認したバージョン
+const MIN_OPENCODE_VERSION = [2, 4, 5] as const;
+
+/** `<cli> --version` の出力（例: "2.1.292 (Claude Code)" / "codex-cli 0.162.1" / "opencode v2.4.5"）から x.y.z を取り出す */
 function getCliVersion(cli: string): number[] | null {
   try {
     const output = execSync(`${cli} --version`, { stdio: 'pipe' }).toString();
@@ -81,48 +84,60 @@ function checkCli(cli: string, min: readonly number[]): CliCheck {
 }
 
 /**
- * 使えるエージェント CLI（claude / codex）を確認する。どちらも使えなければ code 1 で終了する。
+ * 使えるエージェント CLI（claude / codex / opencode）を確認する。どれも使えなければ code 1 で終了する。
  * 戻り値は claude が使えるか（旧プラグインの掃除は claude があるときだけ行う）。
  */
 export function assertAgentCliAvailable(): { claude: boolean } {
-  const claude = checkCli('claude', MIN_CLAUDE_VERSION);
-  const codex = checkCli('codex', MIN_CODEX_VERSION);
-  const claudeMin = MIN_CLAUDE_VERSION.join('.');
-  const codexMin = MIN_CODEX_VERSION.join('.');
+  const agents = [
+    {
+      label: 'Claude Code',
+      min: MIN_CLAUDE_VERSION,
+      check: checkCli('claude', MIN_CLAUDE_VERSION),
+      update: 'Run `claude update`.',
+    },
+    {
+      label: 'Codex',
+      min: MIN_CODEX_VERSION,
+      check: checkCli('codex', MIN_CODEX_VERSION),
+      update: 'Update the `codex` CLI.',
+    },
+    {
+      label: 'OpenCode',
+      min: MIN_OPENCODE_VERSION,
+      check: checkCli('opencode', MIN_OPENCODE_VERSION),
+      update: 'Run `opencode upgrade`.',
+    },
+  ];
 
-  if (claude.status === 'ok') debugLog(`Claude Code ${claude.version}`);
-  if (codex.status === 'ok') debugLog(`Codex ${codex.version}`);
+  for (const { label, check } of agents) {
+    if (check.status === 'ok') debugLog(`${label} ${check.version}`);
+  }
 
-  if (claude.status !== 'ok' && codex.status !== 'ok') {
+  const outdated = (label: string, version: string, min: readonly number[]) =>
+    `[tsunagi:plugin] ${label} ${version} is too old (requires ${min.join('.')}+).`;
+
+  if (agents.every(({ check }) => check.status !== 'ok')) {
     console.error('[tsunagi:plugin] No supported coding agent CLI found.');
-    if (claude.status === 'outdated') {
-      console.error(
-        `[tsunagi:plugin] Claude Code ${claude.version} is too old (requires ${claudeMin}+). Run \`claude update\`.`
-      );
-    }
-    if (codex.status === 'outdated') {
-      console.error(
-        `[tsunagi:plugin] Codex ${codex.version} is too old (requires ${codexMin}+). Update the \`codex\` CLI.`
-      );
+    for (const { label, min, check, update } of agents) {
+      if (check.status === 'outdated') {
+        console.error(`${outdated(label, check.version, min)} ${update}`);
+      }
     }
     console.error(
-      '[tsunagi:plugin] Install `claude` (Claude Code) or `codex` (Codex CLI) and make sure it is on PATH.'
+      '[tsunagi:plugin] Install `claude` (Claude Code), `codex` (Codex CLI) or `opencode` (OpenCode) and make sure it is on PATH.'
     );
     process.exit(1);
   }
 
-  // 片方だけ古い場合は起動を続け、そのエージェントのタブだけ使えない旨を出す
-  if (claude.status === 'outdated') {
-    console.warn(
-      `[tsunagi:plugin] Claude Code ${claude.version} is too old (requires ${claudeMin}+). Claude tabs will not work until you run \`claude update\`.`
-    );
+  // 一部だけ古い場合は起動を続け、そのエージェントのタブだけ使えない旨を出す
+  for (const { label, min, check, update } of agents) {
+    if (check.status === 'outdated') {
+      console.warn(
+        `${outdated(label, check.version, min)} ${label} tabs will not work until you update it. ${update}`
+      );
+    }
   }
-  if (codex.status === 'outdated') {
-    console.warn(
-      `[tsunagi:plugin] Codex ${codex.version} is too old (requires ${codexMin}+). Codex tabs will not work until you update it.`
-    );
-  }
-  return { claude: claude.status === 'ok' };
+  return { claude: agents[0].check.status === 'ok' };
 }
 
 /**

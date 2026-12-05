@@ -164,6 +164,15 @@ export async function deleteTask(id: string): Promise<boolean> {
 /** File Viewer タブの DB 上の mode（旧 'markdown' を含む。読み出し時は 'file' に正規化する） */
 const FILE_TAB_DB_MODES = ['file', 'markdown'];
 
+/** 廃止したローカルLLM（Claude Code）タブの DB 上の mode。読み出し時は 'claude' に正規化する */
+const LEGACY_LOCAL_LLM_DB_MODES = ['local', 'ollama', 'lmstudio'];
+
+function normalizeTabMode(mode: string): Tab['mode'] {
+  if (FILE_TAB_DB_MODES.includes(mode)) return 'file';
+  if (LEGACY_LOCAL_LLM_DB_MODES.includes(mode)) return 'claude';
+  return mode as Tab['mode'];
+}
+
 // タブ作成
 export async function createTab(
   taskId: string,
@@ -407,7 +416,7 @@ function mapTab(tab: PrismaTab): Tab {
     tab_id: tab.tabId,
     order: tab.order,
     status: tab.status as Tab['status'],
-    mode: (FILE_TAB_DB_MODES.includes(tab.mode) ? 'file' : tab.mode) as Tab['mode'],
+    mode: normalizeTabMode(tab.mode),
     unread: tab.unread,
     todos: tab.todos ? JSON.parse(tab.todos) : [],
     agentSessionId: tab.agentSessionId ?? undefined,

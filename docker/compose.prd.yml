@@ -21,6 +21,9 @@ services:
       #   例: TSUNAGI_BASIC_AUTH_USER=tsunagi TSUNAGI_BASIC_AUTH_PASSWORD=xxxx make up-prd
       - TSUNAGI_BASIC_AUTH_USER=${TSUNAGI_BASIC_AUTH_USER:-}
       - TSUNAGI_BASIC_AUTH_PASSWORD=${TSUNAGI_BASIC_AUTH_PASSWORD:-}
+      # OpenCode タブの推論サーバー。container 内には無いため、ホストで起動した Ollama / LM Studio を指す
+      - TSUNAGI_OLLAMA_URL=http://host.docker.internal:11434
+      - TSUNAGI_LMSTUDIO_URL=http://host.docker.internal:1234
     ports:
       - '2891:2791'
       - '2892:2792'

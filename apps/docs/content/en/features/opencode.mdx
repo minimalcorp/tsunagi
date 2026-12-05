@@ -1,0 +1,48 @@
+---
+title: OpenCode (local LLM)
+description: Use OpenCode with a local LLM (Ollama / LM Studio) in task tabs.
+---
+
+# OpenCode (local LLM)
+
+Task tabs can start [OpenCode](https://opencode.ai) (`opencode`). It runs a local LLM served by Ollama or LM Studio, with the same status, progress, and task-management integration as Claude Code tabs.
+
+OpenCode's system prompt and tool definitions are smaller than Claude Code's, so the first response with a local LLM arrives sooner (generation speed itself does not change).
+
+## Requirements
+
+- `opencode` on your `PATH`, **v2.4.5 or later** (e.g. `brew install opencode`)
+- An inference server (Ollama or LM Studio) **that you start yourself**, with a model already downloaded. Tsunagi does not start or stop inference servers or manage models
+- No login is needed. Tsunagi starts with `opencode` alone, even without `claude` / `codex`
+
+## Setup (Ollama example)
+
+On Apple Silicon (tested on M1 Max 64GB), Qwen4 running on MLX is recommended.
+
+```bash
+# Ollama 0.40.21 or later (required for the MLX build of Qwen4)
+ollama pull qwen4:35b-a3b-nvfp4
+```
+
+- Ollama's default context length can be small. For long tasks, start Ollama with `OLLAMA_CONTEXT_LENGTH` set (e.g. `65536`)
+- With LM Studio, load the model in LM Studio and start its server (default `127.0.0.1:1234`)
+- Pick the model with `/models` in the OpenCode tab (OpenCode remembers it)
+
+## Integration with Tsunagi
+
+Tsunagi layers its settings on top of yours through the `OPENCODE_CONFIG_CONTENT` environment variable at launch. Nothing is written to `~/.config/opencode`.
+
+| Integration  | What it does                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------ |
+| Plugin       | Reports running / done / failed / interrupted / waiting for permission (`~/.tsunagi/state/opencode-plugin/`) |
+| Plan tool    | Enables `todowrite` and shows the plan in the tab's progress bar                                             |
+| MCP          | Tsunagi's task-management tools (`tsunagi_*`)                                                                |
+| Instructions | Passes the OpenCode version of `tsunagi-task` as `instructions`                                              |
+
+- OpenCode runs with `--auto` (no permission prompts for actions you have not explicitly denied)
+- Skills under `~/.claude` are not loaded (they enlarge the prompt and slow down the first response). `CLAUDE.md` is still read
+- The OpenCode session ID is derived from the tab ID, so reloading the page or restarting the tab resumes the same conversation
+
+## Running in Docker
+
+The `docker/` environment includes the OpenCode CLI. Run the inference server on the host; the container reaches it through `host.docker.internal` (`TSUNAGI_OLLAMA_URL` / `TSUNAGI_LMSTUDIO_URL`).

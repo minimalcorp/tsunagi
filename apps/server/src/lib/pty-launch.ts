@@ -43,7 +43,7 @@ export { PtyLaunchError };
 
 /**
  * sessionId(=tab_id) から PTY の作業ディレクトリと環境変数を解決する。
- * 環境変数の優先順位: リクエストで渡されたenv > エージェント固有のenv（ローカルLLMの provider 等） >
+ * 環境変数の優先順位: リクエストで渡されたenv > エージェント固有のenv >
  * DB env(global/owner/repo、エージェントのプロファイルを設定ディレクトリに変換) >
  * tsunagi独自の既定値（EDITOR・Claude の TUI レンダラ等）
  */

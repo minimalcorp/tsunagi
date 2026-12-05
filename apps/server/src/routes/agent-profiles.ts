@@ -5,7 +5,13 @@ import * as os from 'os';
 import { ptyManager } from '../pty-manager.js';
 import { prisma } from '../lib/db.js';
 import { deleteEnv, getEnv, setEnv } from '../lib/repositories/environment.js';
-import { AGENTS, getAgent, getAgentAvailability, type AgentAdapter } from '../lib/agents/index.js';
+import {
+  AGENTS,
+  PROFILE_AGENTS,
+  getAgentAvailability,
+  getProfileAgent,
+  type ProfileAgentAdapter,
+} from '../lib/agents/index.js';
 import {
   DEFAULT_PROFILE,
   LOGIN_SESSION_PREFIX,
@@ -36,8 +42,10 @@ interface AssignmentBody {
 }
 
 /** ログイン用 PTY の sessionId からエージェントを得る（`agent-login-<agent>-<slug>-<uuid>`） */
-function agentOfLoginSession(sessionId: string): AgentAdapter | undefined {
-  return AGENTS.find((agent) => sessionId.startsWith(`${LOGIN_SESSION_PREFIX}${agent.id}-`));
+function agentOfLoginSession(sessionId: string): ProfileAgentAdapter | undefined {
+  return PROFILE_AGENTS.find((agent) =>
+    sessionId.startsWith(`${LOGIN_SESSION_PREFIX}${agent.id}-`)
+  );
 }
 
 function validateScope(scope: Scope | undefined, owner?: string, repo?: string): string | null {
@@ -47,7 +55,12 @@ function validateScope(scope: Scope | undefined, owner?: string, repo?: string):
   return null;
 }
 
-async function getAssignment(agent: AgentAdapter, scope: Scope, owner?: string, repo?: string) {
+async function getAssignment(
+  agent: ProfileAgentAdapter,
+  scope: Scope,
+  owner?: string,
+  repo?: string
+) {
   const { envKey } = agent.profile;
   const row = await prisma.environmentVariable.findFirst({
     where: {
@@ -70,8 +83,8 @@ function syncPtyEnv(fastify: FastifyInstance): void {
 }
 
 /** :agent を adapter に解決する。未知なら 404 を返して undefined */
-function resolveAgent(id: string, reply: FastifyReply): AgentAdapter | undefined {
-  const agent = getAgent(id);
+function resolveAgent(id: string, reply: FastifyReply): ProfileAgentAdapter | undefined {
+  const agent = getProfileAgent(id);
   if (!agent) void reply.status(404).send({ error: 'Unknown agent' });
   return agent;
 }

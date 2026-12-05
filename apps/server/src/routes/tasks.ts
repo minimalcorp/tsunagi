@@ -516,11 +516,9 @@ export async function tasksRoutes(fastify: FastifyInstance) {
         }
 
         const mode: Tab['mode'] =
-          requested === 'terminal' || requested === 'codex'
+          requested === 'terminal' || requested === 'codex' || requested === 'opencode'
             ? requested
-            : requested === 'local' || requested === 'ollama' || requested === 'lmstudio'
-              ? 'local'
-              : 'claude';
+            : 'claude';
 
         const task = await taskRepo.getTask(taskId);
         if (!task) {

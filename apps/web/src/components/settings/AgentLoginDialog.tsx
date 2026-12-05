@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { TerminalView } from '@/components/TerminalView';
-import { errorMessage, requestData } from './local-llm-ui';
+import { errorMessage, requestData } from './settings-ui';
 
 /** ログイン完了を確認する間隔 */
 const STATUS_POLL_MS = 2000;

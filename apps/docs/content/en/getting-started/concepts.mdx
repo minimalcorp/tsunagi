@@ -41,8 +41,7 @@ named `.default`.
 ## Tab
 
 A **tab** is a session attached to a task, running Claude Code,
-[Codex](/en/features/codex/), a plain terminal, or a
-[local LLM (experimental)](/en/experimental/local-llm/) in the task's worktree.
+[Codex](/en/features/codex/), [OpenCode](/en/features/opencode/), or a plain terminal in the task's worktree.
 There are also [File Viewer](/en/features/file-viewer/) tabs that show
 Markdown, images and video. A task can have
 multiple tabs — useful when you want to run several conversations in
@@ -106,7 +105,8 @@ started outside Tsunagi is unaffected.
 Codex has no plugin mechanism, so Tsunagi passes the MCP server, the skill
 (`developer_instructions`), and `tsunagi-task-curator` (agents config) at
 launch. Nothing is written to your Codex settings either (see
-[Codex](/en/features/codex/)).
+[Codex](/en/features/codex/)). OpenCode gets its settings and plugin through
+environment variables (see [OpenCode](/en/features/opencode/)).
 
 ## Single instance
 

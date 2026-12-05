@@ -18,7 +18,7 @@ import {
 import { FileOpenPopover } from '@/components/file-viewer/FileOpenPopover';
 import { FILE_KIND_META, fileKindOf } from '@/components/file-viewer/file-kinds';
 import { basename, type MarkdownOutline } from '@/components/markdown-viewer/markdown-utils';
-import type { AgentTabOption, LocalLlmTabOption, TabStatusEntry } from '@/components/TerminalPanel';
+import type { AgentTabOption, TabStatusEntry } from '@/components/TerminalPanel';
 import { ConfirmDialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,8 +27,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
-import { ClaudeIcon, CodexIcon, LocalLlmTabIcon } from '@/components/icons/BrandIcons';
-import { localLlmTabLabel } from '@/lib/local-llm';
+import { ClaudeIcon, CodexIcon, OpenCodeIcon } from '@/components/icons/BrandIcons';
 
 interface SessionTabsProps {
   tabs: Tab[];
@@ -42,9 +41,9 @@ interface SessionTabsProps {
   /** Codex を起動するタブ追加（省略時はボタン非表示） */
   codexOption?: AgentTabOption;
   onTabCreateCodex?: () => void;
-  /** ローカルLLM（Settings で選んだ使用中のモデル）でClaudeを起動するタブ追加（省略時はボタン非表示） */
-  localLlmOption?: LocalLlmTabOption;
-  onTabCreateLocalLlm?: () => void;
+  /** OpenCode（ローカルLLM）を起動するタブ追加（省略時はボタン非表示） */
+  opencodeOption?: AgentTabOption;
+  onTabCreateOpencode?: () => void;
   onTabDelete: (tabId: string) => void;
   /** タブ名の変更（空文字で名前を外す） */
   onTabRename: (tabId: string, name: string) => void;
@@ -60,11 +59,6 @@ interface SessionTabsProps {
 
 /** タブ名の最大文字数（サーバーの TAB_NAME_MAX_LENGTH と同じ） */
 const TAB_NAME_MAX_LENGTH = 50;
-
-/** 既定表示（mode + 連番）に使う mode の表記。旧 ollama / lmstudio は local に揃える */
-function modeLabel(mode: Tab['mode']): string {
-  return mode === 'ollama' || mode === 'lmstudio' ? 'local' : mode;
-}
 
 /** タブのリアルタイムステータスに基づくアイコン（状態名は title で出す） */
 function TabStatusIndicator({ entry }: { entry: TabStatusEntry | undefined }) {
@@ -184,8 +178,8 @@ export function SessionTabs({
   claudeOption,
   codexOption,
   onTabCreateCodex,
-  localLlmOption,
-  onTabCreateLocalLlm,
+  opencodeOption,
+  onTabCreateOpencode,
   onTabDelete,
   onTabRename,
   tabStatusMap,
@@ -204,7 +198,7 @@ export function SessionTabs({
   const defaultNames = new Map<string, string>();
   const modeCounts = new Map<string, number>();
   for (const tab of tabs) {
-    const label = modeLabel(tab.mode);
+    const label = tab.mode;
     const count = (modeCounts.get(label) ?? 0) + 1;
     modeCounts.set(label, count);
     defaultNames.set(tab.tab_id, `${label} ${count}`);
@@ -280,14 +274,9 @@ export function SessionTabs({
                           <CodexIcon className="w-3 h-3" />
                         </span>
                       )}
-                      {(tab.mode === 'local' ||
-                        tab.mode === 'ollama' ||
-                        tab.mode === 'lmstudio') && (
-                        <span title={localLlmTabLabel(localLlmOption?.provider ?? null)}>
-                          <LocalLlmTabIcon
-                            provider={localLlmOption?.provider ?? null}
-                            className="w-3 h-3"
-                          />
+                      {tab.mode === 'opencode' && (
+                        <span title="OpenCode">
+                          <OpenCodeIcon className="w-3 h-3" />
                         </span>
                       )}
                       <TabStatusIndicator entry={entry} />
@@ -353,6 +342,8 @@ export function SessionTabs({
               <Terminal className="w-4 h-4" />
             </Button>
           )}
+          {/* ファイル・ターミナルと AI エージェントを区切る */}
+          <div className="h-5 w-px bg-border flex-shrink-0" />
           <span title={claudeOption?.disabledReason ?? 'Claude Code'}>
             <Button
               size="icon"
@@ -373,20 +364,14 @@ export function SessionTabs({
               </Button>
             </span>
           )}
-          {localLlmOption && (
-            // disabled の Button は pointer-events:none で title が出ないため span に付ける
-            <span
-              title={
-                localLlmOption.disabledReason ??
-                `${localLlmTabLabel(localLlmOption.provider)}: ${localLlmOption.model}`
-              }
-            >
+          {opencodeOption && (
+            <span title={opencodeOption.disabledReason ?? 'OpenCode'}>
               <Button
                 size="icon"
-                onClick={onTabCreateLocalLlm}
-                disabled={Boolean(localLlmOption.disabledReason)}
+                onClick={onTabCreateOpencode}
+                disabled={Boolean(opencodeOption.disabledReason)}
               >
-                <LocalLlmTabIcon provider={localLlmOption.provider} className="w-4 h-4" />
+                <OpenCodeIcon className="w-4 h-4" />
               </Button>
             </span>
           )}

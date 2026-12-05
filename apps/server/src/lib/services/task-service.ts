@@ -277,7 +277,7 @@ export async function createTask(
     throw error;
   }
 
-  // 初期Tabは作らない。タブはユーザーがタスク詳細で起動先（Claude / Ollama 等）を選んで作る
+  // 初期Tabは作らない。タブはユーザーがタスク詳細で起動先（Claude / Codex 等）を選んで作る
 
   // 4. Socket.IO通知（玉突きでずれた order を先に反映してから新規タスクを追加させる）
   if (bumped.length > 0) options?.io?.emit('tasks:reordered', { orders: bumped });

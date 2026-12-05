@@ -2,27 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, FlaskConical } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { apiUrl } from '@/lib/api-url';
 import { EnvTreeNavigation, type SelectedNode } from '@/components/env/EnvTreeNavigation';
 import { EnvVariableEditor } from '@/components/env/EnvVariableEditor';
-import {
-  AGENT_IDS,
-  AgentProfileSection,
-  CliNotice,
-} from '@/components/settings/AgentProfileSection';
+import { AGENT_IDS, AgentProfileSection } from '@/components/settings/AgentProfileSection';
 import { RepositoryManagement } from '@/components/settings/RepositoryManagement';
 import { RemoveRepositorySection } from '@/components/settings/RemoveRepositorySection';
 import { VoiceInputGuide } from '@/components/settings/VoiceInputGuide';
 import { ClaudeTuiSection } from '@/components/settings/ClaudeTuiSection';
-import { LocalModelSection } from '@/components/settings/LocalModelSection';
-import { OllamaSection } from '@/components/settings/OllamaSection';
-import { LmStudioSection } from '@/components/settings/LmStudioSection';
-import { SearxngSection } from '@/components/settings/SearxngSection';
+import { OpenCodeSection } from '@/components/settings/OpenCodeSection';
 import { VersionInfo } from '@/components/settings/VersionInfo';
 import { UpdateIndicator } from '@/components/UpdateIndicator';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useAgentAvailability } from '@/hooks/useAgentAvailability';
 
@@ -32,9 +24,6 @@ export default function SettingsPage() {
   useDocumentTitle('settings');
   // CLI が未導入のエージェントもプロファイル設定を出し、無効化して導入を促す
   const agents = useAgentAvailability();
-  // ローカルLLMは Claude Code を起動するため、claude の CLI が必要
-  const claudeAvailability = agents?.find((a) => a.agent === 'claude');
-  const claudeNotInstalled = claudeAvailability?.installed === false;
 
   // Initialize selectedNode from localStorage or default to Global
   const getInitialNode = (): SelectedNode => {
@@ -141,6 +130,11 @@ export default function SettingsPage() {
                 />
               ))}
 
+              {/* OpenCode（ローカルLLM）の導入状況 (Global scope only) */}
+              {selectedNode.scope === 'global' && (
+                <OpenCodeSection availability={agents?.find((a) => a.agent === 'opencode')} />
+              )}
+
               {/* Claude Code の画面描画 (Global scope only) */}
               {selectedNode.scope === 'global' && <ClaudeTuiSection />}
 
@@ -157,29 +151,6 @@ export default function SettingsPage() {
 
               {/* 音声入力の案内 (Global scope only) */}
               {selectedNode.scope === 'global' && <VoiceInputGuide />}
-
-              {/* 実験的機能 (Global scope only)。divider 以下はすべて実験的機能 */}
-              {selectedNode.scope === 'global' && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-2 pt-2 text-muted-foreground">
-                    <FlaskConical className="size-4" />
-                    <span className="text-sm font-semibold">Experimental</span>
-                    <div className="h-px flex-1 bg-border" />
-                  </div>
-                  {/* ローカルLLMで Claude Code を動かす */}
-                  <CliNotice agent="claude" availability={claudeAvailability} />
-                  <fieldset
-                    disabled={claudeNotInstalled}
-                    className={cn('min-w-0 space-y-6', claudeNotInstalled && 'opacity-50')}
-                  >
-                    <LocalModelSection />
-                    <OllamaSection />
-                    <LmStudioSection />
-                  </fieldset>
-                  {/* ローカル検索 (Ollama / LM Studio のどちらかが有効なときだけ表示) */}
-                  <SearxngSection />
-                </div>
-              )}
 
               {/* Remove Repository (Repo scope only) */}
               {selectedNode.scope === 'repo' && selectedNode.owner && selectedNode.repo && (

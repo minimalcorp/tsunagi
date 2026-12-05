@@ -8,7 +8,7 @@ import { prisma } from '../db.js';
 import { planToTodos } from '../tab-todos.js';
 import { agentCliEnv, runAgentCli } from './cli.js';
 import { readCodexThreadName } from './session-title.js';
-import type { AgentAdapter, AgentProfileSpec, NormalizedHookEvent } from './types.js';
+import type { AgentProfileSpec, NormalizedHookEvent, ProfileAgentAdapter } from './types.js';
 import { codexEditedPaths } from './edited-paths.js';
 
 // Fastify(API) の公開ポート。index.ts と同じ既定値・同じ環境変数を見る
@@ -277,7 +277,7 @@ const codexProfile: AgentProfileSpec = {
   },
 };
 
-export const codexAdapter: AgentAdapter = {
+export const codexAdapter: ProfileAgentAdapter = {
   id: 'codex',
   label: 'Codex',
   cli: 'codex',

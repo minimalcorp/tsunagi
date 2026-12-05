@@ -5,7 +5,7 @@ import { Check, CircleAlert, ExternalLink, LogIn, Plus, Trash2, UserRound, X } f
 import type {
   AgentAuthStatus,
   AgentAvailability,
-  AgentId,
+  ProfileAgentId,
   AgentProfileAssignment,
   AgentProfileWithStatus,
 } from '@minimalcorp/tsunagi-shared';
@@ -19,13 +19,13 @@ import { ConfirmDialog } from '@/components/ui/Dialog';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import type { SelectedNode } from '@/components/env/EnvTreeNavigation';
 import { AgentLoginDialog } from './AgentLoginDialog';
-import { Code, Field, errorMessage, requestData } from './local-llm-ui';
+import { Code, Field, errorMessage, requestData } from './settings-ui';
 
 const DEFAULT_SLUG = 'default';
 
 /** エージェントごとの表示 */
 export const AGENT_PROFILE_META: Record<
-  AgentId,
+  ProfileAgentId,
   {
     label: string;
     cliLabel: string;
@@ -54,7 +54,7 @@ export const AGENT_PROFILE_META: Record<
 };
 
 /** 設定画面に出すエージェント（CLI の導入状況に関わらず常に出す） */
-export const AGENT_IDS = Object.keys(AGENT_PROFILE_META) as AgentId[];
+export const AGENT_IDS = Object.keys(AGENT_PROFILE_META) as ProfileAgentId[];
 const PROFILE_NAME_PATTERN = /^[A-Za-z0-9 _-]+$/;
 
 /** サーバーと同じ規則（空白→`-`、小文字化） */
@@ -87,7 +87,7 @@ function scopeQuery(node: SelectedNode): string {
 }
 
 interface AgentProfileSectionProps {
-  agent: AgentId;
+  agent: ProfileAgentId;
   /** CLI の導入状況（未取得なら undefined） */
   availability?: AgentAvailability;
   selectedNode: SelectedNode;
@@ -95,24 +95,25 @@ interface AgentProfileSectionProps {
 
 /** CLI が未導入・古い場合の案内（使えるなら何も出さない） */
 export function CliNotice({
-  agent,
+  cliLabel,
+  installUrl,
   availability,
 }: {
-  agent: AgentId;
+  cliLabel: string;
+  installUrl: string;
   availability?: AgentAvailability;
 }) {
-  const meta = AGENT_PROFILE_META[agent];
   if (!availability || availability.supported) return null;
   return (
     <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
       <CircleAlert className="size-4 shrink-0 text-warning" />
       {availability.installed ? (
-        agentOutdatedReason(meta.cliLabel, availability)
+        agentOutdatedReason(cliLabel, availability)
       ) : (
         <span>
-          {meta.cliLabel} の CLI が見つかりません。
+          {cliLabel} の CLI が見つかりません。
           <a
-            href={meta.installUrl}
+            href={installUrl}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-0.5 text-primary hover:underline"
@@ -272,7 +273,11 @@ export function AgentProfileSection({
     <section className="space-y-3">
       <div className="space-y-1">
         <h2 className="text-lg font-bold text-foreground">{title}</h2>
-        <CliNotice agent={agent} availability={availability} />
+        <CliNotice
+          cliLabel={meta.cliLabel}
+          installUrl={meta.installUrl}
+          availability={availability}
+        />
       </div>
 
       <fieldset

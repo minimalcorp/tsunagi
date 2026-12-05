@@ -1,6 +1,12 @@
-import type { AgentAuthStatus, AgentId, TabMode, Todo } from '@minimalcorp/tsunagi-shared';
+import type {
+  AgentAuthStatus,
+  AgentId,
+  ProfileAgentId,
+  TabMode,
+  Todo,
+} from '@minimalcorp/tsunagi-shared';
 
-export type { AgentId };
+export type { AgentId, ProfileAgentId };
 
 /** エージェントの起動に必要な設定が足りないなど、起動前に分かる失敗 */
 export class AgentLaunchError extends Error {
@@ -81,7 +87,8 @@ export interface AgentAdapter {
   cli: string;
   /** tsunagi が必要とする最低バージョン */
   minVersion: readonly [number, number, number];
-  profile: AgentProfileSpec;
+  /** ログインとプロファイルの扱い。ログイン不要のエージェント（OpenCode）は持たない */
+  profile?: AgentProfileSpec;
   /** タブの mode に応じた追加の環境変数（DB の環境変数より後に適用する） */
   resolveLaunchEnv(mode: TabMode): Promise<AgentLaunchEnv>;
   /** 起動前の補正（設定ファイルの修正など）。env は PTY に渡す環境変数 */
@@ -95,4 +102,10 @@ export interface AgentAdapter {
    * エージェントの内部ファイルに依存するため、対応しないエージェントは省略する
    */
   readSessionTitle?(request: HookRequest): Promise<string | null>;
+}
+
+/** プロファイルを持つエージェント（Claude / Codex） */
+export interface ProfileAgentAdapter extends AgentAdapter {
+  id: ProfileAgentId;
+  profile: AgentProfileSpec;
 }
