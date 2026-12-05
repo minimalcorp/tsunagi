@@ -26,7 +26,7 @@ full diff.
 3. When you press **Restart to update** in the update badge, Tsunagi finishes its shutdown and
    starts again on the new version. The terminal where you ran `tsunagi`
    stays attached.
-4. The page reloads automatically once the new version is up.
+4. While Tsunagi restarts, a full-screen "Updating" view blocks the page. The page reloads automatically once the new version is up.
 
 <Callout type="warning">
   You can't restart while a task is running or waiting for a permission prompt (those tasks are
@@ -39,7 +39,7 @@ Before starting a new version, Tsunagi copies the DB to
 `~/.tsunagi/backups/pre-update-*`. If the new version exits before it
 finishes starting (for example, a failed migration), Tsunagi restores the DB
 and starts the previous version again. The failed version is not selected
-again.
+again. The page closes the "Updating" view and shows "Update failed".
 
 ## Scope and opting out
 

@@ -1,0 +1,143 @@
+/*
+ * tsunagi ロゴのアニメーション。進捗・完了とも JS のタイマーを使わず、登録したカスタムプロパティの
+ * transition / animation から stroke-dashoffset を計算する。
+ *
+ * 数値は tsunagi-mark-geometry.ts の値:
+ *   紫 1147 / 裏側 291 / 青 1246、全長 2684（裏側の始点 1147、青の始点 1438）
+ *   裏側の光 60、pass の余白 40・間隔 1208（1 周 = 2764 + 1208 = 3972）
+ */
+
+/* 経路の進捗（0〜1）。UpdateOverlay が段階ごとに値と transition を決める */
+@property --tsunagi-progress {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* pass で消えていく位置（経路上の長さ）。-40（全体を描いた状態）→ 3932（次の 1 本を描き終えた状態） */
+@property --tsunagi-tail {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: -40;
+}
+
+/* 進捗の % 表示（counter 用の整数） */
+@property --tsunagi-percent {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* ---------- 進捗: 紫の矢印から順に、--tsunagi-progress の位置まで描く ---------- */
+
+.progress .purple {
+  stroke-dashoffset: calc((1147 - clamp(0, var(--tsunagi-progress) * 2684, 1147)) * 1px);
+}
+
+/* 裏側は先頭付近だけ光らせる（通り過ぎたら隠す） */
+.progress .behind {
+  stroke-dashoffset: calc(clamp(-291, 1207 - var(--tsunagi-progress) * 2684, 60) * 1px);
+}
+
+.progress .blue {
+  stroke-dashoffset: calc((1246 - clamp(0, var(--tsunagi-progress) * 2684 - 1438, 1246)) * 1px);
+}
+
+.progress .headStart {
+  opacity: clamp(0, var(--tsunagi-progress) * 2684 / 40, 1);
+}
+
+.progress .headEnd {
+  opacity: clamp(0, (var(--tsunagi-progress) * 2684 - 2624) / 60, 1);
+}
+
+/* ---------- 完了（pass）: 始点から消しながら、次の 1 本が追いかけて描かれる ---------- */
+
+.pass {
+  animation: tsunagi-pass 2.6s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes tsunagi-pass {
+  from {
+    --tsunagi-tail: -40;
+  }
+  to {
+    --tsunagi-tail: 3932;
+  }
+}
+
+.pass .purple {
+  stroke-dashoffset: calc((0 - var(--tsunagi-tail)) * 1px);
+}
+
+.pass .behind {
+  stroke-dashoffset: calc((1147 - var(--tsunagi-tail)) * 1px);
+}
+
+.pass .blue {
+  stroke-dashoffset: calc((1438 - var(--tsunagi-tail)) * 1px);
+}
+
+/* 矢印は、消える位置が通り過ぎると消え、次の 1 本が届くと現れる */
+.pass .headStart {
+  opacity: clamp(0, max(0 - var(--tsunagi-tail), var(--tsunagi-tail) - 1208) / 40, 1);
+}
+
+.pass .headEnd {
+  opacity: clamp(0, max(2684 - var(--tsunagi-tail), var(--tsunagi-tail) - 2684 - 1208) / 40, 1);
+}
+
+/* ---------- 段階ごとの進捗（UpdateOverlay の data-phase） ----------
+ * 実際の進み具合は取れないため、段階ごとの目安まで減速しながら進め、次の段階を待つ。
+ * 新しいバージョンで再接続できたら 100% にする */
+
+.overlay {
+  transition-property: --tsunagi-progress;
+}
+
+.overlay[data-phase='stopping'] {
+  --tsunagi-progress: 0.25;
+  transition-duration: 3s;
+  transition-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.overlay[data-phase='starting'] {
+  --tsunagi-progress: 0.9;
+  transition-duration: 20s;
+  transition-timing-function: cubic-bezier(0.3, 0.5, 0.4, 1);
+}
+
+.overlay[data-phase='complete'] {
+  --tsunagi-progress: 1;
+  transition-duration: 0.4s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 表示した時点から 0% で始める（段階ごとの指定より後ろに置き、同じ詳細度で上書きする） */
+@starting-style {
+  .overlay[data-phase] {
+    --tsunagi-progress: 0;
+  }
+}
+
+/* ---------- % 表示 ---------- */
+
+.percent {
+  --tsunagi-percent: calc(var(--tsunagi-progress) * 100);
+  counter-reset: tsunagi-percent var(--tsunagi-percent);
+}
+
+.percent::after {
+  content: counter(tsunagi-percent) '%';
+}
+
+/* 動きを減らす設定では段階の目安へ直接切り替え、完了したらすぐ再読み込みする（UpdateOverlay） */
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    transition: none;
+  }
+
+  .pass {
+    animation: none;
+  }
+}

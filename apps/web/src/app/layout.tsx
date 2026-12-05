@@ -6,6 +6,7 @@ import { ConnectionStatus } from '@/components/ConnectionStatus';
 import { ToastProvider } from '@/components/ToastProvider';
 import { EditorSessionProvider } from '@/components/EditorSessionProvider';
 import { UpdateStatusProvider } from '@/components/UpdateStatusProvider';
+import { UpdateBlocker, UpdateOverlay } from '@/components/update-overlay/UpdateOverlay';
 import { cn } from '@/lib/utils';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
@@ -35,10 +36,13 @@ export default function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <ThemeProvider>
           <UpdateStatusProvider>
-            {children}
-            <ConnectionStatus />
+            <UpdateBlocker>
+              {children}
+              <ConnectionStatus />
+              <EditorSessionProvider />
+            </UpdateBlocker>
+            <UpdateOverlay />
             <ToastProvider />
-            <EditorSessionProvider />
           </UpdateStatusProvider>
         </ThemeProvider>
       </body>
