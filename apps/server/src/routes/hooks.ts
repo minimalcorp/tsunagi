@@ -123,20 +123,24 @@ async function emitAgentNotify(
       name: true,
       autoName: true,
       task: { select: { id: true, title: true, owner: true, repo: true, deletedAt: true } },
+      space: { select: { id: true, title: true, path: true, deletedAt: true } },
     },
   });
-  // Space のタブ（タスクを持たない）は今は通知しない
-  const task = tab?.task;
-  if (!tab || !task || task.deletedAt) return;
-  const payload: AgentNotifyEvent = {
-    kind,
-    taskId: task.id,
-    tabId,
-    taskTitle: task.title,
-    owner: task.owner,
-    repo: task.repo,
-    tabName: tab.name ?? tab.autoName,
-  };
+  if (!tab) return;
+  const base = { kind, tabId, tabName: tab.name ?? tab.autoName };
+  // タブの持ち主は Task / Space のどちらか一方。削除済みの持ち主のタブは通知しない
+  let payload: AgentNotifyEvent;
+  if (tab.task) {
+    if (tab.task.deletedAt) return;
+    const { id, title, owner, repo } = tab.task;
+    payload = { ...base, ownerKind: 'task', taskId: id, taskTitle: title, owner, repo };
+  } else if (tab.space) {
+    if (tab.space.deletedAt) return;
+    const { id, title, path } = tab.space;
+    payload = { ...base, ownerKind: 'space', spaceId: id, spaceTitle: title, path };
+  } else {
+    return;
+  }
   io.emit('agent-notify', payload);
 }
 

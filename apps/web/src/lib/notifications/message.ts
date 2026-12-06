@@ -1,5 +1,10 @@
-import type { AgentNotifyEvent, AgentNotifyKind } from '@minimalcorp/tsunagi-shared';
-import type { NotificationMessage } from './types';
+import type {
+  AgentNotifyEvent,
+  AgentNotifyKind,
+  SpaceAgentNotifyEvent,
+  TaskAgentNotifyEvent,
+} from '@minimalcorp/tsunagi-shared';
+import type { NotificationMessage, NotificationTarget } from './types';
 
 const TITLE_PREFIX: Record<AgentNotifyKind, string> = {
   success: '完了',
@@ -7,15 +12,44 @@ const TITLE_PREFIX: Record<AgentNotifyKind, string> = {
   question: '応答待ち',
 };
 
+/** 開く先の詳細ページのパス（Task: /tasks/:id / Space: /spaces/:id） */
+export function ownerPagePath(target: Pick<NotificationTarget, 'ownerKind' | 'ownerId'>): string {
+  const base = target.ownerKind === 'task' ? '/tasks' : '/spaces';
+  return `${base}/${encodeURIComponent(target.ownerId)}`;
+}
+
+/** 本文: 場所（Task: owner/repo、Space: ディレクトリ名）とタブ名 */
+function withTabName(location: string, tabName: string | null): string {
+  return tabName ? `${location} ・ ${tabName}` : location;
+}
+
+function taskMessage(event: TaskAgentNotifyEvent) {
+  return {
+    title: event.taskTitle,
+    body: withTabName(`${event.owner}/${event.repo}`, event.tabName),
+    target: { ownerKind: 'task', ownerId: event.taskId, tabId: event.tabId } as const,
+  };
+}
+
+function spaceMessage(event: SpaceAgentNotifyEvent) {
+  const directory = event.path.split('/').filter(Boolean).pop() ?? event.path;
+  return {
+    title: event.spaceTitle,
+    body: withTabName(directory, event.tabName),
+    target: { ownerKind: 'space', ownerId: event.spaceId, tabId: event.tabId } as const,
+  };
+}
+
 /** サーバーからの通知イベントを、表示する通知の内容にする */
 export function toNotificationMessage(event: AgentNotifyEvent): NotificationMessage {
-  const repo = `${event.owner}/${event.repo}`;
+  const { title, body, target } =
+    event.ownerKind === 'task' ? taskMessage(event) : spaceMessage(event);
   return {
     kind: event.kind,
-    title: `${TITLE_PREFIX[event.kind]}: ${event.taskTitle}`,
-    body: event.tabName ? `${repo} ・ ${event.tabName}` : repo,
+    title: `${TITLE_PREFIX[event.kind]}: ${title}`,
+    body,
     tag: event.tabId,
-    target: { taskId: event.taskId, tabId: event.tabId },
+    target,
   };
 }
 

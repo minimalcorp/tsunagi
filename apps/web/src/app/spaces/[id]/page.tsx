@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { Space } from '@minimalcorp/tsunagi-shared';
 import { apiUrl } from '@/lib/api-url';
+import { subscribeOpenTab } from '@/lib/notifications/open-tab';
 import { cn } from '@/lib/utils';
 import { BoardSpacesSwitch } from '@/components/BoardSpacesSwitch';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -43,8 +44,16 @@ type Detail =
   | { state: 'not-found' }
   | { state: 'ready'; space: Space; directoryExists: boolean; branch?: string };
 
-export default function SpaceDetailPage({ params }: { params: Promise<{ id: string }> }) {
+interface SpaceDetailPageProps {
+  params: Promise<{ id: string }>;
+  /** tab: 開くタブ（通知のクリックなど） */
+  searchParams: Promise<{ tab?: string | string[] }>;
+}
+
+export default function SpaceDetailPage({ params, searchParams }: SpaceDetailPageProps) {
   const { id } = use(params);
+  const { tab: tabParam } = use(searchParams);
+  const requestedTabId = typeof tabParam === 'string' ? tabParam : undefined;
   const router = useRouter();
   const toast = useToast();
   const { spaces, requestDelete, attentionCount } = useSpaces();
@@ -89,13 +98,30 @@ export default function SpaceDetailPage({ params }: { params: Promise<{ id: stri
           directoryExists: data.directoryExists,
           branch: data.git?.branch,
         });
-        if (withTabs) replaceTabs(data.space.tabs ?? []);
+        if (withTabs) {
+          const loadedTabs: Space['tabs'] = data.space.tabs ?? [];
+          replaceTabs(loadedTabs);
+          // URL（?tab=、通知のクリック）でタブが指定されていれば、それを選ぶ
+          if (requestedTabId && loadedTabs.some((t) => t.tab_id === requestedTabId)) {
+            setActiveTabId(requestedTabId);
+          }
+        }
       } catch (error) {
         console.error('Failed to load space:', error);
         setDetail({ state: 'not-found' });
       }
     },
-    [id, replaceTabs]
+    [id, replaceTabs, requestedTabId, setActiveTabId]
+  );
+
+  // 通知のクリック: この Space を開いたままなら、URL を変えずにタブだけ切り替える。
+  // 通知の後に閉じたタブなら、今のタブのままにする
+  useEffect(
+    () =>
+      subscribeOpenTab('space', id, (tabId) => {
+        if (tabs.some((t) => t.tab_id === tabId)) setActiveTabId(tabId);
+      }),
+    [id, tabs, setActiveTabId]
   );
 
   useEffect(() => {

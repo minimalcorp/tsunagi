@@ -1,11 +1,12 @@
-import type { AgentNotifyKind } from '@minimalcorp/tsunagi-shared';
+import type { AgentNotifyKind, TabOwnerKind } from '@minimalcorp/tsunagi-shared';
 
 /** 通知の許可状態。unsupported: この環境では通知を出せない（非対応・secure context でない等） */
 export type NotifyPermission = 'granted' | 'default' | 'denied' | 'unsupported';
 
-/** 通知をクリックしたときに開く先 */
+/** 通知をクリックしたときに開く先（Task / Space の詳細のタブ） */
 export interface NotificationTarget {
-  taskId: string;
+  ownerKind: TabOwnerKind;
+  ownerId: string;
   tabId: string;
 }
 

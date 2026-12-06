@@ -151,10 +151,8 @@ export default function TaskDetailPage({ params, searchParams }: TaskDetailPageP
   // 通知の後に閉じたタブなら、今のタブのままにする
   useEffect(
     () =>
-      subscribeOpenTab((target) => {
-        if (target.taskId === id && tabs.some((t) => t.tab_id === target.tabId)) {
-          setActiveTabId(target.tabId);
-        }
+      subscribeOpenTab('task', id, (tabId) => {
+        if (tabs.some((t) => t.tab_id === tabId)) setActiveTabId(tabId);
       }),
     [id, tabs, setActiveTabId]
   );

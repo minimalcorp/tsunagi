@@ -5,17 +5,21 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { AgentNotifyEvent } from '@minimalcorp/tsunagi-shared';
 import { getSharedSocket } from '@/lib/socket';
 import { getNotifier } from '@/lib/notifications/notifier';
-import { toNotificationMessage } from '@/lib/notifications/message';
+import { ownerPagePath, toNotificationMessage } from '@/lib/notifications/message';
 import { readNotificationSettings } from '@/lib/notifications/settings';
 import { requestOpenTab } from '@/lib/notifications/open-tab';
 import { startNotificationLeader } from '@/lib/notifications/leader';
 import { readSidebarTaskList } from '@/hooks/useSidebarTaskList';
 
-/** そのタスクの画面を開いていて、ウィンドウを見ている（通知しなくても気づける） */
-function isWatching(taskId: string, pathname: string): boolean {
-  return (
-    document.visibilityState === 'visible' && document.hasFocus() && pathname === `/tasks/${taskId}`
-  );
+/** その Task / Space の画面を開いていて、ウィンドウを見ている（通知しなくても気づける） */
+function isWatching(pagePath: string, pathname: string): boolean {
+  return document.visibilityState === 'visible' && document.hasFocus() && pathname === pagePath;
+}
+
+/** 持ち主ごとの通知しない条件。Task: サイドバーから外した（非表示にした）タスク */
+function isMuted(event: AgentNotifyEvent): boolean {
+  if (event.ownerKind === 'task') return readSidebarTaskList().hidden.includes(event.taskId);
+  return false;
 }
 
 /**
@@ -41,18 +45,19 @@ export function AgentNotifications() {
       const settings = readNotificationSettings();
       if (!settings.enabled || !settings.kinds[event.kind]) return;
       if (notifier.getPermission() !== 'granted') return;
-      // サイドバーから外した（非表示にした）タスクは通知しない
-      if (readSidebarTaskList().hidden.includes(event.taskId)) return;
-      if (isWatching(event.taskId, pathnameRef.current)) return;
-      notifier.notify(toNotificationMessage(event));
+      if (isMuted(event)) return;
+      const message = toNotificationMessage(event);
+      if (message.target && isWatching(ownerPagePath(message.target), pathnameRef.current)) return;
+      notifier.notify(message);
     };
     socket.on('agent-notify', handleNotify);
     const unsubscribeActivate = notifier.onActivate((target) => {
-      // 同じタスクを開いていればタブだけ切り替える（URL が変わらず読み込み直されないため）
-      if (pathnameRef.current === `/tasks/${target.taskId}`) {
+      // 同じ Task / Space を開いていればタブだけ切り替える（URL が変わらず読み込み直されないため）
+      const pagePath = ownerPagePath(target);
+      if (pathnameRef.current === pagePath) {
         requestOpenTab(target);
       } else {
-        router.push(`/tasks/${target.taskId}?tab=${encodeURIComponent(target.tabId)}`);
+        router.push(`${pagePath}?tab=${encodeURIComponent(target.tabId)}`);
       }
     });
     return () => {
