@@ -1,10 +1,4 @@
-import type {
-  AgentAuthStatus,
-  AgentId,
-  ProfileAgentId,
-  TabMode,
-  Todo,
-} from '@minimalcorp/tsunagi-shared';
+import type { AgentAuthStatus, AgentId, ProfileAgentId, Todo } from '@minimalcorp/tsunagi-shared';
 
 export type { AgentId, ProfileAgentId };
 
@@ -89,12 +83,12 @@ export interface AgentAdapter {
   minVersion: readonly [number, number, number];
   /** ログインとプロファイルの扱い。ログイン不要のエージェント（OpenCode）は持たない */
   profile?: AgentProfileSpec;
-  /** タブの mode に応じた追加の環境変数（DB の環境変数より後に適用する） */
-  resolveLaunchEnv(mode: TabMode): Promise<AgentLaunchEnv>;
+  /** 追加の環境変数（DB の環境変数より後に適用する）。無いエージェントは省略する */
+  resolveLaunchEnv?(): Promise<AgentLaunchEnv>;
   /** 起動前の補正（設定ファイルの修正など）。env は PTY に渡す環境変数 */
   prepareLaunch(env: Record<string, string>): Promise<void>;
   /** PTY に書き込む起動コマンド（既存セッションがあれば resume） */
-  buildCommand(tabId: string, mode: TabMode): Promise<string>;
+  buildCommand(tabId: string): Promise<string>;
   /** hook の受信内容を正規化する。状態遷移に関係しないイベントは null */
   normalizeHook(request: HookRequest): NormalizedHookEvent | null;
   /**

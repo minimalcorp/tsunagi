@@ -1,5 +1,6 @@
 'use client';
 
+import { agentTabForMode } from '@/components/agent-tabs';
 import {
   useEffect,
   useLayoutEffect,
@@ -132,7 +133,7 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
   // 再接続（reconnectSession）もこれを使い、unmount 後に socket が作られて残るのを防ぐ。
   const mountAbortRef = useRef<AbortController | null>(null);
   const [status, setStatus] = useState<TerminalStatus>('idle');
-  // セッション作成APIが返したエラー（例: エージェントの起動に必要な設定の不足）。error オーバーレイに表示する
+  // セッション作成APIが返したエラー（例: worktree が無い）。error オーバーレイに表示する
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [agentStatus, setAgentStatus] = useState<AgentStatus>(initialAgentStatus ?? 'idle');
   // ESC中断検知（term.onData のクロージャから最新値を読むためのref）
@@ -753,12 +754,11 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
 
     onDataDisposeRef.current = term.onData((data) => {
       // ESC単体（矢印キー等のエスケープシーケンスは複数バイトのため対象外）押下時、
-      // running/waiting中ならClaude中断とみなしサーバへ通知する。
-      // Codex / OpenCode は中断をエージェント側の hook（プラグイン）で通知するため対象外
+      // running/waiting中ならエージェントの中断とみなしサーバへ通知する。
+      // 中断を自身の hook で通知するエージェント（Codex / OpenCode）は対象外
       if (
         data === '\x1b' &&
-        modeRef.current !== 'codex' &&
-        modeRef.current !== 'opencode' &&
+        !agentTabForMode(modeRef.current).reportsInterrupt &&
         (agentStatusRef.current === 'running' || agentStatusRef.current === 'waiting') &&
         sessionIdRef.current
       ) {
@@ -820,7 +820,7 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
     }
   }
 
-  const agentLabel = mode === 'codex' ? 'Codex' : mode === 'opencode' ? 'OpenCode' : 'Claude';
+  const agentLabel = agentTabForMode(mode).label;
   const isConnecting = status === 'connecting';
   const isPausedOrExited = status === 'paused' || status === 'exited' || status === 'error';
   const isConnected = status === 'connected';

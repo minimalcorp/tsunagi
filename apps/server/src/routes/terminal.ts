@@ -335,7 +335,7 @@ export async function terminalRoutes(fastify: FastifyInstance) {
       const agent = getAgentForMode(mode);
       let command: string;
       try {
-        command = await agent.buildCommand(sessionId, mode);
+        command = await agent.buildCommand(sessionId);
       } catch (err) {
         return reply.status(400).send({ error: err instanceof Error ? err.message : String(err) });
       }

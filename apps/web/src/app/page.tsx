@@ -98,7 +98,7 @@ export default function Home() {
   const [repositories, setRepositories] = useState<Repository[]>(() => repositoriesCache ?? []);
   /** 一度でもリポジトリ一覧を得たか（キャッシュまたは取得完了）。初期表示のゲートに使う */
   const [hasRepositoriesLoaded, setHasRepositoriesLoaded] = useState(repositoriesCache !== null);
-  // 認証設定済みか（いずれかのエージェント（Claude / Codex）でログイン済み）。
+  // 始められる状態か（Claude / Codex のいずれかでログイン済み、または OpenCode が使える）。
   // 判定はサーバー(/api/onboarding/status)に一本化する。null は未取得。
   // サーバーは CLI を子プロセスで実行して判定するため、Claude 実行中などで秒単位に伸びることがある。
   // ボードの描画はこれを待たず、取得できた時点でオンボーディング表示だけを切り替える

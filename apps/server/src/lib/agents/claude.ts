@@ -83,10 +83,6 @@ export const claudeAdapter: ProfileAgentAdapter = {
   minVersion: [2, 1, 280],
   profile: claudeProfile,
 
-  async resolveLaunchEnv() {
-    return { env: {}, unsetKeys: [] };
-  },
-
   /**
    * claude logout で .claude.json の hasCompletedOnboarding がリセットされていると、次回 claude 起動時に
    * オンボーディングウィザードが表示され --resume/--session-id を前提にした自動起動フローが止まるため補正する。

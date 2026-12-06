@@ -28,7 +28,7 @@ import {
 } from '@/components/TerminalView';
 import { Terminal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ClaudeIcon, CodexIcon, OpenCodeIcon } from '@/components/icons/BrandIcons';
+import { AGENT_TABS, type AgentTabOption } from '@/components/agent-tabs';
 import { useAgentAvailability } from '@/hooks/useAgentAvailability';
 import { agentDisabledReason } from '@/lib/agent-availability';
 
@@ -61,11 +61,6 @@ export type TabCreateMode = Tab['mode'];
 /** タブ追加時の追加情報（file タブの表示ファイル） */
 export interface TabCreateOptions {
   filePath?: string;
-}
-
-/** エージェントのタブ作成ボタンの状態。disabledReason があれば無効化して title に出す */
-export interface AgentTabOption {
-  disabledReason?: string;
 }
 
 /** TerminalPanelの外部からアクセス可能なハンドル */
@@ -261,15 +256,6 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
       [handleTabCreate]
     );
 
-    const handleTabCreateClaude = useCallback(() => handleTabCreate('claude'), [handleTabCreate]);
-
-    const handleTabCreateCodex = useCallback(() => handleTabCreate('codex'), [handleTabCreate]);
-
-    const handleTabCreateOpencode = useCallback(
-      () => handleTabCreate('opencode'),
-      [handleTabCreate]
-    );
-
     const handleTabCreateFile = useCallback(
       (filePath: string) => handleTabCreate('file', { filePath }),
       [handleTabCreate]
@@ -277,25 +263,13 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
 
     // エージェントのボタンは常に出し（使えることを知らせる）、CLI が使えなければ無効化する
     const agents = useAgentAvailability();
-    const claudeOption: AgentTabOption = {
+    const agentOptions: AgentTabOption[] = AGENT_TABS.map((meta) => ({
+      ...meta,
       disabledReason: agentDisabledReason(
-        'Claude Code',
-        agents?.find((a) => a.agent === 'claude')
+        meta.label,
+        agents?.find((a) => a.agent === meta.agent)
       ),
-    };
-    const codexOption: AgentTabOption = {
-      disabledReason: agentDisabledReason(
-        'Codex',
-        agents?.find((a) => a.agent === 'codex')
-      ),
-    };
-    // OpenCode はローカルLLM（Ollama / LM Studio）で動かす。推論サーバーとモデルはユーザーが用意する
-    const opencodeOption: AgentTabOption = {
-      disabledReason: agentDisabledReason(
-        'OpenCode',
-        agents?.find((a) => a.agent === 'opencode')
-      ),
-    };
+    }));
 
     const handleTabDelete = useCallback(
       (tabId: string) => {
@@ -333,12 +307,8 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
             activeTabId={activeTabId}
             onTabChange={handleTabChange}
             onTabCreateTerminal={handleTabCreateTerminal}
-            onTabCreateClaude={handleTabCreateClaude}
-            claudeOption={claudeOption}
-            codexOption={codexOption}
-            onTabCreateCodex={handleTabCreateCodex}
-            opencodeOption={opencodeOption}
-            onTabCreateOpencode={handleTabCreateOpencode}
+            agentOptions={agentOptions}
+            onTabCreateAgent={handleTabCreate}
             onTabDelete={handleTabDelete}
             onTabRename={onTabRename}
             tabStatusMap={tabStatusMap}
@@ -429,37 +399,19 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
                 >
                   <p className="text-sm text-muted-foreground">起動するタブを選んでください</p>
                   <div className="flex flex-wrap items-center justify-center gap-2">
-                    <span title={claudeOption.disabledReason}>
-                      <Button
-                        onClick={handleTabCreateClaude}
-                        disabled={Boolean(claudeOption.disabledReason)}
-                      >
-                        <ClaudeIcon className="w-4 h-4" />
-                        Claude Code
-                      </Button>
-                    </span>
-                    {codexOption && (
-                      <span title={codexOption.disabledReason}>
+                    {agentOptions.map(({ agent, label, Icon, disabledReason }, index) => (
+                      <span key={agent} title={disabledReason}>
                         <Button
-                          variant="outline"
-                          onClick={handleTabCreateCodex}
-                          disabled={Boolean(codexOption.disabledReason)}
+                          // 先頭（Claude Code）を主ボタンにする
+                          variant={index === 0 ? 'default' : 'outline'}
+                          onClick={() => void handleTabCreate(agent)}
+                          disabled={Boolean(disabledReason)}
                         >
-                          <CodexIcon className="w-4 h-4" />
-                          Codex
+                          <Icon className="w-4 h-4" />
+                          {label}
                         </Button>
                       </span>
-                    )}
-                    <span title={opencodeOption.disabledReason}>
-                      <Button
-                        variant="outline"
-                        onClick={handleTabCreateOpencode}
-                        disabled={Boolean(opencodeOption.disabledReason)}
-                      >
-                        <OpenCodeIcon className="w-4 h-4" />
-                        OpenCode
-                      </Button>
-                    </span>
+                    ))}
                     {/* AI エージェントとターミナルを区切る */}
                     <div className="h-5 w-px bg-border flex-shrink-0" />
                     <Button variant="outline" onClick={handleTabCreateTerminal}>

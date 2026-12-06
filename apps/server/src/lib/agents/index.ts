@@ -6,7 +6,6 @@ import type { AgentAdapter, AgentId, ProfileAgentAdapter } from './types.js';
 
 export * from './types.js';
 export { getAgentAvailability } from './cli.js';
-export { opencodeAdapter };
 
 const ADAPTERS: Record<AgentId, AgentAdapter> = {
   claude: claudeAdapter,
@@ -23,12 +22,18 @@ function hasProfile(agent: AgentAdapter): agent is ProfileAgentAdapter {
 /** ログインとプロファイルを持つエージェント（Claude / Codex） */
 export const PROFILE_AGENTS: readonly ProfileAgentAdapter[] = AGENTS.filter(hasProfile);
 
+/** ログイン不要のエージェント（OpenCode）。CLI があればすぐ使える */
+export const NO_LOGIN_AGENTS: readonly AgentAdapter[] = AGENTS.filter(
+  (agent) => !hasProfile(agent)
+);
+
 export function getAgent(id: string): AgentAdapter | undefined {
   return Object.hasOwn(ADAPTERS, id) ? ADAPTERS[id as AgentId] : undefined;
 }
 
 export function getProfileAgent(id: string): ProfileAgentAdapter | undefined {
-  return PROFILE_AGENTS.find((agent) => agent.id === id);
+  const agent = getAgent(id);
+  return agent && hasProfile(agent) ? agent : undefined;
 }
 
 /**
@@ -36,7 +41,5 @@ export function getProfileAgent(id: string): ProfileAgentAdapter | undefined {
  * terminal は自動では起動しないが、Run ボタンで起動するのは claude
  */
 export function getAgentForMode(mode: TabMode | undefined): AgentAdapter {
-  if (mode === 'codex') return codexAdapter;
-  if (mode === 'opencode') return opencodeAdapter;
-  return claudeAdapter;
+  return (mode && getAgent(mode)) || claudeAdapter;
 }

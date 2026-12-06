@@ -58,7 +58,7 @@ export function codexEditedPaths(
 }
 
 /** OpenCode のファイル編集ツール（入力の path にファイルの絶対パスが入る） */
-const OPENCODE_EDIT_TOOLS = new Set(['write', 'edit', 'multiedit']);
+export const OPENCODE_EDIT_TOOLS: ReadonlySet<string> = new Set(['write', 'edit', 'multiedit']);
 
 /** OpenCode の tool.execute.after から編集したファイルを取り出す */
 export function opencodeEditedPaths(

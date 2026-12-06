@@ -88,11 +88,12 @@ function checkCli(cli: string, min: readonly number[]): CliCheck {
  * 戻り値は claude が使えるか（旧プラグインの掃除は claude があるときだけ行う）。
  */
 export function assertAgentCliAvailable(): { claude: boolean } {
+  const claude = checkCli('claude', MIN_CLAUDE_VERSION);
   const agents = [
     {
       label: 'Claude Code',
       min: MIN_CLAUDE_VERSION,
-      check: checkCli('claude', MIN_CLAUDE_VERSION),
+      check: claude,
       update: 'Run `claude update`.',
     },
     {
@@ -137,7 +138,7 @@ export function assertAgentCliAvailable(): { claude: boolean } {
       );
     }
   }
-  return { claude: agents[0].check.status === 'ok' };
+  return { claude: claude.status === 'ok' };
 }
 
 /**

@@ -1,10 +1,16 @@
-import { randomUUID } from 'crypto';
-import { access, mkdir, rename, writeFile } from 'fs/promises';
+import { access } from 'fs/promises';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
 import { getStateDir } from '../data-path.js';
 import { applyToolToTodos } from '../tab-todos.js';
-import { opencodeEditedPaths } from './edited-paths.js';
+import { OPENCODE_EDIT_TOOLS, opencodeEditedPaths } from './edited-paths.js';
+import {
+  SERVER_URL,
+  pluginFilePath,
+  shellQuote,
+  tabIdFromHeaders,
+  writeFileAtomic,
+} from './launch-util.js';
 import type { AgentAdapter, NormalizedHookEvent } from './types.js';
 
 /**
@@ -14,19 +20,12 @@ import type { AgentAdapter, NormalizedHookEvent } from './types.js';
  * ユーザーの ~/.config/opencode は変更しない（OPENCODE_CONFIG_CONTENT はそれに重ねて読まれる）
  */
 
-// Fastify(API) の公開ポート。index.ts と同じ既定値・同じ環境変数を見る
-const SERVER_PORT = Number(process.env.TSUNAGI_SERVER_PORT) || 2791;
-const SERVER_URL = `http://localhost:${SERVER_PORT}`;
-
-/** hook の送信元タブを示すヘッダー（プラグインが PTY の TSUNAGI_SESSION_ID を付ける） */
-const TAB_ID_HEADER = 'x-tsunagi-tab-id';
-
 /**
  * タブに対応する OpenCode のセッションID。OpenCode は `ses` で始まる ID しか受け付けないため、
  * タブID（UUID）から決めて `--session` に渡す（無ければ作られ、あれば続きから再開する）。
- * プラグインも同じ規則で自分のセッションを見分ける
+ * プラグインにも同じ関数を埋め込み、自分のセッションを見分ける
  */
-export function opencodeSessionId(tabId: string): string {
+function opencodeSessionId(tabId: string): string {
   return `ses_${tabId.replace(/[^A-Za-z0-9]/g, '')}`;
 }
 
@@ -35,10 +34,12 @@ export function opencodeSessionId(tabId: string): string {
  * 依存を持たない素の ES Module（@opencode/plugin を import しなくても default export の形で読まれる）。
  * 送信先・タブIDは PTY の環境変数（TSUNAGI_API_BASE / TSUNAGI_SESSION_ID）から読む
  */
-const PLUGIN_SOURCE = `// tsunagi が生成する OpenCode プラグイン（タブの状態通知）。手で編集しても起動のたびに上書きされる
+const PLUGIN_SOURCE = `// tsunagi が生成する OpenCode プラグイン（タブの状態通知）。手で編集しても tsunagi の起動後に上書きされる
 const API_BASE = process.env.TSUNAGI_API_BASE;
 const TAB_ID = process.env.TSUNAGI_SESSION_ID;
-const SESSION_ID = TAB_ID ? 'ses_' + TAB_ID.replace(/[^A-Za-z0-9]/g, '') : undefined;
+const SESSION_ID = TAB_ID ? (${opencodeSessionId.toString()})(TAB_ID) : undefined;
+/** tsunagi が使うツールの入力だけ送る（write の本文などを毎回送らない） */
+const EDIT_TOOLS = new Set(${JSON.stringify([...OPENCODE_EDIT_TOOLS])});
 
 /** 状態遷移に使うイベント（それ以外は購読しない） */
 const EVENT_TYPES = [
@@ -60,15 +61,22 @@ const SESSION_EVENTS = {
 };
 
 let sessionTitle;
+/** 応答待ちの許可リクエストID。1件でも残っていればタブは許可待ち */
+const pendingPermissions = new Set();
+/** 送信の順番を保つ（並列に送ると「応答済み」が「中断」より後に届き、状態がずれる） */
+let sendQueue = Promise.resolve();
 
 function send(name, extra) {
-  if (!API_BASE || !TAB_ID) return Promise.resolve();
-  return fetch(API_BASE + '/api/hooks/opencode', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Tsunagi-Tab-Id': TAB_ID },
-    body: JSON.stringify({ hook_event_name: name, session_title: sessionTitle, ...extra }),
-    signal: AbortSignal.timeout(5000),
-  }).catch(() => undefined);
+  if (!API_BASE || !TAB_ID) return;
+  const body = JSON.stringify({ hook_event_name: name, session_title: sessionTitle, ...extra });
+  sendQueue = sendQueue.then(() =>
+    fetch(API_BASE + '/api/hooks/opencode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Tsunagi-Tab-Id': TAB_ID },
+      body,
+      signal: AbortSignal.timeout(5000),
+    }).catch(() => undefined)
+  );
 }
 
 export default {
@@ -81,14 +89,21 @@ export default {
           const data = event.data ?? {};
           if (event.type === 'permission.asked') {
             // subagent（別セッション）の許可待ちでもタブの作業は止まるため、セッションを問わない
-            void send('PermissionAsked');
+            const first = pendingPermissions.size === 0;
+            pendingPermissions.add(data.id);
+            if (first) send('PermissionAsked');
           } else if (event.type === 'permission.replied') {
-            void send('PermissionReplied');
+            // 全て応答されたら実行に戻る（拒否なら続けて中断のイベントが来る）
+            if (pendingPermissions.delete(data.requestID) && pendingPermissions.size === 0) {
+              send('PermissionReplied');
+            }
           } else if (data.sessionID === SESSION_ID) {
             if (event.type === 'session.renamed') {
               if (typeof data.title === 'string') sessionTitle = data.title;
             } else if (SESSION_EVENTS[event.type]) {
-              void send(SESSION_EVENTS[event.type]);
+              // ターンが終われば応答されなかった許可リクエストも残らない
+              if (event.type !== 'session.execution.started') pendingPermissions.clear();
+              send(SESSION_EVENTS[event.type]);
             }
           }
         }
@@ -98,21 +113,20 @@ export default {
     })();
     await ctx.tool.hook('execute.after', (event) => {
       if (event.status !== 'completed') return;
-      void send('PostToolUse', { tool_name: event.tool, tool_input: event.input, cwd: process.cwd() });
+      const input = event.input ?? {};
+      const toolInput =
+        event.tool === 'todowrite'
+          ? input
+          : EDIT_TOOLS.has(event.tool)
+            ? { path: input.path, filePath: input.filePath }
+            : undefined;
+      send('PostToolUse', { tool_name: event.tool, tool_input: toolInput, cwd: process.cwd() });
     });
-    void send('SessionStart');
+    send('SessionStart');
     return () => controller.abort();
   },
 };
 `;
-
-/** 複数タブの同時起動で書きかけのファイルを読まないよう、書き終えてから置き換える */
-async function writeAtomic(file: string, content: string): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${randomUUID()}.tmp`;
-  await writeFile(tmp, content);
-  await rename(tmp, file);
-}
 
 function pluginDir(): string {
   return path.join(getStateDir(), 'opencode-plugin');
@@ -122,10 +136,9 @@ function pluginDir(): string {
  * tsunagi のタスク管理の手順（skill の本文。計画のツールを todowrite に置き換えた OpenCode 向け）。プラグイン（TSUNAGI_PLUGIN_DIR）が無い
  * 開発環境などでは undefined
  */
-async function tsunagiInstructionsFile(): Promise<string | undefined> {
-  const pluginRoot = process.env.TSUNAGI_PLUGIN_DIR;
-  if (!pluginRoot) return undefined;
-  const file = path.resolve(pluginRoot, '..', '..', 'opencode', 'tsunagi-task.md');
+async function findInstructionsFile(): Promise<string | undefined> {
+  const file = pluginFilePath('..', '..', 'opencode', 'tsunagi-task.md');
+  if (!file) return undefined;
   try {
     await access(file);
     return file;
@@ -133,6 +146,10 @@ async function tsunagiInstructionsFile(): Promise<string | undefined> {
     return undefined;
   }
 }
+
+/** プラグインと指示ファイルはサーバーの起動中に変わらないため、最初のタブの起動時に1回だけ用意する */
+let instructionsFile: Promise<string | undefined> | undefined;
+let pluginWritten: Promise<void> | undefined;
 
 /**
  * 推論サーバーの接続先の上書き（`/v1` まで含めた OpenAI 互換 API の URL）。
@@ -153,7 +170,7 @@ function providerOverrides(): Record<string, { settings: { baseURL: string } }> 
 
 /** タブの OpenCode に重ねる設定（OPENCODE_CONFIG_CONTENT） */
 async function buildConfig(): Promise<Record<string, unknown>> {
-  const instructions = await tsunagiInstructionsFile();
+  const instructions = await (instructionsFile ??= findInstructionsFile());
   const providers = providerOverrides();
   return {
     // バージョンは tsunagi の起動前チェックで管理する（勝手に上がって設定の形式が変わらないように）
@@ -169,10 +186,6 @@ async function buildConfig(): Promise<Record<string, unknown>> {
     ...(instructions && { instructions: [instructions] }),
     ...(Object.keys(providers).length > 0 && { providers }),
   };
-}
-
-function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
 const SIMPLE_EVENTS: Record<string, Exclude<NormalizedHookEvent['kind'], 'tool-post'>> = {
@@ -215,7 +228,13 @@ export const opencodeAdapter: AgentAdapter = {
   },
 
   async prepareLaunch() {
-    await writeAtomic(path.join(pluginDir(), 'index.js'), PLUGIN_SOURCE);
+    pluginWritten ??= writeFileAtomic(path.join(pluginDir(), 'index.js'), PLUGIN_SOURCE).catch(
+      (error: unknown) => {
+        pluginWritten = undefined; // 次の起動で書き直す
+        throw error;
+      }
+    );
+    await pluginWritten;
   },
 
   // --standalone: タブごとに別の設定（OPENCODE_CONFIG_CONTENT）を効かせるため、全タブで共有する
@@ -226,16 +245,19 @@ export const opencodeAdapter: AgentAdapter = {
   },
 
   normalizeHook({ body, headers }) {
-    const header = headers[TAB_ID_HEADER];
-    const tabId = Array.isArray(header) ? header[0] : header;
-    const { hook_event_name: eventName } = body as OpencodeHookBody;
+    const tabId = tabIdFromHeaders(headers);
+    const {
+      hook_event_name: eventName,
+      tool_name: toolName,
+      tool_input: input,
+      cwd,
+    } = body as OpencodeHookBody;
     if (!tabId || !eventName) return null;
 
     const kind = SIMPLE_EVENTS[eventName];
     if (kind) return { tabId, kind };
 
     if (eventName === 'PostToolUse') {
-      const { tool_name: toolName, tool_input: input, cwd } = body as OpencodeHookBody;
       const editedPaths = opencodeEditedPaths(toolName, input, cwd);
       return {
         tabId,

@@ -1,11 +1,6 @@
-import { randomUUID } from 'crypto';
-import { mkdir, rename, writeFile } from 'fs/promises';
 import * as path from 'path';
+import { shellQuote, writeFileAtomic } from './agents/launch-util.js';
 import { getStateDir } from './data-path.js';
-
-function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, `'\\''`)}'`;
-}
 
 /**
  * タスク進捗（プログレスバー）の元になる Task 系ツール。
@@ -27,11 +22,7 @@ claude --dangerously-skip-permissions --allowedTools ${TASK_TOOLS} --resume "$se
   exec claude --dangerously-skip-permissions --allowedTools ${TASK_TOOLS} --session-id "$session_id"
 `;
   const file = path.join(getStateDir(), 'launch-claude.sh');
-  await mkdir(path.dirname(file), { recursive: true });
-  // 複数タブの同時起動で書きかけのファイルを読まないよう、書き終えてから置き換える
-  const tmp = `${file}.${randomUUID()}.tmp`;
-  await writeFile(tmp, script);
-  await rename(tmp, file);
+  await writeFileAtomic(file, script);
   return file;
 }
 

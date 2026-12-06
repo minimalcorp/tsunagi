@@ -18,7 +18,9 @@ import {
 import { FileOpenPopover } from '@/components/file-viewer/FileOpenPopover';
 import { FILE_KIND_META, fileKindOf } from '@/components/file-viewer/file-kinds';
 import { basename, type MarkdownOutline } from '@/components/markdown-viewer/markdown-utils';
-import type { AgentTabOption, TabStatusEntry } from '@/components/TerminalPanel';
+import type { TabStatusEntry } from '@/components/TerminalPanel';
+import { AGENT_TABS, type AgentTabOption } from '@/components/agent-tabs';
+import type { AgentId } from '@minimalcorp/tsunagi-shared';
 import { ConfirmDialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,7 +29,6 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
-import { ClaudeIcon, CodexIcon, OpenCodeIcon } from '@/components/icons/BrandIcons';
 
 interface SessionTabsProps {
   tabs: Tab[];
@@ -35,15 +36,9 @@ interface SessionTabsProps {
   onTabChange: (tabId: string) => void;
   /** Terminalのみ起動するタブ追加（省略時はボタン非表示） */
   onTabCreateTerminal?: () => void;
-  /** Terminalを追加してClaudeを起動するタブ追加 */
-  onTabCreateClaude: () => void;
-  claudeOption?: AgentTabOption;
-  /** Codex を起動するタブ追加（省略時はボタン非表示） */
-  codexOption?: AgentTabOption;
-  onTabCreateCodex?: () => void;
-  /** OpenCode（ローカルLLM）を起動するタブ追加（省略時はボタン非表示） */
-  opencodeOption?: AgentTabOption;
-  onTabCreateOpencode?: () => void;
+  /** エージェントを起動するタブ追加のボタン（Claude Code / Codex / OpenCode） */
+  agentOptions: AgentTabOption[];
+  onTabCreateAgent: (agent: AgentId) => void;
   onTabDelete: (tabId: string) => void;
   /** タブ名の変更（空文字で名前を外す） */
   onTabRename: (tabId: string, name: string) => void;
@@ -174,12 +169,8 @@ export function SessionTabs({
   activeTabId,
   onTabChange,
   onTabCreateTerminal,
-  onTabCreateClaude,
-  claudeOption,
-  codexOption,
-  onTabCreateCodex,
-  opencodeOption,
-  onTabCreateOpencode,
+  agentOptions,
+  onTabCreateAgent,
   onTabDelete,
   onTabRename,
   tabStatusMap,
@@ -198,10 +189,9 @@ export function SessionTabs({
   const defaultNames = new Map<string, string>();
   const modeCounts = new Map<string, number>();
   for (const tab of tabs) {
-    const label = tab.mode;
-    const count = (modeCounts.get(label) ?? 0) + 1;
-    modeCounts.set(label, count);
-    defaultNames.set(tab.tab_id, `${label} ${count}`);
+    const count = (modeCounts.get(tab.mode) ?? 0) + 1;
+    modeCounts.set(tab.mode, count);
+    defaultNames.set(tab.tab_id, `${tab.mode} ${count}`);
   }
   // File タブは表示中のファイル名を既定表示にする
   const displayName = (tab: Tab) =>
@@ -269,16 +259,14 @@ export function SessionTabs({
                     </span>
                   ) : (
                     <>
-                      {tab.mode === 'codex' && (
-                        <span title="Codex">
-                          <CodexIcon className="w-3 h-3" />
+                      {/* Claude のタブはアイコンを出さない（既定のエージェント） */}
+                      {AGENT_TABS.filter(
+                        ({ agent }) => agent !== 'claude' && agent === tab.mode
+                      ).map(({ agent, label, Icon }) => (
+                        <span key={agent} title={label}>
+                          <Icon className="w-3 h-3" />
                         </span>
-                      )}
-                      {tab.mode === 'opencode' && (
-                        <span title="OpenCode">
-                          <OpenCodeIcon className="w-3 h-3" />
-                        </span>
-                      )}
+                      ))}
                       <TabStatusIndicator entry={entry} />
                     </>
                   )}
@@ -344,37 +332,17 @@ export function SessionTabs({
           )}
           {/* ファイル・ターミナルと AI エージェントを区切る */}
           <div className="h-5 w-px bg-border flex-shrink-0" />
-          <span title={claudeOption?.disabledReason ?? 'Claude Code'}>
-            <Button
-              size="icon"
-              onClick={onTabCreateClaude}
-              disabled={Boolean(claudeOption?.disabledReason)}
-            >
-              <ClaudeIcon className="w-4 h-4" />
-            </Button>
-          </span>
-          {codexOption && (
-            <span title={codexOption.disabledReason ?? 'Codex'}>
+          {agentOptions.map(({ agent, label, Icon, disabledReason }) => (
+            <span key={agent} title={disabledReason ?? label}>
               <Button
                 size="icon"
-                onClick={onTabCreateCodex}
-                disabled={Boolean(codexOption.disabledReason)}
+                onClick={() => onTabCreateAgent(agent)}
+                disabled={Boolean(disabledReason)}
               >
-                <CodexIcon className="w-4 h-4" />
+                <Icon className="w-4 h-4" />
               </Button>
             </span>
-          )}
-          {opencodeOption && (
-            <span title={opencodeOption.disabledReason ?? 'OpenCode'}>
-              <Button
-                size="icon"
-                onClick={onTabCreateOpencode}
-                disabled={Boolean(opencodeOption.disabledReason)}
-              >
-                <OpenCodeIcon className="w-4 h-4" />
-              </Button>
-            </span>
-          )}
+          ))}
         </div>
       </div>
     </>
