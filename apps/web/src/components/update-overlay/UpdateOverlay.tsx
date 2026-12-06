@@ -1,12 +1,10 @@
 'use client';
 
-import { useEffect, useState, type TransitionEvent } from 'react';
+import { useEffect } from 'react';
 import { ArrowRight, CircleCheck } from 'lucide-react';
 import { useUpdatePhase, useUpdateStatus } from '@/components/UpdateStatusProvider';
 import type { UpdatePhase } from '@/components/UpdateStatusProvider';
-import { cn } from '@/lib/utils';
 import { TsunagiMark } from './TsunagiMark';
-import styles from './tsunagi-mark.module.css';
 
 const MARK_CLASS = 'h-[109px] w-[168px]';
 
@@ -24,7 +22,7 @@ export function UpdateBlocker({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** 更新の再起動中に全画面を覆い、ロゴを進捗として表示する。完了したら画面を読み直す */
+/** 更新の再起動中に全画面を覆い、ロゴのアニメーションを表示する。完了したら画面を読み直す */
 export function UpdateOverlay() {
   const phase = useUpdatePhase();
   if (phase === 'idle') return null;
@@ -33,8 +31,6 @@ export function UpdateOverlay() {
 
 function UpdateOverlayContent({ phase }: { phase: Exclude<UpdatePhase, 'idle'> }) {
   const status = useUpdateStatus();
-  // 100% まで描き終えたら、完了のアニメーションを 1 周流す
-  const [celebrating, setCelebrating] = useState(false);
 
   const from = status?.current;
   const ready = status?.autoUpdate.state === 'ready' && status.autoUpdate.version;
@@ -47,16 +43,6 @@ function UpdateOverlayContent({ phase }: { phase: Exclude<UpdatePhase, 'idle'> }
     }
   }, [phase]);
 
-  const handleTransitionEnd = (event: TransitionEvent<HTMLDivElement>) => {
-    if (
-      event.target === event.currentTarget &&
-      event.propertyName === '--tsunagi-progress' &&
-      phase === 'complete'
-    ) {
-      setCelebrating(true);
-    }
-  };
-
   const stepLabel =
     phase === 'stopping'
       ? `Shutting down${from ? ` v${from}` : ''}…`
@@ -68,16 +54,11 @@ function UpdateOverlayContent({ phase }: { phase: Exclude<UpdatePhase, 'idle'> }
       aria-modal="true"
       aria-labelledby="update-overlay-title"
       aria-describedby="update-overlay-description"
-      data-phase={phase}
-      onTransitionEnd={handleTransitionEnd}
-      className={cn(
-        styles.overlay,
-        'fixed inset-0 z-[100] flex items-center justify-center bg-background/85 px-4 backdrop-blur-md animate-fade-in'
-      )}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-background/85 px-4 backdrop-blur-md animate-fade-in"
     >
       <div className="flex w-[380px] max-w-full flex-col items-center gap-6 text-center">
-        {celebrating ? (
-          <TsunagiMark mode="pass" className={MARK_CLASS} onAnimationEnd={reload} />
+        {phase === 'complete' ? (
+          <TsunagiMark mode="complete" className={MARK_CLASS} onAnimationEnd={reload} />
         ) : (
           <TsunagiMark mode="progress" className={MARK_CLASS} />
         )}
@@ -108,16 +89,7 @@ function UpdateOverlayContent({ phase }: { phase: Exclude<UpdatePhase, 'idle'> }
                 </div>
               )}
             </div>
-            <div
-              role="progressbar"
-              aria-label="Update progress"
-              aria-valuetext={stepLabel}
-              className="flex flex-col items-center gap-1"
-            >
-              <span
-                aria-hidden="true"
-                className={cn(styles.percent, 'font-mono text-3xl font-medium tabular-nums')}
-              />
+            <div role="progressbar" aria-label="Update progress" aria-valuetext={stepLabel}>
               <span aria-live="polite" className="text-sm text-muted-foreground">
                 {stepLabel}
               </span>
