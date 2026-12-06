@@ -1,0 +1,109 @@
+---
+title: Spaces (any directory)
+description: Run Claude Code, Codex, and OpenCode in any directory, without cloning a git repository.
+---
+
+import { Callout } from 'nextra/components';
+
+# Spaces (any directory)
+
+A **Space** uses any directory as its working place. Even outside git, you can
+run Claude Code, Codex, OpenCode, or a terminal in tabs, just like a task.
+
+- One directory = one Space. To work in parallel, add tabs inside the Space
+- Spaces are not shown on the board. Open `/spaces` from the **Board / Spaces**
+  switch in the header
+- The badge on Spaces counts Spaces with unread results or waiting for input
+
+## How Spaces differ from tasks
+
+|                         | Task                                                     | Space                                                  |
+| ----------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
+| Working place           | A git worktree created for the task                      | The directory you choose (existing, new, or temporary) |
+| git                     | Required (a cloned repository)                           | Optional. The branch is shown in the header if any     |
+| Delete                  | Also deletes the worktree and branch                     | **Keeps the directory**. Only tabs and history go      |
+| Status                  | `backlog` → `planning` → `coding` → `reviewing` → `done` | Same. Agents update it the same way as for tasks       |
+| Environment / profiles  | Global → owner → repository                              | Global only                                            |
+| Rebase, PRs, reordering | Yes                                                      | No                                                     |
+
+## Creating a Space
+
+Click <kbd>+</kbd> (**New Space**) on `/spaces` and enter a directory.
+
+- Directories following the typed path are suggested (pick with
+  <kbd>↑</kbd> <kbd>↓</kbd>, accept with <kbd>Tab</kbd>; hidden directories only when you type `.`)
+- `~` expands to your home directory
+- The <kbd>Clock</kbd> button suggests a path under the OS temp directory
+  (`tsunagi-<date>-<random>`). Once created it is a normal Space; if the OS
+  removes it, the Space shows "Directory not found"
+- If you leave Title empty, the directory name is used
+
+The server checks the path before creating the Space.
+
+| Result                          | Behavior                                                                |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| Existing directory              | **Create Space**                                                        |
+| Path does not exist             | **Create directory & Space** creates the directory too                  |
+| A task's worktree               | Not allowed. A link to that task is shown                               |
+| A repository managed by tsunagi | Not allowed (bare repo, `.default`, etc.). A link to the board is shown |
+| tsunagi data directory          | Not allowed (under `~/.tsunagi`)                                        |
+| A Space already uses the path   | Opens that Space instead of creating one                                |
+| Nested with another Space       | Allowed with a warning, with links to parent and child Spaces           |
+| Contains `~/.tsunagi`           | Allowed with a warning (for example, your home directory)               |
+
+## Space detail
+
+The Space list is on the left and tabs on the right. Tabs, the
+[File Viewer](/en/features/file-viewer/), and the editor work as in the task
+detail.
+
+- Header: title, path, branch (if under git), and status. You can change the
+  status in place
+- Nested Spaces: directories in the path that are parent Spaces become links
+  (hover for the Space name). If Spaces exist inside, a <kbd>FolderTree</kbd>
+  **子 n** (children) button lists them with state and status (grandchildren
+  indented). The nested warning when creating also explains several agents may
+  edit the same files
+- <kbd>Ellipsis</kbd> menu: **Detail / Edit** (title, description, status; the path is read-only),
+  **Open Terminal**, **Open VS Code**, **Delete**
+- Opening a Space marks its results as read
+
+### Left list
+
+All Spaces are listed in this order: waiting for input → running → unread
+(failed) → unread (finished) → read. Within a group, the most recently updated
+comes first. Unlike tasks, Spaces cannot be removed from the list.
+
+## Deleting
+
+Swipe a row from right to left (<kbd>Trash2</kbd>) or choose **Delete** in the
+menu.
+
+- The directory and its files are kept. Tabs and edit history are deleted
+- Check **次回から確認しない** (don't ask again) in the confirmation to delete
+  without asking next time. Turn it back on with **Space 削除時に確認する** in
+  **Settings → Spaces**
+- A Space cannot be deleted while an agent in it is running or waiting for
+  input (even when confirmation is turned off)
+
+## When the directory is missing
+
+If the directory is gone, the detail shows **Directory not found**.
+
+| Action                       | Effect                                                         |
+| ---------------------------- | -------------------------------------------------------------- |
+| **Recreate empty directory** | Creates an empty directory at the same path                    |
+| **Change path…**             | Points the Space to another path (same suggestions and checks) |
+| **Delete Space**             | Deletes the Space                                              |
+
+## From agents
+
+Agents started in a Space tab get `TSUNAGI_OWNER_KIND=space`. Instead of the
+task tools, they update the status and plan (description) with
+`tsunagi_get_space` / `tsunagi_update_space`
+([MCP server](/en/features/plugin/#mcp-server)).
+
+<Callout type="info">
+  Calling a task tool such as `tsunagi_get_task` from a Space tab returns an error pointing to the
+  Space tools. Spaces are created and deleted only from the UI.
+</Callout>

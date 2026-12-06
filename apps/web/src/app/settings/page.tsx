@@ -11,6 +11,7 @@ import { RepositoryManagement } from '@/components/settings/RepositoryManagement
 import { RemoveRepositorySection } from '@/components/settings/RemoveRepositorySection';
 import { VoiceInputGuide } from '@/components/settings/VoiceInputGuide';
 import { ClaudeTuiSection } from '@/components/settings/ClaudeTuiSection';
+import { SpaceSection } from '@/components/settings/SpaceSection';
 import { OpenCodeSection } from '@/components/settings/OpenCodeSection';
 import { VersionInfo } from '@/components/settings/VersionInfo';
 import { UpdateIndicator } from '@/components/UpdateIndicator';
@@ -137,6 +138,7 @@ export default function SettingsPage() {
 
               {/* Claude Code の画面描画 (Global scope only) */}
               {selectedNode.scope === 'global' && <ClaudeTuiSection />}
+              {selectedNode.scope === 'global' && <SpaceSection />}
 
               {/* Environment Variables Section */}
               <EnvVariableEditor selectedNode={selectedNode} />

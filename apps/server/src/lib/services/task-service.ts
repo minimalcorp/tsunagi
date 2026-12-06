@@ -3,6 +3,11 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as os from 'os';
 import * as taskRepo from '../repositories/task.js';
+import * as tabRepo from '../repositories/tab.js';
+import type { TabOwnerRef } from '../repositories/tab.js';
+import { emitTabsChanged as emitOwnerTabsChanged } from './tab-owner.js';
+import { withOwnerLock } from '../owner-lock.js';
+import { ptyManager } from '../../pty-manager.js';
 import * as repoRepo from '../repositories/repository.js';
 import * as worktreeManager from '../worktree-manager.js';
 import { normalizeBranchName, validateBranchName } from '../branch-utils.js';
@@ -47,6 +52,7 @@ export class TaskServiceError extends Error {
       | 'TAB_NOT_FOUND'
       | 'INVALID_TAB_NAME'
       | 'IDENTIFIER_REQUIRED'
+      | 'SPACE_SESSION'
       | 'INTERNAL_ERROR'
   ) {
     super(message);
@@ -71,6 +77,15 @@ function parseWorktreePath(cwd: string): { owner: string; repo: string; branch: 
   return { owner: parts[0], repo: parts[1], branch: parts[2] };
 }
 
+/** Space のセッションから task 系の操作が呼ばれた時のエラー */
+export function spaceSessionError(): TaskServiceError {
+  return new TaskServiceError(
+    'This session belongs to a tsunagi Space, not a Task. ' +
+      'Use tsunagi_get_space / tsunagi_update_space (same identifiers: id / session_id / cwd) instead of the task tools.',
+    'SPACE_SESSION'
+  );
+}
+
 /**
  * id / session_id / cwd からタスクを解決する
  */
@@ -93,12 +108,19 @@ export async function resolveTask(identifier: TaskIdentifier): Promise<Task | nu
   if (identifier.session_id) {
     const tab = await prisma.tab.findUnique({ where: { tabId: identifier.session_id } });
     if (!tab) return null;
+    // Space のタブ（Task ではない）。task 系ツールで扱わせず、*_space を使うよう促す
+    if (!tab.taskId) {
+      if (tab.spaceId) throw spaceSessionError();
+      return null;
+    }
     return taskRepo.getTask(tab.taskId);
   }
 
   // 3. cwd指定: パスからowner/repo/branchを抽出してタスクを検索
   if (identifier.cwd) {
     const parsed = parseWorktreePath(identifier.cwd);
+    // worktree の外は「該当なし」。Space かどうかは推測しない（~ のような広い Space があると、
+    // tsunagi の外で起動したセッションまで Space 扱いになるため）。Space への案内は session_id のみ
     if (!parsed) return null;
 
     const tasks = await taskRepo.getTasks({
@@ -330,37 +352,58 @@ export async function updateTask(
  * task:updated だとボードで「Task updated」トーストが出るため別イベントにしている
  */
 export async function emitTabsChanged(taskId: string, io: IOEmitter | undefined): Promise<void> {
-  if (!io) return;
-  const task = await taskRepo.getTask(taskId);
-  if (task) io.emit('task:tabs-changed', { task });
+  await emitOwnerTabsChanged({ kind: 'task', id: taskId }, io);
 }
 
 /**
  * タブ名を変更する（空文字・null で名前を外し、自動の名前 → 既定表示に戻す）。
- * taskId を渡すとそのタスクのタブに限る
+ * owner を渡すとその持ち主（Task / Space）のタブに限る。タブの持ち主へ変更を通知する
  */
 export async function renameTab(
   tabId: string,
   rawName: unknown,
-  options?: ServiceOptions & { taskId?: string }
+  options?: ServiceOptions & { owner?: TabOwnerRef }
 ): Promise<Tab> {
-  const name = taskRepo.normalizeTabName(rawName);
+  const name = tabRepo.normalizeTabName(rawName);
   if (name === undefined) {
     throw new TaskServiceError(
-      `Tab name must be a string of at most ${taskRepo.TAB_NAME_MAX_LENGTH} characters`,
+      `Tab name must be a string of at most ${tabRepo.TAB_NAME_MAX_LENGTH} characters`,
       'INVALID_TAB_NAME'
     );
   }
-  const result = await taskRepo.renameTab(tabId, name, options?.taskId);
+  const result = await tabRepo.renameTab(tabId, name, options?.owner);
   if (!result) {
     throw new TaskServiceError('Tab not found', 'TAB_NOT_FOUND');
   }
-  await emitTabsChanged(result.taskId, options?.io);
+  await emitOwnerTabsChanged(result.owner, options?.io);
   return result.tab;
 }
 
+/** タスクを削除したエージェント自身の PTY を止めるまでの猶予（MCP の結果を返し切るため） */
+const CALLER_PTY_STOP_DELAY_MS = 5000;
+
 /**
- * タスクを削除（soft delete + worktree削除）
+ * タスクを論理削除し、タブの PTY（エージェント）を止める。単体削除・一括削除で共用する。
+ * タブ作成・PTY 起動と直列化し、削除後に PTY が作られて残らないようにする（削除後の起動は pty-launch が断る）。
+ * callerSessionId: 削除を呼んだエージェントのタブ。その PTY はツールの結果を返してから止める
+ */
+export async function softDeleteTask(taskId: string, callerSessionId?: string): Promise<boolean> {
+  return withOwnerLock({ kind: 'task', id: taskId }, async () => {
+    if (!(await taskRepo.deleteTask(taskId))) return false;
+    const tabs = await prisma.tab.findMany({ where: { taskId }, select: { tabId: true } });
+    for (const { tabId } of tabs) {
+      if (tabId === callerSessionId) {
+        setTimeout(() => ptyManager.deleteSession(tabId), CALLER_PTY_STOP_DELAY_MS).unref();
+      } else {
+        ptyManager.deleteSession(tabId);
+      }
+    }
+    return true;
+  });
+}
+
+/**
+ * タスクを削除（soft delete + PTY 停止 + worktree削除）
  */
 export async function deleteTask(
   identifier: TaskIdentifier,
@@ -371,8 +414,9 @@ export async function deleteTask(
     throw new TaskServiceError('Task not found', 'TASK_NOT_FOUND');
   }
 
-  // 1. soft delete
-  const success = await taskRepo.deleteTask(task.id);
+  // 1. soft delete + タブの PTY（エージェント）を止める。タブ作成・PTY 起動と直列化し、
+  //    削除後に PTY が作られて残らないようにする（削除後の起動は pty-launch が断る）
+  const success = await softDeleteTask(task.id, identifier.session_id);
   if (!success) {
     throw new TaskServiceError('Failed to delete task', 'INTERNAL_ERROR');
   }

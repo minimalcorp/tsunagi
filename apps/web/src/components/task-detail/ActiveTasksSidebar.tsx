@@ -12,7 +12,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Task } from '@minimalcorp/tsunagi-shared';
-import { activityKind, unreadKind, type ActivityKind, type UnreadKind } from '@/lib/agent-status';
+import { activityKind, unreadKind, type UnreadKind } from '@/lib/agent-status';
+import { sortForSidebar } from '@/lib/sidebar-order';
 import { useLiveTasks } from '@/hooks/useLiveTasks';
 import { useSidebarTaskList, type SidebarTaskListState } from '@/hooks/useSidebarTaskList';
 import { Badge } from '@/components/ui/badge';
@@ -22,34 +23,29 @@ import { DialogClose } from '@/components/ui/dialog-primitives';
 import { SwipeToRemove } from './SwipeToRemove';
 import { cn } from '@/lib/utils';
 
-/** Active セクションの表示順（要対応が上） */
-const ACTIVITY_ORDER: Record<ActivityKind, number> = {
-  waiting: 0,
-  error: 1,
-  success: 2,
-  running: 3,
-};
-
 type AgentState = 'running' | 'waiting' | 'error' | 'success';
 
 /** 実行ステータスのアイコン。判定・色は TaskCard の AgentStatusIndicator と揃える */
-const AGENT_STATE: Record<AgentState, { icon: LucideIcon; className: string; label: string }> = {
+export const AGENT_STATE: Record<
+  AgentState,
+  { icon: LucideIcon; className: string; label: string }
+> = {
   running: { icon: Loader2, className: 'text-primary animate-spin', label: 'Running' },
   waiting: { icon: MessageSquare, className: 'text-warning', label: 'Waiting for your input' },
   error: { icon: XCircle, className: 'text-destructive', label: 'Failed' },
   success: { icon: CheckCircle2, className: 'text-success', label: 'Finished' },
 };
 
-const IDLE_STATE = { icon: Circle, className: 'text-muted-foreground', label: 'Idle' };
+export const IDLE_STATE = { icon: Circle, className: 'text-muted-foreground', label: 'Idle' };
 
 /** 未読マーカー（行左端のバー）の色とラベル。TaskCard と揃える */
-const UNREAD_MARKER: Record<UnreadKind, { className: string; label: string }> = {
+export const UNREAD_MARKER: Record<UnreadKind, { className: string; label: string }> = {
   success: { className: 'bg-unread-success', label: 'Finished, not opened yet' },
   error: { className: 'bg-unread-error', label: 'Failed, not opened yet' },
   waiting: { className: 'bg-unread-waiting', label: 'Waiting for your input' },
 };
 
-function agentState(tabs: Task['tabs']): AgentState | null {
+export function agentState(tabs: Task['tabs']): AgentState | null {
   if (!tabs || tabs.length === 0) return null;
   if (tabs.some((t) => t.status === 'running')) return 'running';
   if (tabs.some((t) => t.status === 'waiting')) return 'waiting';
@@ -82,7 +78,7 @@ function reconcile(state: SidebarTaskListState, tasks: Task[]): SidebarTaskListS
   return unchanged ? state : { ...state, shown, hidden };
 }
 
-function subscribeHover(onChange: () => void) {
+export function subscribeHover(onChange: () => void) {
   const mql = window.matchMedia('(hover: hover)');
   mql.addEventListener('change', onChange);
   return () => mql.removeEventListener('change', onChange);
@@ -112,31 +108,12 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
     if (state !== storedState) update((prev) => reconcile(prev, tasks));
   }, [state, storedState, tasks, update]);
 
-  const { active, done } = useMemo(() => {
+  // 許可待ち → 実行中 → 未読エラー → 未読成功 → 既読、同じグループ内は更新が新しい順
+  const rows = useMemo(() => {
     const byId = new Map(tasks.map((t) => [t.id, t]));
-    const active: { task: Task; kind: ActivityKind }[] = [];
-    const done: Task[] = [];
-    for (const id of state.shown) {
-      const task = byId.get(id);
-      if (!task) continue;
-      const kind = activityKind(task);
-      // 表示中のタスクは確認済みとみなす（完了→既読化までの一瞬の未読表示を出さない）
-      if (!kind || (task.id === currentTaskId && (kind === 'success' || kind === 'error'))) {
-        done.push(task);
-      } else {
-        active.push({ task, kind });
-      }
-    }
-    const byOrder = (a: Task, b: Task) =>
-      a.order - b.order || a.createdAt.localeCompare(b.createdAt);
-    active.sort(
-      (a, b) => ACTIVITY_ORDER[a.kind] - ACTIVITY_ORDER[b.kind] || byOrder(a.task, b.task)
-    );
-    done.sort(byOrder);
-    return { active, done };
+    const shown = state.shown.map((id) => byId.get(id)).filter((t): t is Task => Boolean(t));
+    return sortForSidebar(shown, currentTaskId);
   }, [tasks, state.shown, currentTaskId]);
-
-  const rows = useMemo(() => [...active.map(({ task }) => task), ...done], [active, done]);
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [clearTargets, setClearTargets] = useState<string[] | null>(null);
@@ -225,16 +202,6 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
     );
   };
 
-  const renderSection = (title: string, sectionTasks: Task[]) =>
-    sectionTasks.length > 0 && (
-      <section>
-        <h2 className="px-2 pb-1 pt-2 text-xs font-medium text-muted-foreground">
-          {title} <span className="tabular-nums">{sectionTasks.length}</span>
-        </h2>
-        <ul className="space-y-0.5">{sectionTasks.map(renderRow)}</ul>
-      </section>
-    );
-
   return (
     <aside className="hidden md:flex w-64 shrink-0 flex-col border-r border-border bg-background dark:bg-card">
       {/* 詳細ページのヘッダー（p-4 + h-8 の行 + border）と高さを揃える */}
@@ -257,12 +224,8 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
       {rows.length === 0 ? (
         <p className="p-4 text-center text-xs text-muted-foreground">No tasks</p>
       ) : (
-        <div className="flex-1 overflow-y-auto px-2 pb-2">
-          {renderSection(
-            'Active',
-            active.map(({ task }) => task)
-          )}
-          {renderSection('Done', done)}
+        <div className="flex-1 overflow-y-auto px-2 py-2">
+          <ul className="space-y-0.5">{rows.map(renderRow)}</ul>
         </div>
       )}
 

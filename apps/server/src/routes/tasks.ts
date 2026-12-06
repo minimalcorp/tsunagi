@@ -1,13 +1,11 @@
 import type { FastifyInstance } from 'fastify';
-import { LocalFileError, resolveViewableFile } from '../lib/local-file.js';
-import { openFileTab } from '../lib/services/file-tab.js';
 import type { Server as SocketIOServer } from 'socket.io';
 import { v4 as uuidv4 } from 'uuid';
-import type { Tab, Task } from '@minimalcorp/tsunagi-shared';
-import { getAgent } from '../lib/agents/index.js';
+import type { Task } from '@minimalcorp/tsunagi-shared';
 import * as taskRepo from '../lib/repositories/task.js';
+import * as tabRepo from '../lib/repositories/tab.js';
+import { registerOwnerTabRoutes } from './owner-tabs.js';
 import * as worktreeManager from '../lib/worktree-manager.js';
-import { ptyManager } from '../pty-manager.js';
 import {
   listTasks,
   createTask,
@@ -15,9 +13,8 @@ import {
   updateTask,
   deleteTask,
   validateNewTaskBranch,
-  renameTab,
-  emitTabsChanged as emitTabsChangedFor,
   TaskServiceError,
+  softDeleteTask,
 } from '../lib/services/task-service.js';
 
 interface FastifyWithIO extends FastifyInstance {
@@ -58,10 +55,6 @@ interface StatusBody {
 
 interface RebaseBody {
   baseBranch?: string;
-}
-
-interface TabUpdateBody {
-  [key: string]: unknown;
 }
 
 const CREATE_ERROR_STATUS: Partial<Record<TaskServiceError['code'], number>> = {
@@ -138,7 +131,7 @@ export async function tasksRoutes(fastify: FastifyInstance) {
 
         const deleteOne = async (task: (typeof targetTasks)[0]) => {
           try {
-            const success = await taskRepo.deleteTask(task.id);
+            const success = await softDeleteTask(task.id);
             if (success) {
               try {
                 await worktreeManager.removeWorktree(task.owner, task.repo, task.branch, true);
@@ -458,7 +451,7 @@ export async function tasksRoutes(fastify: FastifyInstance) {
     try {
       const { id: taskId } = request.params;
 
-      const markedCount = await taskRepo.markTaskTabsRead(taskId);
+      const markedCount = await tabRepo.markTabsRead({ kind: 'task', id: taskId });
 
       const task = await taskRepo.getTask(taskId);
       if (!task) {
@@ -477,132 +470,6 @@ export async function tasksRoutes(fastify: FastifyInstance) {
     }
   });
 
-  // タブの増減を他の画面（ボード・詳細のサイドバー）に通知し、新しいタブの status 購読を始めさせる
-  const emitTabsChanged = (taskId: string) => emitTabsChangedFor(taskId, io);
-
-  // GET /tasks/:id/tabs
-  fastify.get<{ Params: { id: string } }>('/tasks/:id/tabs', async (request, reply) => {
-    try {
-      const { id: taskId } = request.params;
-
-      const task = await taskRepo.getTask(taskId);
-      if (!task) {
-        return reply.status(404).send({ error: 'Task not found' });
-      }
-
-      return reply.status(200).send({ data: { tabs: task.tabs || [] } });
-    } catch (error) {
-      fastify.log.error(error, 'GET /tasks/:id/tabs error');
-      return reply.status(500).send({ error: 'Failed to fetch tabs' });
-    }
-  });
-
-  // POST /tasks/:id/tabs
-  fastify.post<{ Params: { id: string }; Body: { mode?: Tab['mode']; filePath?: string } }>(
-    '/tasks/:id/tabs',
-    async (request, reply) => {
-      try {
-        const { id: taskId } = request.params;
-        const requested = request.body?.mode;
-
-        // File Viewer タブ: PTY を持たない。同じファイルのタブがあれば再利用する（旧 'markdown' も受け付ける）
-        if (requested === 'file' || (requested as string) === 'markdown') {
-          const result = await openFileTab(taskId, request.body?.filePath, { io });
-          if (!result) {
-            return reply.status(404).send({ error: 'Task not found' });
-          }
-          return reply
-            .status(result.reused ? 200 : 201)
-            .send({ data: { tab: result.tab, reused: result.reused } });
-        }
-
-        const mode: Tab['mode'] =
-          requested === 'terminal' || (requested && getAgent(requested)) ? requested : 'claude';
-
-        const task = await taskRepo.getTask(taskId);
-        if (!task) {
-          return reply.status(404).send({ error: 'Task not found' });
-        }
-
-        const newTab = await taskRepo.createTab(taskId, mode);
-        if (!newTab) {
-          return reply.status(500).send({ error: 'Failed to create tab' });
-        }
-
-        await emitTabsChanged(taskId);
-
-        return reply.status(201).send({ data: { tab: newTab } });
-      } catch (error) {
-        if (error instanceof LocalFileError) {
-          return reply.status(error.statusCode).send({ error: error.message });
-        }
-        fastify.log.error(error, 'POST /tasks/:id/tabs error');
-        return reply.status(500).send({ error: 'Failed to create tab' });
-      }
-    }
-  );
-
-  // PUT /tasks/:id/tabs/:tab_id
-  fastify.put<{ Params: { id: string; tab_id: string }; Body: TabUpdateBody }>(
-    '/tasks/:id/tabs/:tab_id',
-    async (request, reply) => {
-      try {
-        const { id: taskId, tab_id } = request.params;
-        const { name, ...rest } = request.body ?? {};
-        const hasName = 'name' in (request.body ?? {});
-        // file タブの表示ファイル差し替え（相対リンク遷移）。タブ作成と同じ検証を通す
-        if (rest.filePath !== undefined) {
-          rest.filePath = (await resolveViewableFile(rest.filePath)).realPath;
-        }
-        let updatedTab: Tab | null = null;
-        if (Object.keys(rest).length > 0 || !hasName) {
-          updatedTab = await taskRepo.updateTab(taskId, tab_id, rest);
-          if (!updatedTab) {
-            return reply.status(404).send({ error: 'Tab not found' });
-          }
-        }
-        // name は検証して他の画面にも通知する（空文字・null で名前を外す）。他の項目の更新後に行い、
-        // 失敗した更新の途中で通知しない
-        if (hasName) {
-          updatedTab = await renameTab(tab_id, name, { io, taskId });
-        }
-        if (!updatedTab) {
-          return reply.status(404).send({ error: 'Tab not found' });
-        }
-        if (rest.filePath !== undefined) await emitTabsChanged(taskId);
-        return reply.status(200).send({ data: { tab: updatedTab } });
-      } catch (error) {
-        if (error instanceof TaskServiceError) {
-          const status = error.code === 'INVALID_TAB_NAME' ? 400 : 404;
-          return reply.status(status).send({ error: error.message });
-        }
-        if (error instanceof LocalFileError) {
-          return reply.status(error.statusCode).send({ error: error.message });
-        }
-        fastify.log.error(error, 'PUT /tasks/:id/tabs/:tab_id error');
-        return reply.status(500).send({ error: 'Failed to update tab' });
-      }
-    }
-  );
-
-  // DELETE /tasks/:id/tabs/:tab_id
-  fastify.delete<{ Params: { id: string; tab_id: string } }>(
-    '/tasks/:id/tabs/:tab_id',
-    async (request, reply) => {
-      try {
-        const { id: taskId, tab_id } = request.params;
-        const success = await taskRepo.deleteTab(taskId, tab_id);
-        if (!success) {
-          return reply.status(404).send({ error: 'Tab not found' });
-        }
-        // タブの PTY(=claude プロセス) も止める。残すと GC(30分) まで動き続けるため
-        ptyManager.deleteSession(tab_id);
-        await emitTabsChanged(taskId);
-        return reply.status(200).send({ data: { success: true } });
-      } catch (error) {
-        fastify.log.error(error, 'DELETE /tasks/:id/tabs/:tab_id error');
-        return reply.status(500).send({ error: 'Failed to delete tab' });
-      }
-    }
-  );
+  // タブの CRUD（Space と共通の実装）
+  registerOwnerTabRoutes(fastify, { kind: 'task', collection: 'tasks', io });
 }

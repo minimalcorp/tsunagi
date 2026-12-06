@@ -30,19 +30,21 @@ The MCP server exposes Tsunagi's task management as a set of tools that
 Claude can call directly through the
 [Model Context Protocol](https://docs.claude.com/en/docs/claude-code/mcp).
 
-| Tool                              | Purpose                                                                                                    |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `tsunagi_list_repos`              | List registered repositories                                                                               |
-| `tsunagi_list_tasks`              | List tasks with optional status / owner / repo filters                                                     |
-| `tsunagi_get_task`                | Fetch a task by `id`, `session_id`, or `cwd`                                                               |
-| `tsunagi_create_task`             | Create a new task and worktree (top of the column when `order` is omitted)                                 |
-| `tsunagi_update_task`             | Update a task's title, description, status, order, effort, etc.                                            |
-| `tsunagi_delete_task`             | Delete a task and its worktree                                                                             |
-| `tsunagi_ensure_default_worktree` | Ensure the `.default` worktree is synced with the remote                                                   |
-| `tsunagi_get_tab_todos`           | Read the todo list of a specific tab session                                                               |
-| `tsunagi_rename_tab`              | Rename a task detail tab (empty string clears it)                                                          |
-| `tsunagi_open_file`               | Open a Markdown, image, or video file in a [File Viewer](/en/features/file-viewer/) tab of the task detail |
-| `tsunagi_open_markdown`           | Former name of `tsunagi_open_file` (kept for compatibility)                                                |
+| Tool                              | Purpose                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `tsunagi_list_repos`              | List registered repositories                                                                                 |
+| `tsunagi_list_tasks`              | List tasks with optional status / owner / repo filters                                                       |
+| `tsunagi_get_task`                | Fetch a task by `id`, `session_id`, or `cwd`                                                                 |
+| `tsunagi_create_task`             | Create a new task and worktree (top of the column when `order` is omitted)                                   |
+| `tsunagi_update_task`             | Update a task's title, description, status, order, effort, etc.                                              |
+| `tsunagi_delete_task`             | Delete a task and its worktree                                                                               |
+| `tsunagi_get_space`               | Fetch a [Space](/en/features/spaces/) by `id`, `session_id`, or `cwd`                                        |
+| `tsunagi_update_space`            | Update a Space's title, description, or status                                                               |
+| `tsunagi_ensure_default_worktree` | Ensure the `.default` worktree is synced with the remote                                                     |
+| `tsunagi_get_tab_todos`           | Read the todo list of a specific tab session                                                                 |
+| `tsunagi_rename_tab`              | Rename a task or Space detail tab (empty string clears it)                                                   |
+| `tsunagi_open_file`               | Open a Markdown, image, or video file in a [File Viewer](/en/features/file-viewer/) tab of the task or Space |
+| `tsunagi_open_markdown`           | Former name of `tsunagi_open_file` (kept for compatibility)                                                  |
 
 Every tool is available inside any Claude session Tsunagi launches, and
 Claude can invoke them without any extra configuration on your part.

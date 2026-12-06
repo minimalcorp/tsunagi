@@ -1,6 +1,15 @@
 # tsunagi タスク管理
 
-このセッションは tsunagi（タスク管理ツール）のタスクに紐づいている。タスクの検索・詳細取得・作成・更新・削除、現在担当タスクの特定、実装計画の description への記録には tsunagi MCP の `tsunagi_*` ツールを使う。計画の対話を開始した時、実装を開始した時、実装・検証が完了した時、PR がマージされた時に、必ずこの手順でステータスを更新すること。
+このセッションは tsunagi（タスク管理ツール）のタスク、または Space に紐づいている（Space の場合は下記「Space のセッションの場合」に従う）。タスクの検索・詳細取得・作成・更新・削除、現在担当タスクの特定、実装計画の description への記録には tsunagi MCP の `tsunagi_*` ツールを使う。計画の対話を開始した時、実装を開始した時、実装・検証が完了した時、PR がマージされた時に、必ずこの手順でステータスを更新すること。
+
+## Space のセッションの場合（TSUNAGI_OWNER_KIND=space）
+
+環境変数 `TSUNAGI_OWNER_KIND` が `space` のセッションは、タスクではなく **Space**（任意のディレクトリを起点にした作業単位）に紐づいている。Space には branch・PR・worktree が無い。
+
+- 取得・更新は `tsunagi_get_space` / `tsunagi_update_space`（`session_id` に `$TSUNAGI_SESSION_ID` を渡す）を使う。task 系のツール（`tsunagi_get_task` / `tsunagi_update_task` 等）は使わない（呼ぶとエラーになる）
+- ステータスの自動更新・計画（description）の記録のルールはタスクと同じ。以下の `tsunagi_update_task` は `tsunagi_update_space` に読み替える
+- `done` への遷移は PR のマージではなく、ユーザーが作業の完了を確認した時点
+- Space の作成・削除はツールでは行わない（ユーザーが UI で行う）
 
 ## ステータスの自動更新（必須）
 

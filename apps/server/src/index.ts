@@ -10,6 +10,7 @@ import { tasksRoutes } from './routes/tasks.js';
 import { reposRoutes } from './routes/repos.js';
 import { envRoutes } from './routes/env.js';
 import { worktreesRoutes } from './routes/worktrees.js';
+import { spacesRoutes } from './routes/spaces.js';
 import { commandsRoutes } from './routes/commands.js';
 import { onboardingRoutes } from './routes/onboarding.js';
 import { agentProfilesRoutes } from './routes/agent-profiles.js';
@@ -25,6 +26,7 @@ import { startUpdateCheck, stopUpdateCheck } from './lib/update-check.js';
 import { stopAutoUpdate } from './lib/auto-update.js';
 import { RESTART_EXIT_CODE, onRestartRequested } from './lib/restart.js';
 import { ptyManager } from './pty-manager.js';
+import { resetTabStatuses } from './lib/repositories/tab.js';
 import { createBasicAuth } from './basic-auth.js';
 
 // Fastify は単一の公開エンドポイント。Next.js は内部ポートで動かしプロキシする。
@@ -112,6 +114,7 @@ async function start() {
   fastify.get('/health', async () => ({ status: 'ok' }));
 
   await fastify.register(tasksRoutes, { prefix: '/api' });
+  await fastify.register(spacesRoutes, { prefix: '/api' });
   await fastify.register(reposRoutes, { prefix: '/api' });
   await fastify.register(envRoutes, { prefix: '/api' });
   await fastify.register(worktreesRoutes, { prefix: '/api' });
@@ -192,8 +195,13 @@ async function start() {
     }, SHUTDOWN_TIMEOUT_MS).unref();
     stopUpdateCheck();
     stopAutoUpdate();
-    // PTY（claude を含む）は SIGHUP 任せにせず、ここで止める
+    // PTY（claude を含む）は SIGHUP 任せにせず、ここで止める。止めたタブの running / waiting は
+    // idle に戻す（次回起動後に「実行中」のまま残らないように。このプロセスのタブだけ）
+    const stopped = ptyManager.listSessions();
     ptyManager.deleteAllSessions();
+    await resetTabStatuses(stopped).catch((err: unknown) =>
+      console.error('[server] Failed to reset tab statuses:', err)
+    );
     await fastify.close();
     process.exit(exitCode);
   };

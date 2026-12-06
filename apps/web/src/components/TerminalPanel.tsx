@@ -9,7 +9,8 @@ import {
   useEffect,
   useMemo,
 } from 'react';
-import type { Tab, Task } from '@minimalcorp/tsunagi-shared';
+import type { Tab } from '@minimalcorp/tsunagi-shared';
+import type { TabOwner } from '@/lib/tab-owner';
 import { SessionTabs } from '@/components/SessionTabs';
 import { FileTabView } from '@/components/file-viewer/FileTabView';
 import type { MarkdownOutline } from '@/components/markdown-viewer/markdown-utils';
@@ -39,7 +40,8 @@ export interface TabStatusEntry {
 }
 
 interface TerminalPanelProps {
-  task: Task;
+  /** タブの持ち主（Task / Space）。cwd とファイル一覧の対象に使う */
+  owner: TabOwner;
   tabs: Tab[];
   activeTabId?: string;
   onTabChange: (tabId: string) => void;
@@ -77,7 +79,7 @@ export interface TerminalPanelHandle {
 export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>(
   function TerminalPanel(
     {
-      task,
+      owner,
       tabs,
       activeTabId,
       onTabChange,
@@ -312,8 +314,7 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
             onTabDelete={handleTabDelete}
             onTabRename={onTabRename}
             tabStatusMap={tabStatusMap}
-            worktreePath={task.worktreePath}
-            taskId={task.id}
+            owner={owner}
             onTabCreateFile={handleTabCreateFile}
             markdownOutlines={markdownOutlines}
           />
@@ -375,7 +376,7 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
                         }}
                         tabId={tab.tab_id}
                         isActive={isActive}
-                        cwd={task.worktreePath}
+                        cwd={owner.cwd}
                         launchAgent={tab.mode !== 'terminal'}
                         mode={tab.mode}
                         className="h-full overflow-hidden"

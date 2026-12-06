@@ -1,5 +1,6 @@
 'use client';
 
+import type { TabOwner } from '@/lib/tab-owner';
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, FileDiff, FolderOpen, Loader2, Pencil } from 'lucide-react';
 import type { FileViewerKind, ViewableFile } from '@minimalcorp/tsunagi-shared';
@@ -21,14 +22,16 @@ type ListState =
 
 type KindFilter = FileViewerKind | 'all';
 
-/** タスク詳細のタブ列からファイルを開く（エージェントが編集したファイル + worktree の未コミットの変更 + パス指定） */
+/**
+ * タスク / Space の詳細のタブ列からファイルを開く
+ * （エージェントが編集したファイル + 作業ディレクトリの git の未コミットの変更 + パス指定）。
+ * git 管理外の Space では未コミットの変更は空になる
+ */
 export function FileOpenPopover({
-  worktreePath,
-  taskId,
+  owner,
   onOpen,
 }: {
-  worktreePath: string;
-  taskId: string;
+  owner: TabOwner;
   onOpen: (filePath: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -39,7 +42,8 @@ export function FileOpenPopover({
   const fetchList = async () => {
     setList({ status: 'loading' });
     try {
-      const query = `root=${encodeURIComponent(worktreePath)}&taskId=${encodeURIComponent(taskId)}`;
+      const ownerParam = owner.kind === 'task' ? 'taskId' : 'spaceId';
+      const query = `root=${encodeURIComponent(owner.cwd)}&${ownerParam}=${encodeURIComponent(owner.id)}`;
       const res = await fetch(apiUrl(`/api/files/list?${query}`), { cache: 'no-store' });
       if (!res.ok) throw new Error(res.statusText);
       const body = await res.json();

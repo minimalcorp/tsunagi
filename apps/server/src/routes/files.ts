@@ -290,13 +290,13 @@ export async function filesRoutes(fastify: FastifyInstance) {
     }
   });
 
-  // GET /files/list?root=<absolute dir>&taskId=<id>
-  // edited: タスクのエージェントが編集したファイル（root 外も含む。編集が新しい順）
+  // GET /files/list?root=<absolute dir>&taskId=<id> | &spaceId=<id>
+  // edited: タブの持ち主（Task / Space）のエージェントが編集したファイル（root 外も含む。編集が新しい順）
   // worktree: root 内で git が未コミットの変更（追加・変更・未追跡）として検知した対応ファイル（更新が新しい順）
-  fastify.get<{ Querystring: { root?: string; taskId?: string } }>(
+  fastify.get<{ Querystring: { root?: string; taskId?: string; spaceId?: string } }>(
     '/files/list',
     async (request, reply) => {
-      const { root: rawRoot, taskId } = request.query;
+      const { root: rawRoot, taskId, spaceId } = request.query;
       if (typeof rawRoot !== 'string' || !path.isAbsolute(rawRoot)) {
         return reply.status(400).send({ error: 'root must be absolute' });
       }
@@ -349,7 +349,11 @@ export async function filesRoutes(fastify: FastifyInstance) {
         .slice(0, LIST_LIMIT);
 
       const editedRecords =
-        typeof taskId === 'string' ? await listEditedFiles(taskId, LIST_LIMIT) : [];
+        typeof taskId === 'string'
+          ? await listEditedFiles({ kind: 'task', id: taskId }, LIST_LIMIT)
+          : typeof spaceId === 'string'
+            ? await listEditedFiles({ kind: 'space', id: spaceId }, LIST_LIMIT)
+            : [];
       const edited = (
         await Promise.all(
           editedRecords.map(async (record) => {

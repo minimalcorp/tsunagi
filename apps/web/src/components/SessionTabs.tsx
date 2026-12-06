@@ -1,5 +1,6 @@
 'use client';
 
+import type { TabOwner } from '@/lib/tab-owner';
 import { useRef, useState } from 'react';
 import type { Tab } from '@minimalcorp/tsunagi-shared';
 import {
@@ -44,9 +45,8 @@ interface SessionTabsProps {
   onTabRename: (tabId: string, name: string) => void;
   /** タブごとのリアルタイムステータス */
   tabStatusMap?: Map<string, TabStatusEntry>;
-  /** File タブ追加（編集したファイル・worktree 内の一覧から選ぶ。省略時はボタン非表示） */
-  worktreePath?: string;
-  taskId?: string;
+  /** File タブ追加（編集したファイル・作業ディレクトリ内の一覧から選ぶ。省略時はボタン非表示） */
+  owner?: TabOwner;
   onTabCreateFile?: (filePath: string) => void;
   /** Markdown タブの進捗（マウント済みのタブのみ） */
   markdownOutlines?: Map<string, MarkdownOutline | null>;
@@ -174,8 +174,7 @@ export function SessionTabs({
   onTabDelete,
   onTabRename,
   tabStatusMap,
-  worktreePath,
-  taskId,
+  owner,
   onTabCreateFile,
   markdownOutlines,
 }: SessionTabsProps) {
@@ -322,9 +321,7 @@ export function SessionTabs({
         {/* divider + アクションボタン群 */}
         <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
           <div className="w-px self-stretch bg-theme" />
-          {worktreePath && taskId && onTabCreateFile && (
-            <FileOpenPopover worktreePath={worktreePath} taskId={taskId} onOpen={onTabCreateFile} />
-          )}
+          {owner && onTabCreateFile && <FileOpenPopover owner={owner} onOpen={onTabCreateFile} />}
           {onTabCreateTerminal && (
             <Button size="icon" onClick={onTabCreateTerminal} title="Open terminal">
               <Terminal className="w-4 h-4" />

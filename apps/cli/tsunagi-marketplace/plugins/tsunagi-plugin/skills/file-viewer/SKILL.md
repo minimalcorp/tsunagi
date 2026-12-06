@@ -1,6 +1,6 @@
 ---
 name: file-viewer
-description: 画像（png / jpg / gif / webp / avif / svg）や動画（mp4 / webm / mov）を生成・作成・変換した時、またはユーザーに見てほしいファイルがある時に使う。tsunagi の File Viewer をタスク詳細のタブとして開き、ユーザーがエディタやファイラーを開かずに確認できるようにする。
+description: 画像（png / jpg / gif / webp / avif / svg）や動画（mp4 / webm / mov）を生成・作成・変換した時、またはユーザーに見てほしいファイルがある時に使う。tsunagi の File Viewer をタスク / Space の詳細のタブとして開き、ユーザーがエディタやファイラーを開かずに確認できるようにする。
 ---
 
 ## いつ使うか
@@ -16,7 +16,7 @@ description: 画像（png / jpg / gif / webp / avif / svg）や動画（mp4 / we
 ## 開き方
 
 1. 絶対パスで `tsunagi_open_file` を呼ぶ（worktree 外のファイルも可）
-   - 現在のタスクの指定は `tsunagi-task` skill と同じ（`session_id` に環境変数 `TSUNAGI_SESSION_ID`、無ければ `cwd`）
+   - 現在のタスク（または Space）の指定は `tsunagi-task` skill と同じ（`session_id` に環境変数 `TSUNAGI_SESSION_ID`、無ければ `cwd`）
    - 同じファイルのタブがあれば再利用される。ユーザーの表示中タブは切り替わらず、タブに未読ドットが付く
    - ファイルを上書きすると表示も自動で更新されるため、作り直した時に開き直す必要はない
 2. 返却された `viewerUrl` をユーザーに提示する（ターミナルからクリックでブラウザ表示できる）

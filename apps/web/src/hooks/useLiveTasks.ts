@@ -73,11 +73,15 @@ export function useLiveTasks(callbacks: LiveTasksCallbacks = {}) {
     // 未読フラグはDBにもあるがリアルタイムでは status しか流れてこないため、
     // サーバー(hooks.ts)と同じルールでここでも導出する
     const unread = unreadForStatus(status);
+    // updatedAt はサイドバーの同じグループ内の並び（更新が新しい順）に使う
+    const now = new Date().toISOString();
     setTasks((prev) =>
       prev.map((task) => ({
         ...task,
         tabs: (task.tabs ?? []).map((tab) =>
-          tab.tab_id === tabId ? { ...tab, status, ...(unread !== undefined && { unread }) } : tab
+          tab.tab_id === tabId
+            ? { ...tab, status, updatedAt: now, ...(unread !== undefined && { unread }) }
+            : tab
         ),
       }))
     );

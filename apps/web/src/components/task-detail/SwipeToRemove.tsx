@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Trash2 } from 'lucide-react';
+import { EyeOff, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /** 少しスワイプして止めた時に出る削除アクションの幅 */
@@ -11,12 +11,22 @@ const FULL_SWIPE_RATIO = 0.6;
 /** 横スワイプと判定するまでの移動量（これ未満はタップ扱い） */
 const DRAG_THRESHOLD = 8;
 
+/** スワイプで実行する操作。hide はリストから外すだけ、delete は実体を削除する */
+export type SwipeAction = 'hide' | 'delete';
+
+const ACTION_DISPLAY: Record<SwipeAction, { icon: typeof Trash2; label: string }> = {
+  hide: { icon: EyeOff, label: 'Hide from list' },
+  delete: { icon: Trash2, label: 'Delete' },
+};
+
 interface SwipeToRemoveProps {
   children: ReactNode;
   /** 削除アクションを出したまま止まっているか */
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRemove: () => void;
+  /** アクションの種類（アイコンとラベルが変わる）。既定は hide */
+  action?: SwipeAction;
   /** 操作ヒント（少しだけ左に動かして戻す）を再生するか */
   hint?: boolean;
   onHintEnd?: () => void;
@@ -42,6 +52,7 @@ export function SwipeToRemove({
   open,
   onOpenChange,
   onRemove,
+  action = 'hide',
   hint = false,
   onHintEnd,
   onMouseEnter,
@@ -54,6 +65,7 @@ export function SwipeToRemove({
   const [dragOffset, setDragOffset] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
 
+  const { icon: ActionIcon, label: actionLabel } = ACTION_DISPLAY[action];
   const offset = dragOffset ?? (open ? -ACTION_WIDTH : 0);
   // 操作中・開いている間はヒントを出さない（transform をアニメーションが上書きしてしまうため）
   const showHint = hint && dragOffset === null && !open && !removing;
@@ -169,8 +181,8 @@ export function SwipeToRemove({
             type="button"
             data-swipe-action
             tabIndex={open ? 0 : -1}
-            aria-label="Remove from list"
-            title="Remove from list"
+            aria-label={actionLabel}
+            title={actionLabel}
             onClick={() => remove(offset)}
             style={{ width: removing ? '100%' : Math.max(ACTION_WIDTH, -offset) }}
             className={cn(
@@ -178,7 +190,7 @@ export function SwipeToRemove({
               dragOffset === null && 'transition-[width] duration-200 ease-out'
             )}
           >
-            <Trash2 className="size-3.5" />
+            <ActionIcon className="size-3.5" />
           </button>
         </div>
       )}

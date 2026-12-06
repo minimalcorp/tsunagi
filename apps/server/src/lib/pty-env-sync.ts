@@ -3,6 +3,8 @@ import type { Server as SocketIOServer } from 'socket.io';
 import { ptyManager, type PtySession } from '../pty-manager.js';
 import { prisma } from './db.js';
 import { resolvePtyLaunch, startPtySession, type PtyLaunch } from './pty-launch.js';
+import { getTabOwner } from './repositories/tab.js';
+import { withOwnerLock } from './owner-lock.js';
 
 /**
  * tsunagi の環境変数（Claude プロファイルの割り当てを含む）の変更を、起動中の PTY に反映する。
@@ -65,6 +67,17 @@ async function canRespawnNow(session: PtySession): Promise<boolean> {
 
 /** PTY を最新の環境変数で作り直す。クライアントには pty-respawned で再接続させる */
 async function respawn(session: PtySession): Promise<void> {
+  // 持ち主の削除と直列化する（作り直しの途中で削除されると、削除後に PTY が作られて残るため）
+  const ownerRef = await getTabOwner(session.sessionId).catch(() => null);
+  if (!ownerRef) return respawnUnlocked(session);
+  return withOwnerLock(ownerRef, async () => {
+    // ロックを待つ間に持ち主ごと削除されていれば作り直さない
+    if (!(await getTabOwner(session.sessionId).catch(() => null))) return;
+    await respawnUnlocked(session);
+  });
+}
+
+async function respawnUnlocked(session: PtySession): Promise<void> {
   const launch = await resolveFor(session);
   if (!launch) return;
   const { sessionId } = session;

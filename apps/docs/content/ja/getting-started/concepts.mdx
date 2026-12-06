@@ -19,6 +19,10 @@ Tsunagi の用語はそれほど多くありません。以下を押さえてお
 
 タスクは Tsunagi が扱う最小単位です。タスクを作成すると、Tsunagi は worktree を自動的に作成します。タスクを削除すると worktree も削除されます。
 
+## Space
+
+git リポジトリを使わず、任意のディレクトリを作業場所にする単位です。1 つのディレクトリ = 1 つの Space で、タスクと同じようにタブでエージェントを動かせます。worktree は作らず、削除してもディレクトリは残ります。詳しくは [Spaces](/ja/features/spaces/) を参照してください。
+
 ## Worktree
 
 [git worktree](https://git-scm.com/docs/git-worktree) は、ブランチを独立したディレクトリにチェックアウトしながら、元のリポジトリと同じオブジェクトデータベースを共有する仕組みです。Tsunagi はタスクごとに1つの worktree を使うことで、複数のエージェントセッションがファイルシステム上で衝突しないようにしています。
@@ -33,7 +37,7 @@ Tsunagi の worktree は以下の場所に配置されます:
 
 ## タブ (Tab)
 
-**タブ** は1つのタスクに紐付くセッションです。タスクの worktree 内で、Claude Code・[Codex](/ja/features/codex/)・[OpenCode](/ja/features/opencode/)・素のターミナルのいずれかを実行します。Markdown・画像・動画を表示する [File Viewer](/ja/features/file-viewer/) のタブもあります。1つのタスクは複数のタブを持てます——例えば「機能を実装するタブ」と「テストをデバッグするタブ」を同時に走らせることができます。
+**タブ** は1つのタスク (または [Space](/ja/features/spaces/)) に紐付くセッションです。Space のタブは Space のディレクトリで動きます。タスクの worktree 内で、Claude Code・[Codex](/ja/features/codex/)・[OpenCode](/ja/features/opencode/)・素のターミナルのいずれかを実行します。Markdown・画像・動画を表示する [File Viewer](/ja/features/file-viewer/) のタブもあります。1つのタスクは複数のタブを持てます——例えば「機能を実装するタブ」と「テストをデバッグするタブ」を同時に走らせることができます。
 
 ターミナルのタブは、Tsunagi がタスクの worktree 内で起動する PTY バックエンドのターミナルセッションと 1対1 でマップされます。
 
@@ -55,7 +59,8 @@ Tsunagi はタスク管理を [MCP (Model Context Protocol) サーバー](https:
 - `tsunagi_delete_task`
 - `tsunagi_list_tasks`
 - `tsunagi_get_task`
-- `tsunagi_open_file` — ファイルをタスク詳細のタブで開く
+- `tsunagi_get_space` / `tsunagi_update_space` — Space のタブから Space を参照・更新する
+- `tsunagi_open_file` — ファイルをタスク / Space の詳細のタブで開く
 - ...他にもいくつか ([一覧](/ja/features/plugin/#mcp-server))
 
 これらを組み合わせることで、Tsunagi を「いま進行中の作業の信頼できる情報源」として扱えるようになります (人間にとってもエージェントにとっても)。

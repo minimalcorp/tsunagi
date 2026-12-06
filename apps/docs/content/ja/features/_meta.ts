@@ -1,6 +1,7 @@
 export default {
   'repository-management': 'リポジトリ管理',
   'task-management': 'タスク管理',
+  spaces: 'Spaces（任意のディレクトリ）',
   'file-viewer': 'File Viewer',
   'markdown-viewer': 'Markdown Viewer',
   'voice-input': '音声入力（mukuchi）',
