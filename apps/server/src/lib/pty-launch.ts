@@ -5,7 +5,7 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { ptyManager, type PtySession } from '../pty-manager.js';
 import { prisma } from './db.js';
-import { getWorktreePath } from './worktree-manager.js';
+import { resolveTabOwner } from './services/tab-owner.js';
 import { getEnv } from './repositories/environment.js';
 import { resolveAgentProfileEnv } from './agent-profiles.js';
 import { AgentLaunchError as PtyLaunchError, getAgentForMode } from './agents/index.js';
@@ -30,7 +30,7 @@ export interface PtyLaunchRequest {
 export interface PtyLaunch {
   workingDir: string;
   mode: TabMode | undefined;
-  /** タブ（Task）に紐づくか。紐づくタブは worktree が必須 */
+  /** タブ（Task / Space）に紐づくか。紐づくタブは作業ディレクトリが必須 */
   hasTab: boolean;
   env: Record<string, string>;
   unsetKeys: string[];
@@ -48,32 +48,40 @@ export async function resolvePtyLaunch(
   sessionId: string,
   request: PtyLaunchRequest
 ): Promise<PtyLaunch> {
-  // Taskに紐づかないタブは Tab レコードが存在しないため null になる。
-  const tab = await prisma.tab.findUnique({
-    where: { tabId: sessionId },
-    include: { task: true },
-  });
+  // タブの持ち主（Task / Space）。持ち主に紐づかない PTY（ログイン等）は Tab レコードが無いため null。
+  const tab = await prisma.tab.findUnique({ where: { tabId: sessionId } });
+  const owner = tab ? await resolveTabOwner(sessionId) : null;
+  if (tab && !owner) throw new PtyLaunchError('Tab owner not found', 404);
+  // 削除済みの持ち主（Task は論理削除でタブが残る）のタブでは起動しない
+  if (owner && (owner.kind === 'task' ? owner.task.deletedAt : owner.space.deletedAt)) {
+    throw new PtyLaunchError(`${owner.kind === 'task' ? 'Task' : 'Space'} has been deleted`, 404);
+  }
 
-  // cwd は Task があればサーバー側で worktree パスを導出する（クライアントの state に依存しない）。
-  // クライアント指定の cwd は Task に紐づかないタブのフォールバックとしてのみ使う。
+  // cwd は持ち主からサーバー側で導出する（クライアントの state に依存しない）。
+  //   Task: worktree パス / Space: Space のディレクトリ。
+  // クライアント指定の cwd は持ち主の無い PTY のフォールバックとしてのみ使う。
   const defaultDir = path.join(os.homedir(), '.tsunagi', 'workspaces');
-  let workingDir = tab
-    ? getWorktreePath(tab.task.owner, tab.task.repo, tab.task.branch)
-    : (request.cwd ?? defaultDir);
+  let workingDir = owner ? owner.cwd : (request.cwd ?? defaultDir);
 
-  // cwd が存在するか確認。Task のタブは worktree 必須（無ければ起動しない）、
+  // cwd が存在するか確認。持ち主のあるタブはディレクトリ必須（無ければ起動しない）、
   // それ以外はデフォルトにフォールバック
   try {
     await fs.access(workingDir);
   } catch {
-    if (tab) throw new PtyLaunchError(`Worktree not found at ${workingDir}`, 409);
+    if (owner) {
+      const what = owner.kind === 'task' ? 'Worktree' : 'Directory';
+      throw new PtyLaunchError(`${what} not found at ${workingDir}`, 409);
+    }
     workingDir = defaultDir;
   }
 
-  // repo スコープまで階層マージした環境変数を取得する（global → owner → repo、後勝ちで上書き）。
-  // Taskに紐づかないタブは global のみになる。
+  // 環境変数: Task は repo スコープまで階層マージ（global → owner → repo、後勝ちで上書き）。
+  // Space と持ち主の無い PTY は global のみ。
   // 読み込みに失敗したら起動しない（空の環境変数で起動・作り直しすると設定が抜け落ちるため）
-  const dbEnv = tab ? await getEnv('repo', tab.task.owner, tab.task.repo) : await getEnv('global');
+  const dbEnv =
+    owner?.kind === 'task'
+      ? await getEnv('repo', owner.task.owner, owner.task.repo)
+      : await getEnv('global');
   const profile = resolveAgentProfileEnv(dbEnv);
 
   // エージェント固有の環境変数は DB の環境変数より後に適用する
@@ -92,6 +100,8 @@ export async function resolvePtyLaunch(
     ...claudeTuiEnv,
     EDITOR: TSUNAGI_EDITOR_PATH,
     TSUNAGI_SESSION_ID: sessionId,
+    // タブの持ち主の種類（task / space）。エージェントへの指示・スキルが task / space のツールを選ぶのに使う
+    ...(owner && { TSUNAGI_OWNER_KIND: owner.kind }),
     // monaco-editor.sh・エージェントの hook が API(Fastify) を叩くためのベース URL
     TSUNAGI_API_BASE: SERVER_URL,
   };

@@ -88,6 +88,77 @@ export interface Tab {
   updatedAt: string;
 }
 
+// ---- Space（任意のディレクトリを起点にした作業単位。Task とは別エンティティ） ----
+
+/** タブの持ち主の種類。Task（1 task = 1 worktree）か Space（1 directory = 1 Space） */
+export type TabOwnerKind = 'task' | 'space';
+
+export interface Space {
+  id: string;
+  title: string;
+  description: string;
+  status: Task['status'];
+  /** 作業ディレクトリの絶対パス（realpath） */
+  path: string;
+  order: number;
+  deletedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  tabs: Tab[];
+}
+
+/**
+ * Space に使うパスの判定結果（POST /api/spaces/validate）。
+ * - ok: 既存のディレクトリ
+ * - create: 存在しない（親をたどって作成できる）。作成の確認が必要
+ * - managed-task: tsunagi の Task の worktree（taskId あり）。選べない
+ * - managed-repo: tsunagi が管理するリポジトリ領域（bare / .default / Task の無い worktree）。選べない
+ * - tsunagi-data: その他の tsunagi のデータディレクトリ配下。選べない
+ * - space-exists: 同じパスの Space がある（spaceId あり）。作らずにその Space を開く
+ * - not-dir: ファイルなど、ディレクトリでないものがある
+ * - invalid: 絶対パスでない等
+ */
+export type SpacePathStatus =
+  | 'ok'
+  | 'create'
+  | 'managed-task'
+  | 'managed-repo'
+  | 'tsunagi-data'
+  | 'space-exists'
+  | 'not-dir'
+  | 'invalid';
+
+/** 作成はできるが知らせておくこと */
+export type SpacePathWarning =
+  /** 他の Space の祖先・子孫（同じファイルを複数の agent が編集しうる） */
+  | { kind: 'nested'; spaces: { id: string; title: string; path: string }[] }
+  /** tsunagi のデータディレクトリを含む（例: ホームディレクトリ） */
+  | { kind: 'contains-tsunagi' };
+
+export interface SpacePathValidation {
+  status: SpacePathStatus;
+  /** 正規化した絶対パス（存在すれば realpath） */
+  path: string;
+  /** 理由の説明（拒否・作成時） */
+  message?: string;
+  /** git リポジトリなら現在のブランチ（detached / unborn は undefined） */
+  git?: { branch?: string };
+  /** managed-task */
+  task?: {
+    id: string;
+    title: string;
+    owner: string;
+    repo: string;
+    branch: string;
+    status: Task['status'];
+  };
+  /** managed-repo */
+  repo?: { owner: string; repo: string };
+  /** space-exists */
+  space?: { id: string; title: string };
+  warnings: SpacePathWarning[];
+}
+
 // Repository型
 export interface Repository {
   id: string;
@@ -166,6 +237,12 @@ export interface ClaudeTuiSettings {
   fullscreen: boolean;
 }
 
+/** Space の設定 */
+export interface SpaceSettings {
+  /** 削除時に確認ダイアログを出すか（「次回から確認しない」で false になる） */
+  confirmDelete: boolean;
+}
+
 // API Request/Response型
 export interface ApiResponse<T> {
   data: T;
@@ -212,8 +289,10 @@ export interface AutoUpdateStatus {
   error: string | null;
 }
 
-/** 再起動を妨げている実行中（running / waiting）のタスク（POST /api/version/restart の 409） */
+/** 再起動を妨げている実行中（running / waiting）のタブの持ち主（POST /api/version/restart の 409） */
 export interface RestartBlocker {
-  taskId: string;
+  kind: TabOwnerKind;
+  /** Task または Space の id */
+  id: string;
   title: string;
 }

@@ -11,6 +11,8 @@ import {
   resolvePtyLaunch,
   startPtySession,
 } from '../lib/pty-launch.js';
+import { getTabOwner } from '../lib/repositories/tab.js';
+import { withOwnerLock } from '../lib/owner-lock.js';
 import { getEnvPending, initPtyEnvSync, respawnSessionNow } from '../lib/pty-env-sync.js';
 
 interface FastifyWithIO extends FastifyInstance {
@@ -281,12 +283,19 @@ export async function terminalRoutes(fastify: FastifyInstance) {
     const creation =
       pending ??
       (async () => {
-        const launchRequest = { cwd, env };
-        const launch = await resolvePtyLaunch(sessionId, launchRequest);
-        await startPtySession(sessionId, launch, {
-          request: launchRequest,
-          launchAgent: Boolean(agent ?? claude),
-          command,
+        // タブの持ち主（Task / Space）の削除と直列化する。削除後はタブが無いので起動しない
+        // （持ち主の無いシェルを作ると、削除した Space の PTY が残るのと同じことになる）
+        const ownerRef = await getTabOwner(sessionId);
+        if (!ownerRef) throw new PtyLaunchError('Tab not found', 404);
+        await withOwnerLock(ownerRef, async () => {
+          if (!(await getTabOwner(sessionId))) throw new PtyLaunchError('Tab not found', 404);
+          const launchRequest = { cwd, env };
+          const launch = await resolvePtyLaunch(sessionId, launchRequest);
+          await startPtySession(sessionId, launch, {
+            request: launchRequest,
+            launchAgent: Boolean(agent ?? claude),
+            command,
+          });
         });
       })();
     if (!pending) {

@@ -138,11 +138,11 @@ function RestartToUpdate() {
         <div className="space-y-1 text-warning">
           <div className="flex items-center gap-1">
             <AlertCircle className="size-3.5" />
-            Wait for running tasks to finish
+            Wait for running agents to finish
           </div>
           <ul className="list-disc space-y-0.5 pl-5 text-muted-foreground">
             {blockers.map((blocker) => (
-              <li key={blocker.taskId} className="truncate">
+              <li key={`${blocker.kind}:${blocker.id}`} className="truncate">
                 {blocker.title}
               </li>
             ))}

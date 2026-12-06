@@ -22,6 +22,13 @@ A task is the atomic unit Tsunagi cares about. When you create a task,
 Tsunagi automatically creates the worktree for it. When you delete a task,
 the worktree is removed too.
 
+## Space
+
+A working place that uses any directory instead of a git repository. One
+directory is one Space, and you run agents in its tabs just like a task. No
+worktree is created, and deleting a Space keeps the directory. See
+[Spaces](/en/features/spaces/).
+
 ## Worktree
 
 A [git worktree](https://git-scm.com/docs/git-worktree) is a checkout of
@@ -40,7 +47,7 @@ named `.default`.
 
 ## Tab
 
-A **tab** is a session attached to a task, running Claude Code,
+A **tab** is a session attached to a task (or a [Space](/en/features/spaces/), where it runs in the Space's directory), running Claude Code,
 [Codex](/en/features/codex/), [OpenCode](/en/features/opencode/), or a plain terminal in the task's worktree.
 There are also [File Viewer](/en/features/file-viewer/) tabs that show
 Markdown, images and video. A task can have
@@ -82,7 +89,8 @@ The MCP tools include:
 - `tsunagi_delete_task`
 - `tsunagi_list_tasks`
 - `tsunagi_get_task`
-- `tsunagi_open_file` — open a file as a tab in the task detail
+- `tsunagi_get_space` / `tsunagi_update_space` — read and update the Space from its tabs
+- `tsunagi_open_file` — open a file as a tab in the task or Space detail
 - ...and a few more ([full list](/en/features/plugin/#mcp-server))
 
 Together they let you (or the agents) treat Tsunagi as the source of truth for

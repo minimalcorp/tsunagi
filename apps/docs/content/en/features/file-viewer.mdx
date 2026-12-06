@@ -7,7 +7,7 @@ import { Callout } from 'nextra/components';
 
 # File Viewer
 
-Shows a local file in a task detail tab. The viewer is chosen by the file extension.
+Shows a local file in a task or [Space](/en/features/spaces/) detail tab. The viewer is chosen by the file extension.
 
 | Kind     | Extensions                                          | Display                                                  |
 | -------- | --------------------------------------------------- | -------------------------------------------------------- |
@@ -36,7 +36,7 @@ The list under the <kbd>FolderOpen</kbd> button can be filtered by kind (All / M
 | Section             | Details                                                                                                                                                           |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Edited files        | Files the task's agents wrote with edit tools (Claude Code Write / Edit etc., Codex apply_patch), including files outside the worktree or ignored by `.gitignore` |
-| Uncommitted changes | Supported files git reports as uncommitted in the worktree (modified, added, untracked; newest first, excluding `.gitignore` targets)                             |
+| Uncommitted changes | Supported files git reports as uncommitted in the worktree (modified, added, untracked; newest first, excluding `.gitignore` targets). Spaces: only under git     |
 
 <Callout type="warning">
   Files created through Bash (script output, `cp`, etc.) are not listed under "Edited files".

@@ -1,6 +1,8 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // Space の path を「未削除の中で一意」にする部分インデックス（@@unique の where）に使う
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -54,10 +56,36 @@ model Task {
   @@map("tasks")
 }
 
+// Space: 任意のディレクトリ（git 管理外も可）を起点にエージェントを動かす作業単位。
+// Task（1 task = 1 worktree）とは別エンティティ。1 directory = 1 Space（未削除の範囲で path は一意）。
+// 削除は論理削除のみで、ディレクトリは消さない
+model Space {
+  id          String    @id @default(uuid())
+  title       String
+  description String    @default("")
+  status      String    // Task と同じ: 'backlog' | 'planning' | 'coding' | 'reviewing' | 'done'
+  // realpath で保存する
+  path        String
+  order       Int       @default(0)
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  tabs        Tab[]
+  editedFiles EditedFile[]
+
+  // 1 ディレクトリ = 1 Space（削除済みは除く）。同時作成でも重複しないよう DB で保証する
+  @@unique([path], where: raw("deleted_at IS NULL"))
+  @@index([deletedAt])
+  @@map("spaces")
+}
+
 // Tab
 model Tab {
   tabId        String    @id @map("tab_id")
-  taskId       String    @map("task_id")
+  // タブの持ち主。taskId と spaceId のどちらか一方だけが入る（サービス層で保証する）
+  taskId       String?   @map("task_id")
+  spaceId      String?   @map("space_id")
   order        Int       // タブ表示用の連番
   status       String    // 'idle' | 'running' | 'success' | 'error'
   mode         String    @default("claude") // 'terminal' | 'claude' | 'codex' | 'file'（旧 'local' / 'ollama' / 'lmstudio' は claude 扱い。file: File Viewer、PTY なし。旧 'markdown' も file 扱い）
@@ -77,9 +105,11 @@ model Tab {
   filePath     String?   @map("file_path")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  task        Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task        Task?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  space       Space?       @relation(fields: [spaceId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
+  @@index([spaceId])
   @@map("tabs")
 }
 
@@ -125,16 +155,21 @@ model AppSetting {
 // エージェント（Claude / Codex）が Write / Edit / apply_patch 等で編集したファイル。File Viewer の一覧に出す
 model EditedFile {
   id       String   @id @default(uuid())
-  taskId   String   @map("task_id")
+  // 持ち主。taskId と spaceId のどちらか一方だけが入る
+  taskId   String?  @map("task_id")
+  spaceId  String?  @map("space_id")
   // 最後に編集したタブ（タブ削除後も記録は残す）
   tabId    String   @map("tab_id")
   // hook で受け取った絶対パス
   path     String
   editedAt DateTime @map("edited_at")
 
-  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task  Task?  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  space Space? @relation(fields: [spaceId], references: [id], onDelete: Cascade)
 
   @@unique([taskId, path])
+  @@unique([spaceId, path])
   @@index([taskId, editedAt])
+  @@index([spaceId, editedAt])
   @@map("edited_files")
 }

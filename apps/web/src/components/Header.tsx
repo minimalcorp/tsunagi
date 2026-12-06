@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { ThemeToggle } from './ThemeToggle';
 import { UpdateIndicator } from './UpdateIndicator';
 import { Button } from '@/components/ui/button';
+import { BoardSpacesSwitch, spacesNeedingAttention } from './BoardSpacesSwitch';
+import { useLiveSpaces } from '@/hooks/useLiveSpaces';
 import logoIcon from '@/app/icon.png';
 
 interface HeaderProps {
@@ -21,12 +23,17 @@ export function Header({ onSettingsClick, onReload, nextStep = 'complete' }: Hea
     return '';
   };
 
+  // Spaces タブのバッジ（未確認の結果か許可待ちのある Space の数）
+  const { spaces } = useLiveSpaces();
+
   return (
     <header className="h-14 border-b border-border flex items-center gap-3 px-4 bg-card">
       {/* Logo */}
       <h1 className="flex-shrink-0 flex items-center">
         <Image src={logoIcon} alt="Tsunagi" width={32} height={32} priority />
       </h1>
+
+      <BoardSpacesSwitch current="board" attentionCount={spacesNeedingAttention(spaces)} />
 
       {/* Spacer */}
       <div className="flex-1" />

@@ -8,9 +8,9 @@ import {
   type HookRequest,
   type NormalizedHookEvent,
 } from '../lib/agents/index.js';
-import { TAB_NAME_MAX_LENGTH, setTabAutoName } from '../lib/repositories/task.js';
+import { TAB_NAME_MAX_LENGTH, setTabAutoName } from '../lib/repositories/tab.js';
 import { recordEditedFiles } from '../lib/repositories/edited-files.js';
-import { emitTabsChanged } from '../lib/services/task-service.js';
+import { emitTabsChanged } from '../lib/services/tab-owner.js';
 
 interface FastifyWithIO extends FastifyInstance {
   io: SocketIOServer;
@@ -212,11 +212,12 @@ async function refreshTabAutoName(
   try {
     const title = await adapter.readSessionTitle?.(request);
     if (!title) return;
-    const taskId = await setTabAutoName(
+    // 名前の変化はタブの持ち主（Task / Space）の画面へ通知する（task:* / space:* を分ける）
+    const owner = await setTabAutoName(
       tabId,
       Array.from(title).slice(0, TAB_NAME_MAX_LENGTH).join('')
     );
-    if (taskId) await emitTabsChanged(taskId, io);
+    if (owner) await emitTabsChanged(owner, io);
   } catch (err) {
     fastify.log.warn(err, '[hooks] Failed to refresh tab auto name');
   }

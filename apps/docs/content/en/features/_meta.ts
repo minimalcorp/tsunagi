@@ -1,6 +1,7 @@
 export default {
   'repository-management': 'Repository Management',
   'task-management': 'Task Management',
+  spaces: 'Spaces (any directory)',
   'file-viewer': 'File Viewer',
   'markdown-viewer': 'Markdown Viewer',
   'voice-input': 'Voice Input (mukuchi)',

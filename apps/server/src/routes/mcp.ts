@@ -20,6 +20,16 @@ import {
   TaskServiceError,
   type TaskIdentifier,
 } from '../lib/services/task-service.js';
+import {
+  SpaceServiceError,
+  getSpace,
+  resolveSpace,
+  updateSpace,
+  type SpaceIdentifier,
+} from '../lib/services/space-service.js';
+import { getTabOwner, type TabOwnerRef } from '../lib/repositories/tab.js';
+import * as taskRepo from '../lib/repositories/task.js';
+import * as spaceRepo from '../lib/repositories/space.js';
 
 /** セッションIDをキーにしたtransportのMap */
 const transports = new Map<string, StreamableHTTPServerTransport>();
@@ -68,6 +78,42 @@ function checkTypos(args: Record<string, unknown> | undefined): void {
   if (hints.length > 0) {
     throw new Error(hints.join('\n'));
   }
+}
+
+/** Space 指定パラメータの共通inputSchema */
+const spaceIdentifierProperties = {
+  id: {
+    type: 'string' as const,
+    description: 'Space ID（パラメータ名は `id`、`spaceId` ではない）',
+  },
+  session_id: {
+    type: 'string' as const,
+    description: 'セッションID（環境変数 TSUNAGI_SESSION_ID の値）。snake_case であることに注意',
+  },
+  cwd: { type: 'string' as const, description: '作業ディレクトリパス（Space のディレクトリ配下）' },
+};
+
+/**
+ * ファイルを開く先（Task / Space）を解決する。session_id はタブの持ち主、id は Task → Space の順、
+ * cwd は worktree の Task だけ（Space は session_id / id で指定する）
+ */
+async function resolveFileTabOwner(identifier: TaskIdentifier): Promise<TabOwnerRef | null> {
+  if (!identifier.id && !identifier.session_id && !identifier.cwd) {
+    throw new TaskServiceError(
+      'Identifier required: provide one of `id`, `session_id`, or `cwd`.',
+      'IDENTIFIER_REQUIRED'
+    );
+  }
+  if (identifier.id) {
+    if (await taskRepo.getTask(identifier.id)) return { kind: 'task', id: identifier.id };
+    const space = await spaceRepo.getSpace(identifier.id);
+    return space && !space.deletedAt ? { kind: 'space', id: space.id } : null;
+  }
+  if (identifier.session_id) return getTabOwner(identifier.session_id);
+  // cwd は worktree（Task）だけ。Space のタブは session_id で届く。
+  // cwd から Space を推測すると、~ のような広い Space に tsunagi 外のセッションのタブが開くため
+  const task = await resolveTask({ cwd: identifier.cwd });
+  return task ? { kind: 'task', id: task.id } : null;
 }
 
 /** MCPサーバーインスタンスを作成して全toolsを登録する */
@@ -195,6 +241,38 @@ function createMcpServer(io?: SocketIOServer): Server {
         },
       },
       {
+        name: 'tsunagi_get_space',
+        description:
+          'Space（任意のディレクトリを起点にした作業単位。Task とは別物）を取得する。' +
+          'Space のタブ（環境変数 TSUNAGI_OWNER_KIND=space）では task 系ツールではなくこちらを使う。' +
+          'id, session_id, cwd のいずれか1つ以上で Space を指定する（必須）。',
+        inputSchema: {
+          type: 'object',
+          properties: { ...spaceIdentifierProperties },
+          additionalProperties: false,
+        },
+      },
+      {
+        name: 'tsunagi_update_space',
+        description:
+          'Space の title / description / status を更新する（Task の tsunagi_update_task に相当。branch・PR は無い）。' +
+          'id, session_id, cwd のいずれか1つ以上で Space を指定する（必須）。',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            ...spaceIdentifierProperties,
+            title: { type: 'string', description: 'Space のタイトル' },
+            description: { type: 'string', description: 'Space の詳細説明（計画など）' },
+            status: {
+              type: 'string',
+              enum: [...STATUS_ENUM],
+              description: STATUS_DESCRIPTION,
+            },
+          },
+          additionalProperties: false,
+        },
+      },
+      {
         name: 'tsunagi_list_repos',
         description: 'タスクが存在するリポジトリ一覧を取得する',
         inputSchema: {
@@ -216,7 +294,7 @@ function createMcpServer(io?: SocketIOServer): Server {
       {
         name: 'tsunagi_rename_tab',
         description:
-          'タスク詳細のタブ名を変更する。空文字で名前を外す（セッションタイトル由来の自動の名前、または既定表示に戻る）',
+          'タスク / Space の詳細のタブ名を変更する。空文字で名前を外す（セッションタイトル由来の自動の名前、または既定表示に戻る）',
         inputSchema: {
           type: 'object',
           required: ['tabId', 'name'],
@@ -232,19 +310,19 @@ function createMcpServer(io?: SocketIOServer): Server {
       {
         name: 'tsunagi_open_file',
         description:
-          'ファイルをタスク詳細の File Viewer タブで開き、ユーザーがエディタを開かずに確認できるようにする。' +
+          'ファイルをタスク / Space の詳細の File Viewer タブで開き、ユーザーがエディタを開かずに確認できるようにする。' +
           '拡張子で viewer を選ぶ: Markdown（.md / .markdown。GFM・mermaid・タスクリストのチェック書き戻し）、' +
           '画像（.png / .jpg / .jpeg / .gif / .webp / .avif / .svg）、動画（.mp4 / .m4v / .webm / .mov）。' +
           'ファイルが更新されると表示も自動で更新される。同じファイルのタブがあれば再利用する。' +
           'ユーザーの表示中タブは切り替えず未読表示になる。' +
-          'id, session_id, cwd のいずれか1つ以上でタスクを指定する(必須)。',
+          'id, session_id, cwd のいずれか1つ以上でタスク（または Space）を指定する(必須)。session_id 推奨（Space は session_id か id。cwd はタスクの worktree のみ）。',
         inputSchema: {
           type: 'object',
           required: ['path'],
           properties: {
             path: {
               type: 'string',
-              description: '開くファイルの絶対パス（worktree 外も可）',
+              description: '開くファイルの絶対パス（worktree / Space のディレクトリ外も可）',
             },
             ...taskIdentifierProperties,
           },
@@ -296,7 +374,9 @@ function createMcpServer(io?: SocketIOServer): Server {
         name === 'tsunagi_get_task' ||
         name === 'tsunagi_update_task' ||
         name === 'tsunagi_delete_task' ||
-        name === 'tsunagi_create_task'
+        name === 'tsunagi_create_task' ||
+        name === 'tsunagi_get_space' ||
+        name === 'tsunagi_update_space'
       ) {
         checkTypos(args as Record<string, unknown> | undefined);
       }
@@ -404,6 +484,28 @@ function createMcpServer(io?: SocketIOServer): Server {
           return { content: [{ type: 'text', text: JSON.stringify(task ?? 'Task deleted') }] };
         }
 
+        case 'tsunagi_get_space': {
+          const space = await getSpace(args as SpaceIdentifier);
+          return { content: [{ type: 'text', text: JSON.stringify(space, null, 2) }] };
+        }
+
+        case 'tsunagi_update_space': {
+          const { id, session_id, cwd, title, description, status } = (args ?? {}) as {
+            id?: string;
+            session_id?: string;
+            cwd?: string;
+            title?: string;
+            description?: string;
+            status?: string;
+          };
+          const updated = await updateSpace(
+            { id, session_id, cwd },
+            { title, description, status },
+            { io }
+          );
+          return { content: [{ type: 'text', text: JSON.stringify(updated, null, 2) }] };
+        }
+
         case 'tsunagi_list_repos': {
           const repos = await listRepos();
           return { content: [{ type: 'text', text: JSON.stringify(repos, null, 2) }] };
@@ -457,11 +559,11 @@ function createMcpServer(io?: SocketIOServer): Server {
             session_id?: string;
             cwd?: string;
           };
-          const task = await resolveTask({ id, session_id, cwd });
-          if (!task) throw new TaskServiceError('Task not found', 'TASK_NOT_FOUND');
+          const owner = await resolveFileTabOwner({ id, session_id, cwd });
+          if (!owner) throw new TaskServiceError('Task or Space not found', 'TASK_NOT_FOUND');
           let result;
           try {
-            result = await openFileTab(task.id, filePath, { unread: true, io });
+            result = await openFileTab(owner, filePath, { unread: true, io });
           } catch (error) {
             if (error instanceof LocalFileError) {
               return {
@@ -471,7 +573,7 @@ function createMcpServer(io?: SocketIOServer): Server {
             }
             throw error;
           }
-          if (!result) throw new TaskServiceError('Task not found', 'TASK_NOT_FOUND');
+          if (!result) throw new TaskServiceError('Task or Space not found', 'TASK_NOT_FOUND');
           const realPath = result.tab.filePath ?? '';
           return {
             content: [
@@ -484,7 +586,9 @@ function createMcpServer(io?: SocketIOServer): Server {
                     path: realPath,
                     viewerUrl: fileViewerUrl(realPath),
                     message:
-                      'Opened in the task detail file viewer tab. Share viewerUrl with the user as well.',
+                      owner.kind === 'task'
+                        ? 'Opened in the task detail file viewer tab. Share viewerUrl with the user as well.'
+                        : 'Opened in the Space detail file viewer tab. Share viewerUrl with the user as well.',
                   },
                   null,
                   2
@@ -526,7 +630,10 @@ function createMcpServer(io?: SocketIOServer): Server {
         content: [
           {
             type: 'text',
-            text: error instanceof TaskServiceError ? error.message : String(error),
+            text:
+              error instanceof TaskServiceError || error instanceof SpaceServiceError
+                ? error.message
+                : String(error),
           },
         ],
         isError: true,
