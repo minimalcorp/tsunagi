@@ -2,11 +2,10 @@ import type { NotificationMessage, NotificationTarget, Notifier, NotifyPermissio
 
 /** Notification API（ブラウザ通知）。http では localhost / 127.0.0.1 でのみ使える（secure context） */
 class BrowserNotifier implements Notifier {
-  readonly kind = 'browser';
   private readonly activateHandlers = new Set<(target: NotificationTarget) => void>();
   private readonly permissionListeners = new Set<() => void>();
   /** 参照を保持しないと GC され change が届かなくなる */
-  permissionStatus: PermissionStatus | null = null;
+  private permissionStatus: PermissionStatus | null = null;
 
   constructor() {
     // ブラウザのサイト設定で許可・ブロックを変えたときも追従する（Permissions API が無ければ requestPermission 後のみ）
@@ -70,7 +69,6 @@ class BrowserNotifier implements Notifier {
 
 /** 通知を出せない環境用 */
 class NoopNotifier implements Notifier {
-  readonly kind = 'noop';
   getPermission(): NotifyPermission {
     return 'unsupported';
   }

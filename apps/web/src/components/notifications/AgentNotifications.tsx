@@ -5,11 +5,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { AgentNotifyEvent } from '@minimalcorp/tsunagi-shared';
 import { getSharedSocket } from '@/lib/socket';
 import { getNotifier } from '@/lib/notifications/notifier';
-import { ownerPagePath, toNotificationMessage } from '@/lib/notifications/message';
+import { toNotificationMessage } from '@/lib/notifications/message';
 import { readNotificationSettings } from '@/lib/notifications/settings';
 import { requestOpenTab } from '@/lib/notifications/open-tab';
 import { startNotificationLeader } from '@/lib/notifications/leader';
 import { readSidebarTaskList } from '@/hooks/useSidebarTaskList';
+import { ownerPagePath } from '@/lib/tab-owner';
 
 /** その Task / Space の画面を開いていて、ウィンドウを見ている（通知しなくても気づける） */
 function isWatching(pagePath: string, pathname: string): boolean {
@@ -44,16 +45,15 @@ export function AgentNotifications() {
       if (!leader.isLeader()) return;
       const settings = readNotificationSettings();
       if (!settings.enabled || !settings.kinds[event.kind]) return;
-      if (notifier.getPermission() !== 'granted') return;
       if (isMuted(event)) return;
       const message = toNotificationMessage(event);
-      if (message.target && isWatching(ownerPagePath(message.target), pathnameRef.current)) return;
+      if (isWatching(ownerPagePath(message.target.owner), pathnameRef.current)) return;
       notifier.notify(message);
     };
     socket.on('agent-notify', handleNotify);
     const unsubscribeActivate = notifier.onActivate((target) => {
       // 同じ Task / Space を開いていればタブだけ切り替える（URL が変わらず読み込み直されないため）
-      const pagePath = ownerPagePath(target);
+      const pagePath = ownerPagePath(target.owner);
       if (pathnameRef.current === pagePath) {
         requestOpenTab(target);
       } else {

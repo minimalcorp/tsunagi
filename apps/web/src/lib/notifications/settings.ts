@@ -18,7 +18,7 @@ export interface NotificationSettings {
 
 const STORAGE_KEY = 'tsunagi:notifications';
 
-export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
+const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   enabled: false,
   kinds: { success: true, error: true, question: true },
   onboarded: false,

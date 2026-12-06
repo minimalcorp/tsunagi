@@ -20,6 +20,8 @@ export function startNotificationLeader(): NotificationLeader {
   if (!('locks' in navigator)) return { isLeader: () => true, stop: () => {} };
 
   let leader = false;
+  /** ロックを奪う要求を出し、まだ通っていない（続く操作で何度も奪い直さない） */
+  let stealing = false;
   let stopped = false;
   /** 今のロックの要求（待っている・持っている）。中断するとロックを手放す */
   let current: AbortController | null = null;
@@ -29,12 +31,14 @@ export function startNotificationLeader(): NotificationLeader {
     current?.abort();
     const controller = new AbortController();
     current = controller;
+    stealing = steal;
     // steal と signal は併用できない（奪う要求は待たずに通るので、中断できなくてよい）。
     // どちらの場合も、持っている間は controller の中断で手放す
     const options: LockOptions = steal ? { steal: true } : { signal: controller.signal };
     navigator.locks
       .request(LOCK_NAME, options, () => {
         leader = true;
+        stealing = false;
         // 中断（別の要求への切り替え・終了）まで持ち続ける
         return new Promise<void>((resolve) => {
           controller.signal.addEventListener('abort', () => resolve(), { once: true });
@@ -44,17 +48,16 @@ export function startNotificationLeader(): NotificationLeader {
         // 他のウィンドウに奪われた。次の担当として並び直す
         if (current === controller) {
           leader = false;
-          controller.abort();
           acquire(false);
         }
       })
       .finally(() => {
-        if (current === controller) leader = false;
+        if (current === controller) leader = stealing = false;
       });
   };
 
   const takeOver = () => {
-    if (!leader) acquire(true);
+    if (!leader && !stealing) acquire(true);
   };
   const handleVisibility = () => {
     if (document.visibilityState === 'visible') takeOver();

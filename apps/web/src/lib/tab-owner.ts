@@ -13,5 +13,10 @@ export interface TabOwner {
 
 /** 持ち主の API のベースパス（/api/tasks/:id または /api/spaces/:id） */
 export function ownerApiPath(owner: Pick<TabOwner, 'kind' | 'id'>): string {
-  return `/api/${owner.kind === 'task' ? 'tasks' : 'spaces'}/${encodeURIComponent(owner.id)}`;
+  return `/api${ownerPagePath(owner)}`;
+}
+
+/** 持ち主の詳細ページのパス（/tasks/:id または /spaces/:id） */
+export function ownerPagePath(owner: Pick<TabOwner, 'kind' | 'id'>): string {
+  return `/${owner.kind === 'task' ? 'tasks' : 'spaces'}/${encodeURIComponent(owner.id)}`;
 }

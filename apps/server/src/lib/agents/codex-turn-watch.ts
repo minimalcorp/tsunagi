@@ -1,4 +1,4 @@
-import { closeSync, fstatSync, openSync, readSync, unwatchFile, watchFile } from 'fs';
+import { closeSync, fstatSync, openSync, readSync, statSync, unwatchFile, watchFile } from 'fs';
 
 /**
  * Codex はエラー（API エラー・リトライ切れ）で終わったターンに hook（Stop 等）を送らず、
@@ -80,11 +80,15 @@ function unwatch(tabId: string, watch: TurnWatch): void {
   if (watches.get(tabId) === watch) watches.delete(tabId);
 }
 
-/** 残りの追記を読んでから見張りをやめる。ターンが失敗で終わっていれば知らせる */
-function finish(tabId: string, watch: TurnWatch): void {
-  const result = readAppended(watch);
+/** 見張りをやめ、ターンが失敗で終わっていれば知らせる */
+function end(tabId: string, watch: TurnWatch, result: TurnResult): void {
   unwatch(tabId, watch);
   if (result === 'failed') watch.onFailure();
+}
+
+/** 残りの追記を読んでから見張りをやめる */
+function finish(tabId: string, watch: TurnWatch): void {
+  end(tabId, watch, readAppended(watch));
 }
 
 /**
@@ -112,12 +116,7 @@ export function watchTurnFailure(
 
   let offset = 0; // 会話記録がまだ無ければ、作られた時点の先頭から読む
   try {
-    const fd = openSync(transcriptPath, 'r');
-    try {
-      offset = fstatSync(fd).size;
-    } finally {
-      closeSync(fd);
-    }
+    offset = statSync(transcriptPath).size;
   } catch {
     // まだ作られていない
   }
@@ -129,9 +128,7 @@ export function watchTurnFailure(
     listener: () => {
       if (watches.get(tabId) !== watch) return;
       const result = readAppended(watch);
-      if (result === null) return;
-      unwatch(tabId, watch);
-      if (result === 'failed') watch.onFailure();
+      if (result) end(tabId, watch, result);
     },
     onFailure,
   };

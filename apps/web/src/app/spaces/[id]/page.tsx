@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import type { Space } from '@minimalcorp/tsunagi-shared';
 import { apiUrl } from '@/lib/api-url';
-import { subscribeOpenTab } from '@/lib/notifications/open-tab';
 import { cn } from '@/lib/utils';
 import { BoardSpacesSwitch } from '@/components/BoardSpacesSwitch';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -69,7 +68,7 @@ export default function SpaceDetailPage({ params, searchParams }: SpaceDetailPag
     handleFileNavigate,
     handleTabDelete,
     handleTabRename,
-  } = useOwnerTabs({ kind: 'space', id });
+  } = useOwnerTabs({ kind: 'space', id }, requestedTabId);
 
   const space = detail.state === 'ready' ? detail.space : null;
   useDocumentTitle(space?.title);
@@ -98,30 +97,13 @@ export default function SpaceDetailPage({ params, searchParams }: SpaceDetailPag
           directoryExists: data.directoryExists,
           branch: data.git?.branch,
         });
-        if (withTabs) {
-          const loadedTabs: Space['tabs'] = data.space.tabs ?? [];
-          replaceTabs(loadedTabs);
-          // URL（?tab=、通知のクリック）でタブが指定されていれば、それを選ぶ
-          if (requestedTabId && loadedTabs.some((t) => t.tab_id === requestedTabId)) {
-            setActiveTabId(requestedTabId);
-          }
-        }
+        if (withTabs) replaceTabs(data.space.tabs ?? []);
       } catch (error) {
         console.error('Failed to load space:', error);
         setDetail({ state: 'not-found' });
       }
     },
-    [id, replaceTabs, requestedTabId, setActiveTabId]
-  );
-
-  // 通知のクリック: この Space を開いたままなら、URL を変えずにタブだけ切り替える。
-  // 通知の後に閉じたタブなら、今のタブのままにする
-  useEffect(
-    () =>
-      subscribeOpenTab('space', id, (tabId) => {
-        if (tabs.some((t) => t.tab_id === tabId)) setActiveTabId(tabId);
-      }),
-    [id, tabs, setActiveTabId]
+    [id, replaceTabs]
   );
 
   useEffect(() => {

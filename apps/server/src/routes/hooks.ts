@@ -47,6 +47,22 @@ function unreadForStatus(status: string): boolean | undefined {
   }
 }
 
+/** キーごとに fn を受け取った順に 1 つずつ実行する（前の fn の失敗は次に影響しない） */
+function serializeByKey<T>(
+  queues: Map<string, Promise<unknown>>,
+  key: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  const prev = queues.get(key) ?? Promise.resolve();
+  const next = prev.then(fn, fn);
+  const settled = next.catch(() => undefined);
+  queues.set(key, settled);
+  void settled.then(() => {
+    if (queues.get(key) === settled) queues.delete(key);
+  });
+  return next;
+}
+
 /**
  * セッションごとに todos の読み書きを直列化する。
  * TaskUpdate 等は並列実行されうるため、read-modify-write が重なると更新が失われる
@@ -54,14 +70,7 @@ function unreadForStatus(status: string): boolean | undefined {
 const todosQueues = new Map<string, Promise<unknown>>();
 
 function withTodosLock<T>(sessionId: string, fn: () => Promise<T>): Promise<T> {
-  const prev = todosQueues.get(sessionId) ?? Promise.resolve();
-  const next = prev.then(fn, fn);
-  const settled = next.catch(() => undefined);
-  todosQueues.set(sessionId, settled);
-  void settled.then(() => {
-    if (todosQueues.get(sessionId) === settled) todosQueues.delete(sessionId);
-  });
-  return next;
+  return serializeByKey(todosQueues, sessionId, fn);
 }
 
 /** DB上のタブの todos を読む（タブが無ければ空） */
@@ -270,29 +279,24 @@ async function refreshTabAutoName(
 export async function hooksRoutes(fastify: FastifyInstance) {
   const io = (fastify as FastifyWithIO).io;
 
-  /** タブの状態を更新し、通知の対象なら通知イベントを配信する */
+  /**
+   * タブの状態を更新し、通知の対象なら通知イベントを配信する。
+   * 通知の配信は待たない（hook の応答を遅らせない）
+   */
   const dispatchEvent = async (event: NormalizedHookEvent) => {
     await applyHookEvent(fastify, io, event);
     const notifyKind = NOTIFY_KINDS[event.kind];
     if (notifyKind) {
-      await emitAgentNotify(io, event.tabId, notifyKind).catch((err: unknown) =>
+      void emitAgentNotify(io, event.tabId, notifyKind).catch((err: unknown) =>
         fastify.log.warn(err, '[hooks] Failed to emit agent notification')
       );
     }
   };
 
   /** タブごとに、受け取った順に反映する（見張りで見つけたイベントと hook の順番が入れ替わらないように） */
-  const dispatchQueues = new Map<string, Promise<void>>();
-  const enqueueDispatch = (event: NormalizedHookEvent): Promise<void> => {
-    const { tabId } = event;
-    const run = (dispatchQueues.get(tabId) ?? Promise.resolve()).then(() => dispatchEvent(event));
-    const settled = run.catch(() => undefined);
-    dispatchQueues.set(tabId, settled);
-    void settled.then(() => {
-      if (dispatchQueues.get(tabId) === settled) dispatchQueues.delete(tabId);
-    });
-    return run;
-  };
+  const dispatchQueues = new Map<string, Promise<unknown>>();
+  const enqueueDispatch = (event: NormalizedHookEvent): Promise<void> =>
+    serializeByKey(dispatchQueues, event.tabId, () => dispatchEvent(event));
 
   // POST /hooks/:agent - エージェント CLI からの hook 受信
   fastify.post<{ Params: { agent: string }; Body: Record<string, unknown> }>(

@@ -4,8 +4,7 @@ import { use, useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Code2, Ellipsis, EyeOff, FolderX, Pencil, Terminal, Trash2 } from 'lucide-react';
 import { apiUrl } from '@/lib/api-url';
-import { subscribeOpenTab } from '@/lib/notifications/open-tab';
-import type { Task, Tab } from '@minimalcorp/tsunagi-shared';
+import type { Task } from '@minimalcorp/tsunagi-shared';
 import { openExternally, useOwnerTabs } from '@/hooks/useOwnerTabs';
 import { LazyTaskDialog } from '@/components/LazyTaskDialog';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -52,7 +51,7 @@ export default function TaskDetailPage({ params, searchParams }: TaskDetailPageP
     handleFileNavigate,
     handleTabDelete,
     handleTabRename,
-  } = useOwnerTabs({ kind: 'task', id });
+  } = useOwnerTabs({ kind: 'task', id }, requestedTabId);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
@@ -133,10 +132,6 @@ export default function TaskDetailPage({ params, searchParams }: TaskDetailPageP
       setTask(loadedTask);
       setWorktreeExists(taskData.data.worktreeExists);
       replaceTabs(loadedTabs);
-      // URL（?tab=、通知のクリック）でタブが指定されていれば、それを選ぶ
-      if (requestedTabId && loadedTabs.some((t: Tab) => t.tab_id === requestedTabId)) {
-        setActiveTabId(requestedTabId);
-      }
 
       markAsRead();
     } catch (error) {
@@ -145,17 +140,7 @@ export default function TaskDetailPage({ params, searchParams }: TaskDetailPageP
       setIsLoading(false);
       setIsInitialLoad(false);
     }
-  }, [id, isInitialLoad, markAsRead, replaceTabs, requestedTabId, setActiveTabId]);
-
-  // 通知のクリック: このタスクを開いたままなら、URL を変えずにタブだけ切り替える。
-  // 通知の後に閉じたタブなら、今のタブのままにする
-  useEffect(
-    () =>
-      subscribeOpenTab('task', id, (tabId) => {
-        if (tabs.some((t) => t.tab_id === tabId)) setActiveTabId(tabId);
-      }),
-    [id, tabs, setActiveTabId]
-  );
+  }, [id, isInitialLoad, markAsRead, replaceTabs]);
 
   useEffect(() => {
     loadData();
