@@ -25,6 +25,7 @@ export type NormalizedHookEvent =
     }
   | {
       tabId: string;
+      /** permission: ユーザーの応答待ち（ツール実行の許可。Claude の AskUserQuestion も PermissionRequest で届く） */
       kind: 'prompt' | 'permission' | 'stop' | 'stop-failure' | 'interrupt' | 'session-end';
     }
   | {
@@ -91,6 +92,16 @@ export interface AgentAdapter {
   buildCommand(tabId: string): Promise<string>;
   /** hook の受信内容を正規化する。状態遷移に関係しないイベントは null */
   normalizeHook(request: HookRequest): NormalizedHookEvent | null;
+  /**
+   * hook では届かないターンの終わりを別の手段で見張る（Codex はエラーで終わったターンに hook を送らない）。
+   * 正規化した hook イベントごとに、そのイベントを反映する前に呼ばれる。見つけたイベントは report に渡す
+   * （この呼び出しの中で渡したイベントは、受信したイベントより先に反映される）
+   */
+  watchTurn?(
+    request: HookRequest,
+    event: NormalizedHookEvent,
+    report: (event: NormalizedHookEvent) => void
+  ): void;
   /**
    * ターン終了時の hook からセッションタイトル（タブの自動の名前）を読む。読めなければ null。
    * エージェントの内部ファイルに依存するため、対応しないエージェントは省略する

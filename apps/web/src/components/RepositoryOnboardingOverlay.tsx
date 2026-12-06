@@ -73,6 +73,14 @@ export function RepositoryOnboardingOverlay({
             </span>
             <span className={hasTasks ? 'text-success' : 'text-muted-foreground'}>タスク作成</span>
           </div>
+
+          {/* Step 4: 通知（任意。タスク作成後に案内する） */}
+          <div className="flex items-center gap-2 px-3 py-2 rounded border bg-muted border-border">
+            <span className="w-5 h-5 rounded-full text-white text-xs flex items-center justify-center bg-muted-foreground">
+              4
+            </span>
+            <span className="text-muted-foreground">通知（任意）</span>
+          </div>
         </div>
 
         <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">

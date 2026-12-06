@@ -80,6 +80,11 @@ function updateState(updater: (prev: SidebarTaskListState) => SidebarTaskListSta
   listeners.forEach((listener) => listener());
 }
 
+/** 今の状態を読む（React の外から。通知を出すかの判定など） */
+export function readSidebarTaskList(): SidebarTaskListState {
+  return getSnapshot();
+}
+
 export function useSidebarTaskList() {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   return { state, update: updateState };

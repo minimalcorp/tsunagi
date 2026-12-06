@@ -49,6 +49,10 @@ const EVENT_TYPES = [
   'session.execution.interrupted',
   'permission.asked',
   'permission.replied',
+  // ユーザーへの質問（question ツール・MCP の入力要求）。回答・取り消しで閉じる
+  'form.created',
+  'form.replied',
+  'form.cancelled',
   'session.renamed',
 ];
 
@@ -61,8 +65,20 @@ const SESSION_EVENTS = {
 };
 
 let sessionTitle;
-/** 応答待ちの許可リクエストID。1件でも残っていればタブは許可待ち */
-const pendingPermissions = new Set();
+/** 応答待ちの許可リクエスト・質問のID。1件でも残っていればタブは応答待ち */
+const pendingRequests = new Set();
+
+/** 応答待ちを足す（最初の 1 件で応答待ちにする） */
+function addPending(id) {
+  const first = pendingRequests.size === 0;
+  pendingRequests.add(id);
+  if (first) send('PermissionAsked');
+}
+
+/** 応答待ちを外す（全て応答されたら実行に戻る。拒否なら続けて中断のイベントが来る） */
+function removePending(id) {
+  if (pendingRequests.delete(id) && pendingRequests.size === 0) send('PermissionReplied');
+}
 /** 送信の順番を保つ（並列に送ると「応答済み」が「中断」より後に届き、状態がずれる） */
 let sendQueue = Promise.resolve();
 
@@ -87,22 +103,21 @@ export default {
       try {
         for await (const event of ctx.event.subscribe({ types: EVENT_TYPES, signal: controller.signal })) {
           const data = event.data ?? {};
+          // subagent（別セッション）の許可待ち・質問でもタブの作業は止まるため、セッションを問わない
           if (event.type === 'permission.asked') {
-            // subagent（別セッション）の許可待ちでもタブの作業は止まるため、セッションを問わない
-            const first = pendingPermissions.size === 0;
-            pendingPermissions.add(data.id);
-            if (first) send('PermissionAsked');
+            addPending(data.id);
           } else if (event.type === 'permission.replied') {
-            // 全て応答されたら実行に戻る（拒否なら続けて中断のイベントが来る）
-            if (pendingPermissions.delete(data.requestID) && pendingPermissions.size === 0) {
-              send('PermissionReplied');
-            }
+            removePending(data.requestID);
+          } else if (event.type === 'form.created') {
+            if (data.form?.id) addPending(data.form.id);
+          } else if (event.type === 'form.replied' || event.type === 'form.cancelled') {
+            removePending(data.id);
           } else if (data.sessionID === SESSION_ID) {
             if (event.type === 'session.renamed') {
               if (typeof data.title === 'string') sessionTitle = data.title;
             } else if (SESSION_EVENTS[event.type]) {
               // ターンが終われば応答されなかった許可リクエストも残らない
-              if (event.type !== 'session.execution.started') pendingPermissions.clear();
+              if (event.type !== 'session.execution.started') pendingRequests.clear();
               send(SESSION_EVENTS[event.type]);
             }
           }
@@ -191,8 +206,9 @@ async function buildConfig(): Promise<Record<string, unknown>> {
 const SIMPLE_EVENTS: Record<string, Exclude<NormalizedHookEvent['kind'], 'tool-post'>> = {
   SessionStart: 'session-start',
   ExecutionStarted: 'prompt',
+  // 許可・質問の応答待ち
   PermissionAsked: 'permission',
-  // 許可の応答後は実行に戻る
+  // 応答後は実行に戻る
   PermissionReplied: 'prompt',
   Stop: 'stop',
   StopFailure: 'stop-failure',

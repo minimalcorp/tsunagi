@@ -11,6 +11,7 @@ import { RepositoryManagement } from '@/components/settings/RepositoryManagement
 import { RemoveRepositorySection } from '@/components/settings/RemoveRepositorySection';
 import { VoiceInputGuide } from '@/components/settings/VoiceInputGuide';
 import { ClaudeTuiSection } from '@/components/settings/ClaudeTuiSection';
+import { NotificationSection } from '@/components/settings/NotificationSection';
 import { SpaceSection } from '@/components/settings/SpaceSection';
 import { OpenCodeSection } from '@/components/settings/OpenCodeSection';
 import { VersionInfo } from '@/components/settings/VersionInfo';
@@ -135,6 +136,9 @@ export default function SettingsPage() {
               {selectedNode.scope === 'global' && (
                 <OpenCodeSection availability={agents?.find((a) => a.agent === 'opencode')} />
               )}
+
+              {/* デスクトップ通知 (Global scope only。設定はブラウザごと) */}
+              {selectedNode.scope === 'global' && <NotificationSection />}
 
               {/* Claude Code の画面描画 (Global scope only) */}
               {selectedNode.scope === 'global' && <ClaudeTuiSection />}

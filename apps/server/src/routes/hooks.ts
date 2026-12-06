@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { Server as SocketIOServer } from 'socket.io';
+import type { AgentNotifyEvent, AgentNotifyKind } from '@minimalcorp/tsunagi-shared';
 import { prisma } from '../lib/db.js';
 import { parseTodos } from '../lib/tab-todos.js';
 import {
@@ -98,6 +99,45 @@ async function updateTabStatus(
     console.warn(`[hooks] Failed to update tab status in DB:`, err);
     return { count: 0 };
   }
+}
+
+/** 通知を出すイベントと通知の種類（エージェントを問わず、正規化したイベントで決める） */
+const NOTIFY_KINDS: Partial<Record<NormalizedHookEvent['kind'], AgentNotifyKind>> = {
+  stop: 'success',
+  'stop-failure': 'error',
+  permission: 'question',
+};
+
+/**
+ * 通知（デスクトップ通知など）の元になるイベントを全クライアントへ配信する。
+ * どの画面を開いていても受け取れるよう room に限らない。表示するかは各クライアントの設定で決める
+ */
+async function emitAgentNotify(
+  io: SocketIOServer,
+  tabId: string,
+  kind: AgentNotifyKind
+): Promise<void> {
+  const tab = await prisma.tab.findUnique({
+    where: { tabId },
+    select: {
+      name: true,
+      autoName: true,
+      task: { select: { id: true, title: true, owner: true, repo: true, deletedAt: true } },
+    },
+  });
+  // Space のタブ（タスクを持たない）は今は通知しない
+  const task = tab?.task;
+  if (!tab || !task || task.deletedAt) return;
+  const payload: AgentNotifyEvent = {
+    kind,
+    taskId: task.id,
+    tabId,
+    taskTitle: task.title,
+    owner: task.owner,
+    repo: task.repo,
+    tabName: tab.name ?? tab.autoName,
+  };
+  io.emit('agent-notify', payload);
 }
 
 /** 正規化した hook イベントでタブの状態を更新し、購読中のクライアントに通知する */
@@ -226,6 +266,30 @@ async function refreshTabAutoName(
 export async function hooksRoutes(fastify: FastifyInstance) {
   const io = (fastify as FastifyWithIO).io;
 
+  /** タブの状態を更新し、通知の対象なら通知イベントを配信する */
+  const dispatchEvent = async (event: NormalizedHookEvent) => {
+    await applyHookEvent(fastify, io, event);
+    const notifyKind = NOTIFY_KINDS[event.kind];
+    if (notifyKind) {
+      await emitAgentNotify(io, event.tabId, notifyKind).catch((err: unknown) =>
+        fastify.log.warn(err, '[hooks] Failed to emit agent notification')
+      );
+    }
+  };
+
+  /** タブごとに、受け取った順に反映する（見張りで見つけたイベントと hook の順番が入れ替わらないように） */
+  const dispatchQueues = new Map<string, Promise<void>>();
+  const enqueueDispatch = (event: NormalizedHookEvent): Promise<void> => {
+    const { tabId } = event;
+    const run = (dispatchQueues.get(tabId) ?? Promise.resolve()).then(() => dispatchEvent(event));
+    const settled = run.catch(() => undefined);
+    dispatchQueues.set(tabId, settled);
+    void settled.then(() => {
+      if (dispatchQueues.get(tabId) === settled) dispatchQueues.delete(tabId);
+    });
+    return run;
+  };
+
   // POST /hooks/:agent - エージェント CLI からの hook 受信
   fastify.post<{ Params: { agent: string }; Body: Record<string, unknown> }>(
     '/hooks/:agent',
@@ -254,7 +318,18 @@ export async function hooksRoutes(fastify: FastifyInstance) {
       if (hookEvents.length > 100) hookEvents.splice(0, hookEvents.length - 100);
 
       if (event) {
-        await applyHookEvent(fastify, io, event);
+        // hook では届かないターンの終わり（Codex のエラー）は、見張って見つけたときに同じ処理をする。
+        // 前のターンの終わりが見つかればこのイベントより先に反映するため、見張りの更新を先に行う
+        adapter.watchTurn?.(hookRequest, event, (found) => {
+          fastify.log.info(
+            { agent: adapter.id, kind: found.kind, tabId: found.tabId },
+            'Agent turn end detected outside hooks'
+          );
+          void enqueueDispatch(found).catch((err: unknown) =>
+            fastify.log.warn(err, '[hooks] Failed to apply detected event')
+          );
+        });
+        await enqueueDispatch(event);
         // ファイル読み込みで hook の応答（エージェント側の待ち）を遅らせないよう待たない
         if (TITLE_REFRESH_KINDS.has(event.kind)) {
           void refreshTabAutoName(fastify, io, adapter, hookRequest, event.tabId);

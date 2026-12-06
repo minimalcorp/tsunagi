@@ -4,7 +4,8 @@ import { use, useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Code2, Ellipsis, EyeOff, FolderX, Pencil, Terminal, Trash2 } from 'lucide-react';
 import { apiUrl } from '@/lib/api-url';
-import type { Task } from '@minimalcorp/tsunagi-shared';
+import { subscribeOpenTab } from '@/lib/notifications/open-tab';
+import type { Task, Tab } from '@minimalcorp/tsunagi-shared';
 import { openExternally, useOwnerTabs } from '@/hooks/useOwnerTabs';
 import { LazyTaskDialog } from '@/components/LazyTaskDialog';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -30,10 +31,14 @@ interface TaskDetailPageProps {
   params: Promise<{
     id: string;
   }>;
+  /** tab: 最初に開くタブ（通知のクリックから開いたとき） */
+  searchParams: Promise<{ tab?: string | string[] }>;
 }
 
-export default function TaskDetailPage({ params }: TaskDetailPageProps) {
+export default function TaskDetailPage({ params, searchParams }: TaskDetailPageProps) {
   const { id } = use(params);
+  const { tab: tabParam } = use(searchParams);
+  const requestedTabId = typeof tabParam === 'string' ? tabParam : undefined;
   const router = useRouter();
   const toast = useToast();
   const [task, setTask] = useState<Task | null>(null);
@@ -128,6 +133,10 @@ export default function TaskDetailPage({ params }: TaskDetailPageProps) {
       setTask(loadedTask);
       setWorktreeExists(taskData.data.worktreeExists);
       replaceTabs(loadedTabs);
+      // URL（?tab=、通知のクリック）でタブが指定されていれば、それを選ぶ
+      if (requestedTabId && loadedTabs.some((t: Tab) => t.tab_id === requestedTabId)) {
+        setActiveTabId(requestedTabId);
+      }
 
       markAsRead();
     } catch (error) {
@@ -136,7 +145,19 @@ export default function TaskDetailPage({ params }: TaskDetailPageProps) {
       setIsLoading(false);
       setIsInitialLoad(false);
     }
-  }, [id, isInitialLoad, markAsRead, replaceTabs]);
+  }, [id, isInitialLoad, markAsRead, replaceTabs, requestedTabId, setActiveTabId]);
+
+  // 通知のクリック: このタスクを開いたままなら、URL を変えずにタブだけ切り替える。
+  // 通知の後に閉じたタブなら、今のタブのままにする
+  useEffect(
+    () =>
+      subscribeOpenTab((target) => {
+        if (target.taskId === id && tabs.some((t) => t.tab_id === target.tabId)) {
+          setActiveTabId(target.tabId);
+        }
+      }),
+    [id, tabs, setActiveTabId]
+  );
 
   useEffect(() => {
     loadData();
