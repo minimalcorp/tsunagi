@@ -1,5 +1,6 @@
 'use client';
 
+import { agentTabForMode } from '@/components/agent-tabs';
 import {
   useEffect,
   useLayoutEffect,
@@ -44,8 +45,8 @@ interface TerminalViewProps {
   /** PTYに渡す環境変数 */
   env?: Record<string, string>;
   /**
-   * PTY起動後にタブの mode のエージェントを自動起動するか。コマンドは mode に応じてサーバーが組み立てる
-   * （ローカルLLMタブは MCP の絞り込み等の引数が付く）。新規セッション作成時のみ有効（reused時は無視）。
+   * PTY起動後にタブの mode のエージェントを自動起動するか。コマンドは mode に応じてサーバーが組み立てる。
+   * 新規セッション作成時のみ有効（reused時は無視）。
    */
   launchAgent?: boolean;
   /** タブの起動モード（Run ボタンの表示と、ESC 中断の検知に使う） */
@@ -132,7 +133,7 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
   // 再接続（reconnectSession）もこれを使い、unmount 後に socket が作られて残るのを防ぐ。
   const mountAbortRef = useRef<AbortController | null>(null);
   const [status, setStatus] = useState<TerminalStatus>('idle');
-  // セッション作成APIが返したエラー（例: Ollama のモデル未設定）。error オーバーレイに表示する
+  // セッション作成APIが返したエラー（例: worktree が無い）。error オーバーレイに表示する
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [agentStatus, setAgentStatus] = useState<AgentStatus>(initialAgentStatus ?? 'idle');
   // ESC中断検知（term.onData のクロージャから最新値を読むためのref）
@@ -753,11 +754,11 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
 
     onDataDisposeRef.current = term.onData((data) => {
       // ESC単体（矢印キー等のエスケープシーケンスは複数バイトのため対象外）押下時、
-      // running/waiting中ならClaude中断とみなしサーバへ通知する。
-      // Codex は中断を Interrupt hook で通知するため対象外
+      // running/waiting中ならエージェントの中断とみなしサーバへ通知する。
+      // 中断を自身の hook で通知するエージェント（Codex / OpenCode）は対象外
       if (
         data === '\x1b' &&
-        modeRef.current !== 'codex' &&
+        !agentTabForMode(modeRef.current).reportsInterrupt &&
         (agentStatusRef.current === 'running' || agentStatusRef.current === 'waiting') &&
         sessionIdRef.current
       ) {
@@ -819,7 +820,7 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
     }
   }
 
-  const agentLabel = mode === 'codex' ? 'Codex' : 'Claude';
+  const agentLabel = agentTabForMode(mode).label;
   const isConnecting = status === 'connecting';
   const isPausedOrExited = status === 'paused' || status === 'exited' || status === 'error';
   const isConnected = status === 'connected';

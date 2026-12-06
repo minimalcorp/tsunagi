@@ -4,6 +4,7 @@ import { openFileTab } from '../lib/services/file-tab.js';
 import type { Server as SocketIOServer } from 'socket.io';
 import { v4 as uuidv4 } from 'uuid';
 import type { Tab, Task } from '@minimalcorp/tsunagi-shared';
+import { getAgent } from '../lib/agents/index.js';
 import * as taskRepo from '../lib/repositories/task.js';
 import * as worktreeManager from '../lib/worktree-manager.js';
 import { ptyManager } from '../pty-manager.js';
@@ -516,11 +517,7 @@ export async function tasksRoutes(fastify: FastifyInstance) {
         }
 
         const mode: Tab['mode'] =
-          requested === 'terminal' || requested === 'codex'
-            ? requested
-            : requested === 'local' || requested === 'ollama' || requested === 'lmstudio'
-              ? 'local'
-              : 'claude';
+          requested === 'terminal' || (requested && getAgent(requested)) ? requested : 'claude';
 
         const task = await taskRepo.getTask(taskId);
         if (!task) {

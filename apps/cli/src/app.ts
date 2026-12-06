@@ -347,7 +347,7 @@ Promise.all([pollHealth(Number(PORT)), pollHealth(Number(NEXT_PORT))]).then(() =
 // ---------------------------------------------------------------------------
 // Shutdown
 // ---------------------------------------------------------------------------
-// Fastify は PTY・SearXNG(docker stop)・ローカルLLM の解放を待ってから終了するため長めに待つ
+// Fastify は PTY の終了を待ってから終了するため長めに待つ
 const CHILD_EXIT_TIMEOUT_MS = 30_000;
 
 let shuttingDown = false;

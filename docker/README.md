@@ -45,10 +45,10 @@ make up
 - Web UI / API / WebSocket: http://localhost:2891 （すべてここ経由）
 - Docs: http://localhost:2893
 
-ローカルLLM（実験的機能）関連:
+OpenCode タブ（ローカルLLM）:
 
-- SearXNG（ローカル検索）は container に同梱。Ollama / LM Studio を有効にすると tsunagi が container 内で自動起動する
-- LM Studio のサーバーは container 内から起動できないため、`make up` がホストで起動し、`make down` で停止する（`lms` が無ければスキップ）
+- OpenCode の CLI は container に同梱。推論サーバー（Ollama / LM Studio）はホストで起動しておく
+- container からは `host.docker.internal`（compose の `TSUNAGI_OLLAMA_URL` / `TSUNAGI_LMSTUDIO_URL`）でホストの推論サーバーに接続する
 
 ### Basic 認証付きで起動（cloudflared 等で外部公開する場合）
 

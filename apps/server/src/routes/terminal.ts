@@ -29,8 +29,8 @@ interface CreateSessionBody {
    */
   command?: string;
   /**
-   * true なら PTY 起動後にタブの mode のエージェントを起動する。コマンドは mode に応じてサーバーで組み立てる
-   * （ローカルLLMタブは MCP の絞り込み等の引数が付く）。command より優先する。
+   * true なら PTY 起動後にタブの mode のエージェントを起動する。コマンドは mode に応じてサーバーで組み立てる。
+   * command より優先する。
    */
   agent?: boolean;
   /** agent の旧名（互換のため残す） */
@@ -312,7 +312,7 @@ export async function terminalRoutes(fastify: FastifyInstance) {
   });
 
   // POST /terminal/sessions/:sessionId/agent - 既存 PTY でエージェントを（再）起動する
-  // コマンドはタブの mode に応じてサーバーで組み立てる（ローカルLLMタブは引数が付くため）。
+  // コマンドはタブの mode に応じてサーバーで組み立てる。
   // /claude は旧パス（互換のため残す）
   for (const route of [
     '/terminal/sessions/:sessionId/agent',
@@ -335,7 +335,7 @@ export async function terminalRoutes(fastify: FastifyInstance) {
       const agent = getAgentForMode(mode);
       let command: string;
       try {
-        command = await agent.buildCommand(sessionId, mode);
+        command = await agent.buildCommand(sessionId);
       } catch (err) {
         return reply.status(400).send({ error: err instanceof Error ? err.message : String(err) });
       }

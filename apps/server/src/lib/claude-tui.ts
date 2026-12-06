@@ -1,5 +1,5 @@
 import type { ClaudeTuiSettings } from '@minimalcorp/tsunagi-shared';
-import { readAppSetting, writeAppSetting } from './local-llm-env.js';
+import { readAppSetting, writeAppSetting } from './app-settings.js';
 
 /**
  * Claude Code の TUI レンダラ設定。

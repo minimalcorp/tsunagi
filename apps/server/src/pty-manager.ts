@@ -144,7 +144,6 @@ class PtyManager {
 
   /**
    * @param unsetKeys 外側 Terminal や DB 由来でも内部ターミナルに渡さない環境変数キー
-   *   （例: Ollama タブでは Anthropic の認証トークンを取り除く）
    */
   createSession(
     sessionId: string,

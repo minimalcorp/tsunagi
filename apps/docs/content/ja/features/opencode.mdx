@@ -1,0 +1,48 @@
+---
+title: OpenCode（ローカルLLM）
+description: ローカルの LLM（Ollama / LM Studio）で動かす OpenCode をタスクのタブで使う。
+---
+
+# OpenCode（ローカルLLM）
+
+タスクのタブで [OpenCode](https://opencode.ai)（`opencode`）を起動できます。Ollama / LM Studio で動かすローカルの LLM を、Claude Code のタブと同じようにステータス表示・進捗表示・タスク管理と連携して使えます。
+
+OpenCode は Claude Code よりシステムプロンプト・ツール定義が小さく、ローカルの LLM では最初の応答までが短くなります（生成速度そのものは変わりません）。
+
+## 前提
+
+- `opencode` コマンドが `PATH` 上にあり、**v2.4.5 以降** であること（例: `brew install opencode`）
+- 推論サーバー（Ollama または LM Studio）を**ご自身で起動**し、モデルを取得しておくこと。Tsunagi は推論サーバーの起動・停止やモデルの管理を行いません
+- ログインは不要です。`claude` / `codex` が無くても、`opencode` があれば Tsunagi は起動します
+
+## 準備（Ollama の例）
+
+Apple Silicon（M1 Max 64GB で確認）では、MLX で動く Qwen4 を推奨します。
+
+```bash
+# Ollama 0.40.21 以降（Qwen4 の MLX 版に必要）
+ollama pull qwen4:35b-a3b-nvfp4
+```
+
+- Ollama の既定のコンテキスト長は小さいことがあります。長い作業では `OLLAMA_CONTEXT_LENGTH`（例: `65536`）を設定して Ollama を起動してください
+- LM Studio を使う場合は、LM Studio でモデルを読み込み、サーバー（既定 `127.0.0.1:1234`）を起動します
+- モデルはタブの OpenCode で `/models` から選びます（選んだモデルは OpenCode が覚えます）
+
+## Tsunagi との連携
+
+OpenCode の設定はタブの起動時に環境変数 `OPENCODE_CONFIG_CONTENT` で重ねて渡します。`~/.config/opencode` には何も書き込みません。
+
+| 連携       | 内容                                                                                           |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| プラグイン | 実行中・完了・失敗・中断・許可待ちを Tsunagi に通知する（`~/.tsunagi/state/opencode-plugin/`） |
+| 計画ツール | `todowrite` を有効にし、その計画をタブの進捗バーに表示する                                     |
+| MCP        | Tsunagi のタスク管理ツール（`tsunagi_*`）                                                      |
+| 指示       | `tsunagi-task` の OpenCode 向けの本文を `instructions` として渡す                              |
+
+- `--auto`（明示的に拒否していない操作は許可を求めない）で起動します
+- `~/.claude` の skills は読み込みません（プロンプトが大きくなり、最初の応答が遅くなるため）。`CLAUDE.md` は読みます
+- OpenCode のセッションIDはタブIDから決めるため、ページの再読み込みや再起動では同じ会話を再開します
+
+## Docker で動かす場合
+
+`docker/` の環境には OpenCode の CLI が入っています。推論サーバーはホストで起動し、container からは `host.docker.internal` で接続します（`TSUNAGI_OLLAMA_URL` / `TSUNAGI_LMSTUDIO_URL`）。

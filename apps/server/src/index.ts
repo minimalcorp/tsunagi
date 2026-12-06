@@ -16,11 +16,6 @@ import { agentProfilesRoutes } from './routes/agent-profiles.js';
 import { internalRoutes } from './routes/internal.js';
 import { hooksRoutes } from './routes/hooks.js';
 import { mcpRoutes } from './routes/mcp.js';
-import { mcpWebRoutes } from './routes/mcp-web.js';
-import { localLlmRoutes } from './routes/local-llm.js';
-import { unloadOnShutdown } from './lib/local-llm.js';
-import { watchUserSettingsForLocalModel } from './lib/claude-config-guard.js';
-import { LOCAL_MODEL_ALIAS } from './lib/local-llm-env.js';
 import { terminalRoutes } from './routes/terminal.js';
 import { editorRoutes } from './routes/editor.js';
 import { filesRoutes } from './routes/files.js';
@@ -30,7 +25,6 @@ import { startUpdateCheck, stopUpdateCheck } from './lib/update-check.js';
 import { stopAutoUpdate } from './lib/auto-update.js';
 import { RESTART_EXIT_CODE, onRestartRequested } from './lib/restart.js';
 import { ptyManager } from './pty-manager.js';
-import { stopSearxngOnExit, syncSearxng } from './lib/searxng.js';
 import { createBasicAuth } from './basic-auth.js';
 
 // Fastify は単一の公開エンドポイント。Next.js は内部ポートで動かしプロキシする。
@@ -127,12 +121,10 @@ async function start() {
   await fastify.register(internalRoutes, { prefix: '/api' });
   await fastify.register(hooksRoutes, { prefix: '/api' });
   await fastify.register(mcpRoutes, { prefix: '/api' });
-  await fastify.register(mcpWebRoutes, { prefix: '/api' });
   await fastify.register(terminalRoutes, { prefix: '/api' });
   await fastify.register(editorRoutes, { prefix: '/api' });
   await fastify.register(filesRoutes, { prefix: '/api' });
   await fastify.register(settingsRoutes, { prefix: '/api' });
-  await fastify.register(localLlmRoutes, { prefix: '/api' });
   await fastify.register(versionRoutes, { prefix: '/api' });
 
   // catch-all リバースプロキシ: /api・/socket.io・/health 以外を内部 Next.js へ転送。
@@ -184,11 +176,6 @@ async function start() {
   await fastify.listen({ port: PORT, host: '0.0.0.0' });
   console.log(`Fastify server running on port ${PORT}`);
 
-  // ローカルLLM（Ollama / LM Studio）が有効ならローカル検索用の SearXNG を起動する。
-  // 完了は待たず、失敗しても状態として記録するだけで tsunagi の起動は妨げない
-  void syncSearxng();
-  // ローカルLLMタブの /model で中継口の名前が既定モデルに保存されたら取り除く
-  watchUserSettingsForLocalModel(LOCAL_MODEL_ALIAS);
   // npm に新しいバージョンが公開されたかを定期確認し、Web に通知する
   startUpdateCheck(io);
 
@@ -198,7 +185,7 @@ async function start() {
     shuttingDown = true;
     console.log(`[server] Received ${signal}, shutting down...`);
     // 終了処理がどこかで止まっても終了する。restart は apps/cli の app 側に強制終了がないため必須。
-    // unloadOnShutdown の上限（10秒）より長く、app の CHILD_EXIT_TIMEOUT_MS（30秒）より短くする
+    // app の CHILD_EXIT_TIMEOUT_MS（30秒）より短くする
     setTimeout(() => {
       console.error(`[server] Shutdown timed out after ${SHUTDOWN_TIMEOUT_MS}ms, exiting`);
       process.exit(exitCode);
@@ -207,12 +194,6 @@ async function start() {
     stopAutoUpdate();
     // PTY（claude を含む）は SIGHUP 任せにせず、ここで止める
     ptyManager.deleteAllSessions();
-    stopSearxngOnExit();
-    // 設定で有効なら、ローカルLLMのモデルをメモリから外す（バッテリー・メモリ節約）。
-    // 開発時の tsx watch はファイル変更のたびに SIGTERM で再起動するため、その場合は外さない
-    if (signal === 'SIGINT' || process.env.NODE_ENV === 'production') {
-      await unloadOnShutdown();
-    }
     await fastify.close();
     process.exit(exitCode);
   };
@@ -223,10 +204,6 @@ async function start() {
   onRestartRequested(() => {
     io.emit('version:restarting');
     void shutdown('restart', RESTART_EXIT_CODE);
-  });
-  // SIGINT/SIGTERM を経由しない異常終了時の最後の砦（'exit' は同期処理のみ可能）。
-  process.on('exit', () => {
-    stopSearxngOnExit();
   });
 }
 

@@ -9,6 +9,7 @@ import { getWorktreePath } from './worktree-manager.js';
 import { getEnv } from './repositories/environment.js';
 import { resolveAgentProfileEnv } from './agent-profiles.js';
 import { AgentLaunchError as PtyLaunchError, getAgentForMode } from './agents/index.js';
+import { SERVER_URL } from './agents/launch-util.js';
 import { resolveClaudeTuiEnv } from './claude-tui.js';
 
 // このファイル基準で解決する(cwd 非依存):
@@ -19,10 +20,6 @@ const TSUNAGI_EDITOR_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../scripts/monaco-editor.sh'
 );
-
-// Fastify(API) の公開ポート。index.ts と同じ既定値・同じ環境変数(TSUNAGI_SERVER_PORT)を見る。
-// monaco-editor.sh など PTY 内のプロセスが API を叩く際の同一ホスト向けベース URL に使う。
-const SERVER_PORT = Number(process.env.TSUNAGI_SERVER_PORT) || 2791;
 
 /** PTY 起動時にクライアントが指定する値（環境変数の自動反映で作り直すときも同じ値を使う） */
 export interface PtyLaunchRequest {
@@ -43,7 +40,7 @@ export { PtyLaunchError };
 
 /**
  * sessionId(=tab_id) から PTY の作業ディレクトリと環境変数を解決する。
- * 環境変数の優先順位: リクエストで渡されたenv > エージェント固有のenv（ローカルLLMの provider 等） >
+ * 環境変数の優先順位: リクエストで渡されたenv > エージェント固有のenv >
  * DB env(global/owner/repo、エージェントのプロファイルを設定ディレクトリに変換) >
  * tsunagi独自の既定値（EDITOR・Claude の TUI レンダラ等）
  */
@@ -81,7 +78,8 @@ export async function resolvePtyLaunch(
 
   // エージェント固有の環境変数は DB の環境変数より後に適用する
   const mode = tab?.mode as TabMode | undefined;
-  const agentEnv = await getAgentForMode(mode).resolveLaunchEnv(mode ?? 'claude');
+  const agent = getAgentForMode(mode);
+  const agentEnv = (await agent.resolveLaunchEnv?.()) ?? { env: {}, unsetKeys: [] };
   const providerEnv = agentEnv.env;
   const unsetKeys = [...new Set([...profile.unsetKeys, ...agentEnv.unsetKeys])];
 
@@ -89,14 +87,13 @@ export async function resolvePtyLaunch(
   // DB / リクエストで EDITOR が明示設定されている場合はそちらが優先される。
   // claude を起動するタブ（terminal タブの Run も claude）には TUI レンダラの設定も既定値として渡す。
   // DB の環境変数で CLAUDE_CODE_NO_FLICKER を明示した場合はそちらが優先される
-  const claudeTuiEnv = getAgentForMode(mode).id === 'claude' ? await resolveClaudeTuiEnv() : {};
+  const claudeTuiEnv = agent.id === 'claude' ? await resolveClaudeTuiEnv() : {};
   const tsunagiDefaultEnv: Record<string, string> = {
     ...claudeTuiEnv,
     EDITOR: TSUNAGI_EDITOR_PATH,
     TSUNAGI_SESSION_ID: sessionId,
-    // monaco-editor.sh が API(Fastify) を叩くためのベース URL。サーバーと同一
-    // ホストなので localhost。単一ポート化で API は SERVER_PORT(既定 2791)。
-    TSUNAGI_API_BASE: `http://localhost:${SERVER_PORT}`,
+    // monaco-editor.sh・エージェントの hook が API(Fastify) を叩くためのベース URL
+    TSUNAGI_API_BASE: SERVER_URL,
   };
 
   return {
@@ -120,9 +117,7 @@ export async function startPtySession(
   await fs.mkdir(launch.workingDir, { recursive: true });
 
   const agent = options.launchAgent ? getAgentForMode(launch.mode) : undefined;
-  const command = agent
-    ? await agent.buildCommand(sessionId, launch.mode ?? 'claude')
-    : options.command;
+  const command = agent ? await agent.buildCommand(sessionId) : options.command;
 
   const session = ptyManager.createSession(
     sessionId,

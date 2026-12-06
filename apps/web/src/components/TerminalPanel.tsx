@@ -9,7 +9,7 @@ import {
   useEffect,
   useMemo,
 } from 'react';
-import type { LocalLlmProvider, Tab, Task } from '@minimalcorp/tsunagi-shared';
+import type { Tab, Task } from '@minimalcorp/tsunagi-shared';
 import { SessionTabs } from '@/components/SessionTabs';
 import { FileTabView } from '@/components/file-viewer/FileTabView';
 import type { MarkdownOutline } from '@/components/markdown-viewer/markdown-utils';
@@ -28,13 +28,7 @@ import {
 } from '@/components/TerminalView';
 import { Terminal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ClaudeIcon, CodexIcon, LocalLlmTabIcon } from '@/components/icons/BrandIcons';
-import { localLlmTabLabel } from '@/lib/local-llm';
-import {
-  useLmStudioSettings,
-  useLocalLlmSettings,
-  useOllamaSettings,
-} from '@/hooks/useLocalLlmSettings';
+import { AGENT_TABS, type AgentTabOption } from '@/components/agent-tabs';
 import { useAgentAvailability } from '@/hooks/useAgentAvailability';
 import { agentDisabledReason } from '@/lib/agent-availability';
 
@@ -67,21 +61,6 @@ export type TabCreateMode = Tab['mode'];
 /** タブ追加時の追加情報（file タブの表示ファイル） */
 export interface TabCreateOptions {
   filePath?: string;
-}
-
-/** ローカルLLMタブの作成ボタン（Ollama / LM Studio のどちらかが有効なときだけ出す） */
-export interface LocalLlmTabOption {
-  /** 使用中のモデルのプロバイダー（アイコン用）。未設定なら null */
-  provider: LocalLlmProvider | null;
-  /** 使用中のモデル */
-  model: string;
-  /** 使えない理由（Claude Code の CLI が使えない、モデルが未設定）。あれば無効化して title に出す */
-  disabledReason?: string;
-}
-
-/** エージェントのタブ作成ボタンの状態。disabledReason があれば無効化して title に出す */
-export interface AgentTabOption {
-  disabledReason?: string;
 }
 
 /** TerminalPanelの外部からアクセス可能なハンドル */
@@ -277,12 +256,6 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
       [handleTabCreate]
     );
 
-    const handleTabCreateClaude = useCallback(() => handleTabCreate('claude'), [handleTabCreate]);
-
-    const handleTabCreateCodex = useCallback(() => handleTabCreate('codex'), [handleTabCreate]);
-
-    const handleTabCreateLocalLlm = useCallback(() => handleTabCreate('local'), [handleTabCreate]);
-
     const handleTabCreateFile = useCallback(
       (filePath: string) => handleTabCreate('file', { filePath }),
       [handleTabCreate]
@@ -290,35 +263,13 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
 
     // エージェントのボタンは常に出し（使えることを知らせる）、CLI が使えなければ無効化する
     const agents = useAgentAvailability();
-    const claudeOption: AgentTabOption = {
+    const agentOptions: AgentTabOption[] = AGENT_TABS.map((meta) => ({
+      ...meta,
       disabledReason: agentDisabledReason(
-        'Claude Code',
-        agents?.find((a) => a.agent === 'claude')
+        meta.label,
+        agents?.find((a) => a.agent === meta.agent)
       ),
-    };
-    const codexOption: AgentTabOption = {
-      disabledReason: agentDisabledReason(
-        'Codex',
-        agents?.find((a) => a.agent === 'codex')
-      ),
-    };
-
-    // 実験的機能のローカルLLMは、プロバイダーが有効なときだけタブの作成ボタンを出す
-    const { settings: ollamaSettings } = useOllamaSettings();
-    const { settings: lmStudioSettings } = useLmStudioSettings();
-    const { settings: localLlmSettings } = useLocalLlmSettings();
-    // ローカルLLMのタブは Claude Code を起動するため、claude の CLI が必要
-    const localLlmModel = localLlmSettings?.active?.model ?? '';
-    const localLlmOption: LocalLlmTabOption | undefined =
-      ollamaSettings?.enabled || lmStudioSettings?.enabled
-        ? {
-            provider: localLlmSettings?.active?.provider ?? null,
-            model: localLlmModel,
-            disabledReason:
-              claudeOption.disabledReason ??
-              (localLlmModel ? undefined : 'ローカルLLMのモデルが未設定です（Settings で設定）'),
-          }
-        : undefined;
+    }));
 
     const handleTabDelete = useCallback(
       (tabId: string) => {
@@ -356,12 +307,8 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
             activeTabId={activeTabId}
             onTabChange={handleTabChange}
             onTabCreateTerminal={handleTabCreateTerminal}
-            onTabCreateClaude={handleTabCreateClaude}
-            claudeOption={claudeOption}
-            codexOption={codexOption}
-            onTabCreateCodex={handleTabCreateCodex}
-            localLlmOption={localLlmOption}
-            onTabCreateLocalLlm={handleTabCreateLocalLlm}
+            agentOptions={agentOptions}
+            onTabCreateAgent={handleTabCreate}
             onTabDelete={handleTabDelete}
             onTabRename={onTabRename}
             tabStatusMap={tabStatusMap}
@@ -452,44 +399,21 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
                 >
                   <p className="text-sm text-muted-foreground">起動するタブを選んでください</p>
                   <div className="flex flex-wrap items-center justify-center gap-2">
-                    <span title={claudeOption.disabledReason}>
-                      <Button
-                        onClick={handleTabCreateClaude}
-                        disabled={Boolean(claudeOption.disabledReason)}
-                      >
-                        <ClaudeIcon className="w-4 h-4" />
-                        Claude Code
-                      </Button>
-                    </span>
-                    {codexOption && (
-                      <span title={codexOption.disabledReason}>
+                    {agentOptions.map(({ agent, label, Icon, disabledReason }, index) => (
+                      <span key={agent} title={disabledReason}>
                         <Button
-                          variant="outline"
-                          onClick={handleTabCreateCodex}
-                          disabled={Boolean(codexOption.disabledReason)}
+                          // 先頭（Claude Code）を主ボタンにする
+                          variant={index === 0 ? 'default' : 'outline'}
+                          onClick={() => void handleTabCreate(agent)}
+                          disabled={Boolean(disabledReason)}
                         >
-                          <CodexIcon className="w-4 h-4" />
-                          Codex
+                          <Icon className="w-4 h-4" />
+                          {label}
                         </Button>
                       </span>
-                    )}
-                    {localLlmOption && (
-                      <span
-                        title={
-                          localLlmOption.disabledReason ??
-                          `${localLlmTabLabel(localLlmOption.provider)}: ${localLlmOption.model}`
-                        }
-                      >
-                        <Button
-                          variant="outline"
-                          onClick={() => void handleTabCreateLocalLlm()}
-                          disabled={Boolean(localLlmOption.disabledReason)}
-                        >
-                          <LocalLlmTabIcon provider={localLlmOption.provider} className="w-4 h-4" />
-                          {localLlmTabLabel(localLlmOption.provider)}
-                        </Button>
-                      </span>
-                    )}
+                    ))}
+                    {/* AI エージェントとターミナルを区切る */}
+                    <div className="h-5 w-px bg-border flex-shrink-0" />
                     <Button variant="outline" onClick={handleTabCreateTerminal}>
                       <Terminal className="w-4 h-4" />
                       Terminal

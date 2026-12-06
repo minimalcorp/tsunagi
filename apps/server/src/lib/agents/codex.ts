@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from 'crypto';
-import { mkdir, readFile, rename, writeFile } from 'fs/promises';
+import { createHash } from 'crypto';
+import { mkdir, readFile } from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import type { AgentAuthStatus } from '@minimalcorp/tsunagi-shared';
@@ -7,16 +7,16 @@ import { getStateDir } from '../data-path.js';
 import { prisma } from '../db.js';
 import { planToTodos } from '../tab-todos.js';
 import { agentCliEnv, runAgentCli } from './cli.js';
+import {
+  SERVER_URL,
+  pluginFilePath,
+  shellQuote,
+  tabIdFromHeaders,
+  writeFileAtomic,
+} from './launch-util.js';
 import { readCodexThreadName } from './session-title.js';
-import type { AgentAdapter, AgentProfileSpec, NormalizedHookEvent } from './types.js';
+import type { AgentProfileSpec, NormalizedHookEvent, ProfileAgentAdapter } from './types.js';
 import { codexEditedPaths } from './edited-paths.js';
-
-// Fastify(API) の公開ポート。index.ts と同じ既定値・同じ環境変数を見る
-const SERVER_PORT = Number(process.env.TSUNAGI_SERVER_PORT) || 2791;
-const SERVER_URL = `http://localhost:${SERVER_PORT}`;
-
-/** hook の送信元タブを示すヘッダー（Codex のセッションIDはタブIDと別のため PTY の env から渡す） */
-const TAB_ID_HEADER = 'x-tsunagi-tab-id';
 
 /**
  * hook のコマンド。タブごとの値は PTY の env（TSUNAGI_API_BASE / TSUNAGI_SESSION_ID）で渡し、
@@ -61,10 +61,6 @@ interface CodexHookBody {
   tool_name?: string;
   tool_input?: unknown;
   cwd?: string;
-}
-
-function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
 /** TOML のキー・文字列（JSON の文字列表現は TOML の basic string として読める） */
@@ -140,10 +136,10 @@ const CURATOR_DESCRIPTION =
  * subagent は vendor 中立のためプラグインのものを共用する
  */
 async function readPluginFile(...segments: string[]): Promise<string | undefined> {
-  const pluginDir = process.env.TSUNAGI_PLUGIN_DIR;
-  if (!pluginDir) return undefined;
+  const file = pluginFilePath(...segments);
+  if (!file) return undefined;
   try {
-    return await readFile(path.resolve(pluginDir, ...segments), 'utf-8');
+    return await readFile(file, 'utf-8');
   } catch {
     return undefined;
   }
@@ -154,20 +150,15 @@ function stripFrontmatter(markdown: string): string {
   return markdown.replace(/^---\n[\s\S]*?\n---\n/, '').trimStart();
 }
 
-/** 複数タブの同時起動で書きかけのファイルを読まないよう、書き終えてから置き換える */
-async function writeAtomic(file: string, content: string): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${randomUUID()}.tmp`;
-  await writeFile(tmp, content);
-  await rename(tmp, file);
-}
-
 /** subagent の role ファイル（Codex の設定レイヤー）を state ディレクトリに書き出す */
 async function writeCuratorRole(): Promise<string | undefined> {
   const markdown = await readPluginFile('agents', 'tsunagi-task-curator.md');
   if (!markdown) return undefined;
   const file = path.join(getStateDir(), 'codex', 'tsunagi-task-curator.toml');
-  await writeAtomic(file, `developer_instructions = ${tomlString(stripFrontmatter(markdown))}\n`);
+  await writeFileAtomic(
+    file,
+    `developer_instructions = ${tomlString(stripFrontmatter(markdown))}\n`
+  );
   return file;
 }
 
@@ -199,7 +190,7 @@ fi
 exec codex "$@"
 `;
   const file = path.join(getStateDir(), 'launch-codex.sh');
-  await writeAtomic(file, script);
+  await writeFileAtomic(file, script);
   return file;
 }
 
@@ -277,17 +268,13 @@ const codexProfile: AgentProfileSpec = {
   },
 };
 
-export const codexAdapter: AgentAdapter = {
+export const codexAdapter: ProfileAgentAdapter = {
   id: 'codex',
   label: 'Codex',
   cli: 'codex',
   // tsunagi が使う `-c` キー（hooks.state / tools.update_plan 等）を確認したバージョン
   minVersion: [0, 162, 0],
   profile: codexProfile,
-
-  async resolveLaunchEnv() {
-    return { env: {}, unsetKeys: [] };
-  },
 
   // CODEX_HOME は存在しないと codex が起動しない（プロファイル作成時に作るが、消されていた場合に備える）
   async prepareLaunch(env) {
@@ -306,8 +293,7 @@ export const codexAdapter: AgentAdapter = {
   },
 
   normalizeHook({ body, headers }) {
-    const header = headers[TAB_ID_HEADER];
-    const tabId = Array.isArray(header) ? header[0] : header;
+    const tabId = tabIdFromHeaders(headers);
     const { hook_event_name: eventName, session_id: sessionId } = body as CodexHookBody;
     if (!tabId || !eventName) return null;
 

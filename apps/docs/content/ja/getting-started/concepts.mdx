@@ -33,7 +33,7 @@ Tsunagi の worktree は以下の場所に配置されます:
 
 ## タブ (Tab)
 
-**タブ** は1つのタスクに紐付くセッションです。タスクの worktree 内で、Claude Code・[Codex](/ja/features/codex/)・素のターミナル・[ローカルLLM（実験的機能）](/ja/experimental/local-llm/) のいずれかを実行します。Markdown・画像・動画を表示する [File Viewer](/ja/features/file-viewer/) のタブもあります。1つのタスクは複数のタブを持てます——例えば「機能を実装するタブ」と「テストをデバッグするタブ」を同時に走らせることができます。
+**タブ** は1つのタスクに紐付くセッションです。タスクの worktree 内で、Claude Code・[Codex](/ja/features/codex/)・[OpenCode](/ja/features/opencode/)・素のターミナルのいずれかを実行します。Markdown・画像・動画を表示する [File Viewer](/ja/features/file-viewer/) のタブもあります。1つのタスクは複数のタブを持てます——例えば「機能を実装するタブ」と「テストをデバッグするタブ」を同時に走らせることができます。
 
 ターミナルのタブは、Tsunagi がタスクの worktree 内で起動する PTY バックエンドのターミナルセッションと 1対1 でマップされます。
 
@@ -70,7 +70,7 @@ Tsunagi の内部ターミナルで起動した Claude Code は、同梱の `tsu
 
 Claude Code の設定には install しないので、Tsunagi の外で起動した Claude Code には影響しません。
 
-Codex には plugin の仕組みがないため、Tsunagi は起動時に MCP サーバー・skill (`developer_instructions`)・`tsunagi-task-curator` (agents 設定) を渡します。Codex の設定にも何も書き込みません ([Codex](/ja/features/codex/) 参照)。
+Codex には plugin の仕組みがないため、Tsunagi は起動時に MCP サーバー・skill (`developer_instructions`)・`tsunagi-task-curator` (agents 設定) を渡します。Codex の設定にも何も書き込みません ([Codex](/ja/features/codex/) 参照)。OpenCode には設定とプラグインを環境変数で渡します ([OpenCode](/ja/features/opencode/) 参照)。
 
 ## 単一インスタンス
 

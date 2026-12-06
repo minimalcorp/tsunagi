@@ -56,3 +56,17 @@ export function codexEditedPaths(
   const paths = texts.flatMap((text) => [...text.matchAll(PATCH_FILE_LINE)].map((m) => m[1]));
   return toViewablePaths(paths, cwd);
 }
+
+/** OpenCode のファイル編集ツール（入力の path にファイルの絶対パスが入る） */
+export const OPENCODE_EDIT_TOOLS: ReadonlySet<string> = new Set(['write', 'edit', 'multiedit']);
+
+/** OpenCode の tool.execute.after から編集したファイルを取り出す */
+export function opencodeEditedPaths(
+  toolName: string | undefined,
+  input: Record<string, unknown> | undefined,
+  cwd: string | undefined
+): string[] {
+  if (!toolName || !OPENCODE_EDIT_TOOLS.has(toolName)) return [];
+  const value = input?.path ?? input?.filePath;
+  return typeof value === 'string' ? toViewablePaths([value], cwd) : [];
+}

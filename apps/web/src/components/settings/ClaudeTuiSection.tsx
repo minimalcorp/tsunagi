@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react';
 import type { ClaudeTuiSettings } from '@minimalcorp/tsunagi-shared';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toaster } from '@/lib/toaster';
-import { Code, errorMessage, putJson, requestData } from './local-llm-ui';
+import { Code, errorMessage, putJson, requestData } from './settings-ui';
 
 const API_PATH = '/api/settings/claude-tui';
 

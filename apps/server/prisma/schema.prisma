@@ -60,7 +60,7 @@ model Tab {
   taskId       String    @map("task_id")
   order        Int       // タブ表示用の連番
   status       String    // 'idle' | 'running' | 'success' | 'error'
-  mode         String    @default("claude") // 'terminal' | 'claude' | 'codex' | 'local' | 'file'（local: ローカルLLMで起動するclaude。旧 'ollama' / 'lmstudio' も local 扱い。file: File Viewer、PTY なし。旧 'markdown' も file 扱い）
+  mode         String    @default("claude") // 'terminal' | 'claude' | 'codex' | 'file'（旧 'local' / 'ollama' / 'lmstudio' は claude 扱い。file: File Viewer、PTY なし。旧 'markdown' も file 扱い）
   createdAt    DateTime  @default(now()) @map("created_at")
   startedAt    DateTime  @map("started_at")
   completedAt  DateTime? @map("completed_at")

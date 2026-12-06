@@ -9,9 +9,6 @@ export default {
   'environment-variables': '環境変数管理',
   'claude-profiles': 'Claude プロファイル',
   codex: 'Codex',
+  opencode: 'OpenCode（ローカルLLM）',
   'remote-access': '外部からの利用',
-  'local-llm': { display: 'hidden' },
-  ollama: { display: 'hidden' },
-  'lm-studio': { display: 'hidden' },
-  'local-search': { display: 'hidden' },
 };

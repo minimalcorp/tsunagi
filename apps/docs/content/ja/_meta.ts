@@ -13,7 +13,4 @@ export default {
   features: {
     title: '機能',
   },
-  experimental: {
-    title: '実験的機能',
-  },
 };
