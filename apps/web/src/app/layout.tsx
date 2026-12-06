@@ -6,6 +6,7 @@ import { ConnectionStatus } from '@/components/ConnectionStatus';
 import { ToastProvider } from '@/components/ToastProvider';
 import { EditorSessionProvider } from '@/components/EditorSessionProvider';
 import { UpdateStatusProvider } from '@/components/UpdateStatusProvider';
+import { AgentNotifications } from '@/components/notifications/AgentNotifications';
 import { UpdateBlocker, UpdateOverlay } from '@/components/update-overlay/UpdateOverlay';
 import { cn } from '@/lib/utils';
 
@@ -40,6 +41,7 @@ export default function RootLayout({
               {children}
               <ConnectionStatus />
               <EditorSessionProvider />
+              <AgentNotifications />
             </UpdateBlocker>
             <UpdateOverlay />
             <ToastProvider />

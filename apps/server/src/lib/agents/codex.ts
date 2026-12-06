@@ -17,6 +17,10 @@ import {
 import { readCodexThreadName } from './session-title.js';
 import type { AgentProfileSpec, NormalizedHookEvent, ProfileAgentAdapter } from './types.js';
 import { codexEditedPaths } from './edited-paths.js';
+import { finishTurnWatch, watchTurnFailure } from './codex-turn-watch.js';
+
+/** ユーザーに質問するツール。回答を待つ間は応答待ちにする */
+const QUESTION_TOOL = 'request_user_input';
 
 /**
  * hook のコマンド。タブごとの値は PTY の env（TSUNAGI_API_BASE / TSUNAGI_SESSION_ID）で渡し、
@@ -31,17 +35,21 @@ const HOOK_COMMAND =
 
 /**
  * 登録する hook と、その trust 用ラベル（hooks.state のキーとハッシュに使う）。
- * SessionEnd / Interrupt は Codex 側で timeout が最大 3 秒に制限される
+ * SessionEnd / Interrupt は Codex 側で timeout が最大 3 秒に制限される。
+ * matcher を付けた hook はそのツールのときだけ呼ばれる（PreToolUse は質問のツールだけ受け取る）
  */
-const HOOK_EVENTS = [
-  { event: 'SessionStart', label: 'session_start', timeout: 10 },
-  { event: 'UserPromptSubmit', label: 'user_prompt_submit', timeout: 10 },
-  { event: 'PermissionRequest', label: 'permission_request', timeout: 10 },
-  { event: 'PostToolUse', label: 'post_tool_use', timeout: 10 },
-  { event: 'Stop', label: 'stop', timeout: 10 },
-  { event: 'Interrupt', label: 'interrupt', timeout: 3 },
-  { event: 'SessionEnd', label: 'session_end', timeout: 3 },
-] as const;
+const HOOK_EVENTS: readonly { event: string; label: string; timeout: number; matcher?: string }[] =
+  [
+    { event: 'SessionStart', label: 'session_start', timeout: 10 },
+    { event: 'UserPromptSubmit', label: 'user_prompt_submit', timeout: 10 },
+    { event: 'PermissionRequest', label: 'permission_request', timeout: 10 },
+    // ユーザーへの質問（Plan モードの request_user_input）。回答されると PostToolUse が来る
+    { event: 'PreToolUse', label: 'pre_tool_use', timeout: 10, matcher: QUESTION_TOOL },
+    { event: 'PostToolUse', label: 'post_tool_use', timeout: 10 },
+    { event: 'Stop', label: 'stop', timeout: 10 },
+    { event: 'Interrupt', label: 'interrupt', timeout: 3 },
+    { event: 'SessionEnd', label: 'session_end', timeout: 3 },
+  ];
 
 const SIMPLE_EVENTS: Record<string, Exclude<NormalizedHookEvent['kind'], 'tool-post'>> = {
   UserPromptSubmit: 'prompt',
@@ -56,6 +64,8 @@ const SIMPLE_EVENTS: Record<string, Exclude<NormalizedHookEvent['kind'], 'tool-p
 interface CodexHookBody {
   hook_event_name?: string;
   session_id?: string;
+  /** UserPromptSubmit 等: 実行するターンの ID（会話記録の task_complete の turn_id と同じ） */
+  turn_id?: string;
   /** <CODEX_HOME>/sessions/YYYY/MM/DD/rollout-*.jsonl */
   transcript_path?: string | null;
   tool_name?: string;
@@ -82,9 +92,10 @@ function sortKeys(value: unknown): unknown {
  * `-c` で渡した hook を承認済みにするハッシュ。Codex は正規化した hook 定義（キーを整列した JSON）の
  * sha256 を trust の照合に使う（codex-rs/hooks/src/engine/discovery.rs の hook_hash）
  */
-function hookTrustHash(label: string, timeout: number): string {
+function hookTrustHash(label: string, timeout: number, matcher?: string): string {
   const identity = {
     event_name: label,
+    ...(matcher && { matcher }),
     hooks: [{ type: 'command', command: HOOK_COMMAND, timeout, async: false }],
   };
   return `sha256:${createHash('sha256')
@@ -102,13 +113,14 @@ function hookTrustHash(label: string, timeout: number): string {
 function tsunagiConfigArgs(extra: { developerInstructions?: string; agentRoleFile?: string }) {
   const args: string[] = ['--dangerously-bypass-approvals-and-sandbox'];
   const state: string[] = [];
-  for (const { event, label, timeout } of HOOK_EVENTS) {
+  for (const { event, label, timeout, matcher } of HOOK_EVENTS) {
+    const matcherField = matcher ? `matcher=${tomlString(matcher)},` : '';
     args.push(
       '-c',
-      `hooks.${event}=[{hooks=[{type="command",command=${tomlString(HOOK_COMMAND)},timeout=${timeout}}]}]`
+      `hooks.${event}=[{${matcherField}hooks=[{type="command",command=${tomlString(HOOK_COMMAND)},timeout=${timeout}}]}]`
     );
     state.push(
-      `${tomlString(`/<session-flags>/config.toml:${label}:0:0`)}={trusted_hash=${tomlString(hookTrustHash(label, timeout))}}`
+      `${tomlString(`/<session-flags>/config.toml:${label}:0:0`)}={trusted_hash=${tomlString(hookTrustHash(label, timeout, matcher))}}`
     );
   }
   args.push('-c', `hooks.state={${state.join(',')}}`);
@@ -303,6 +315,12 @@ export const codexAdapter: ProfileAgentAdapter = {
     const kind = SIMPLE_EVENTS[eventName];
     if (kind) return { tabId, kind };
 
+    // matcher で質問のツールだけ届く。回答されると PostToolUse で実行中に戻る
+    if (eventName === 'PreToolUse') {
+      const { tool_name: toolName } = body as CodexHookBody;
+      return toolName === QUESTION_TOOL ? { tabId, kind: 'permission' } : null;
+    }
+
     if (eventName === 'PostToolUse') {
       const { tool_name: toolName, tool_input: input, cwd } = body as CodexHookBody;
       const editedPaths = codexEditedPaths(toolName, input, cwd);
@@ -316,6 +334,22 @@ export const codexAdapter: ProfileAgentAdapter = {
       };
     }
     return null;
+  },
+
+  // エラーで終わったターンは hook が来ないため、プロンプトの送信からターンの終わりまで会話記録を見張る
+  watchTurn({ body }, event, report) {
+    const { tabId } = event;
+    if (event.kind === 'prompt') {
+      const { transcript_path: transcriptPath, turn_id: turnId } = body as CodexHookBody;
+      if (transcriptPath && turnId) {
+        watchTurnFailure(tabId, transcriptPath, turnId, () =>
+          report({ tabId, kind: 'stop-failure' })
+        );
+      }
+    } else if (event.kind !== 'permission' && event.kind !== 'tool-post') {
+      // stop / interrupt / session-end 等: ターンは hook で終わった（残りにエラーの終わりがあれば知らせる）
+      finishTurnWatch(tabId);
+    }
   },
 
   // <CODEX_HOME>/session_index.jsonl のスレッド名を読む。CODEX_HOME はタブのプロファイルで変わるため

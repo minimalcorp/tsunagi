@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { Task, Repository } from '@minimalcorp/tsunagi-shared';
 import { Header } from '@/components/Header';
 import { RepositoryOnboardingOverlay } from '@/components/RepositoryOnboardingOverlay';
+import { NotificationOnboardingDialog } from '@/components/notifications/NotificationOnboardingDialog';
 import { LazyTaskDialog } from '@/components/LazyTaskDialog';
 import { CloneRepositoryDialog, type CloneResult } from '@/components/CloneRepositoryDialog';
 import { BatchDeleteDialog } from '@/components/BatchDeleteDialog';
@@ -113,6 +114,8 @@ export default function Home() {
   }, [hasAuth]);
   // Dialog states
   const [isCloneDialogOpen, setIsCloneDialogOpen] = useState(false);
+  // 通知の案内をスキップしたら、Settings から後で有効にできることを示す（この画面を開いている間だけ）
+  const [showNotificationHint, setShowNotificationHint] = useState(false);
   const [addTaskRepo, setAddTaskRepo] = useState<{ owner: string; repo: string } | null>(null);
   const [isBatchDeleteDialogOpen, setIsBatchDeleteDialogOpen] = useState(false);
 
@@ -424,6 +427,14 @@ export default function Home() {
         onSettingsClick={() => router.push('/settings')}
         onReload={loadData}
         nextStep={onboardingState.nextStep}
+        settingsHint={
+          showNotificationHint
+            ? {
+                message: '通知はあとから Settings › Notifications でいつでも有効にできます',
+                onDismiss: () => setShowNotificationHint(false),
+              }
+            : undefined
+        }
       />
 
       {/* Main content: リポジトリごとの列を横に並べる（列境界でスナップする横スクロール） */}
@@ -451,6 +462,11 @@ export default function Home() {
           />
         )}
       </div>
+
+      {/* セットアップ 1〜3 が終わったら、通知の案内（任意・1 回だけ） */}
+      {onboardingState.nextStep === 'complete' && (
+        <NotificationOnboardingDialog onSkip={() => setShowNotificationHint(true)} />
+      )}
 
       {/* Dialogs */}
       <CloneRepositoryDialog

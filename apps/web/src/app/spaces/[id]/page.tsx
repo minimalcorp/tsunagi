@@ -43,8 +43,16 @@ type Detail =
   | { state: 'not-found' }
   | { state: 'ready'; space: Space; directoryExists: boolean; branch?: string };
 
-export default function SpaceDetailPage({ params }: { params: Promise<{ id: string }> }) {
+interface SpaceDetailPageProps {
+  params: Promise<{ id: string }>;
+  /** tab: 開くタブ（通知のクリックなど） */
+  searchParams: Promise<{ tab?: string | string[] }>;
+}
+
+export default function SpaceDetailPage({ params, searchParams }: SpaceDetailPageProps) {
   const { id } = use(params);
+  const { tab: tabParam } = use(searchParams);
+  const requestedTabId = typeof tabParam === 'string' ? tabParam : undefined;
   const router = useRouter();
   const toast = useToast();
   const { spaces, requestDelete, attentionCount } = useSpaces();
@@ -60,7 +68,7 @@ export default function SpaceDetailPage({ params }: { params: Promise<{ id: stri
     handleFileNavigate,
     handleTabDelete,
     handleTabRename,
-  } = useOwnerTabs({ kind: 'space', id });
+  } = useOwnerTabs({ kind: 'space', id }, requestedTabId);
 
   const space = detail.state === 'ready' ? detail.space : null;
   useDocumentTitle(space?.title);

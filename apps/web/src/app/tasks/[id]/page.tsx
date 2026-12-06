@@ -30,10 +30,14 @@ interface TaskDetailPageProps {
   params: Promise<{
     id: string;
   }>;
+  /** tab: 最初に開くタブ（通知のクリックから開いたとき） */
+  searchParams: Promise<{ tab?: string | string[] }>;
 }
 
-export default function TaskDetailPage({ params }: TaskDetailPageProps) {
+export default function TaskDetailPage({ params, searchParams }: TaskDetailPageProps) {
   const { id } = use(params);
+  const { tab: tabParam } = use(searchParams);
+  const requestedTabId = typeof tabParam === 'string' ? tabParam : undefined;
   const router = useRouter();
   const toast = useToast();
   const [task, setTask] = useState<Task | null>(null);
@@ -47,7 +51,7 @@ export default function TaskDetailPage({ params }: TaskDetailPageProps) {
     handleFileNavigate,
     handleTabDelete,
     handleTabRename,
-  } = useOwnerTabs({ kind: 'task', id });
+  } = useOwnerTabs({ kind: 'task', id }, requestedTabId);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);

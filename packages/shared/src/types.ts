@@ -52,6 +52,40 @@ export type ProfileAgentId = Exclude<AgentId, 'opencode'>;
  */
 export type TabMode = 'terminal' | 'claude' | 'codex' | 'opencode' | 'file';
 
+/** エージェントの通知の種類（完了 / エラー / ユーザーの応答待ち）。エージェントを問わず共通 */
+export type AgentNotifyKind = 'success' | 'error' | 'question';
+
+interface AgentNotifyEventBase {
+  kind: AgentNotifyKind;
+  tabId: string;
+  /** タブ名（ユーザーが付けた名前 → 自動の名前）。無ければ null */
+  tabName: string | null;
+}
+
+/** Task のタブの通知 */
+export interface TaskAgentNotifyEvent extends AgentNotifyEventBase {
+  ownerKind: 'task';
+  taskId: string;
+  taskTitle: string;
+  owner: string;
+  repo: string;
+}
+
+/** Space のタブの通知 */
+export interface SpaceAgentNotifyEvent extends AgentNotifyEventBase {
+  ownerKind: 'space';
+  spaceId: string;
+  spaceTitle: string;
+  /** 作業ディレクトリの絶対パス */
+  path: string;
+}
+
+/**
+ * エージェントの通知（サーバーが全クライアントへ 'agent-notify' で配信する）。
+ * タブの持ち主（Task / Space）ごとに中身と開く先が違うため ownerKind で分ける
+ */
+export type AgentNotifyEvent = TaskAgentNotifyEvent | SpaceAgentNotifyEvent;
+
 /** File Viewer が扱うファイルの種類（拡張子で決まる） */
 export type FileViewerKind = 'markdown' | 'image' | 'video';
 

@@ -5,25 +5,47 @@ import type { Tab } from '@minimalcorp/tsunagi-shared';
 import type { TabCreateOptions } from '@/components/TerminalPanel';
 import { apiUrl } from '@/lib/api-url';
 import { ownerApiPath, type TabOwner } from '@/lib/tab-owner';
+import { subscribeOpenTab } from '@/lib/notifications/open-tab';
 import { useToast } from '@/hooks/useToast';
 
 /**
  * タスク / Space の詳細のタブ操作（作成・削除・名前変更・File タブの差し替えと既読化）。
- * タブ自体の操作は持ち主によらず同じで、API のパスだけが変わる
+ * タブ自体の操作は持ち主によらず同じで、API のパスだけが変わる。
+ * requestedTabId: 開いたときに選ぶタブ（URL の ?tab=。通知のクリックから開いたとき）
  */
-export function useOwnerTabs(owner: Pick<TabOwner, 'kind' | 'id'>) {
+export function useOwnerTabs(owner: Pick<TabOwner, 'kind' | 'id'>, requestedTabId?: string) {
   const toast = useToast();
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | undefined>();
   const base = ownerApiPath(owner);
+  const { kind, id } = owner;
 
-  /** サーバーから受け取ったタブ一覧で置き換える。選択中のタブが消えていたら先頭へ移る */
-  const replaceTabs = useCallback((nextTabs: Tab[]) => {
-    setTabs(nextTabs);
-    setActiveTabId((current) =>
-      current && nextTabs.some((t) => t.tab_id === current) ? current : nextTabs[0]?.tab_id
-    );
-  }, []);
+  /**
+   * サーバーから受け取ったタブ一覧で置き換える。選択中のタブが無ければ（開いた直後・消された）、
+   * 指定のタブ、無ければ先頭を選ぶ
+   */
+  const replaceTabs = useCallback(
+    (nextTabs: Tab[]) => {
+      const exists = (tabId: string | undefined) =>
+        tabId !== undefined && nextTabs.some((t) => t.tab_id === tabId);
+      setTabs(nextTabs);
+      setActiveTabId((current) => {
+        if (exists(current)) return current;
+        return exists(requestedTabId) ? requestedTabId : nextTabs[0]?.tab_id;
+      });
+    },
+    [requestedTabId]
+  );
+
+  // 通知のクリック: この Task / Space を開いたままなら、URL を変えずにタブだけ切り替える。
+  // 通知の後に閉じたタブなら、今のタブのままにする
+  useEffect(
+    () =>
+      subscribeOpenTab({ kind, id }, (tabId) => {
+        if (tabs.some((t) => t.tab_id === tabId)) setActiveTabId(tabId);
+      }),
+    [kind, id, tabs]
+  );
 
   // タブ作成（新規tab_idを返す。file は同じファイルのタブがあればそれを返す）
   const handleTabCreate = async (
