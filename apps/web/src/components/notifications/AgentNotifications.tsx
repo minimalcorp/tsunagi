@@ -25,7 +25,7 @@ function isMuted(event: AgentNotifyEvent): boolean {
 
 /**
  * エージェントの完了・エラー・応答待ちを通知する（ルートに 1 つだけ置く）。
- * 表示するかは設定（全体 / 種類ごと）と通知の許可で決め、クリックでそのタスク・タブを開く。
+ * 表示するかは設定（全体 / 種類ごと）と通知の許可で決め、クリックでその Task / Space のタブを開く。
  * tsunagi を複数のウィンドウで開いていても、通知するのは最後に操作したウィンドウだけ
  */
 export function AgentNotifications() {

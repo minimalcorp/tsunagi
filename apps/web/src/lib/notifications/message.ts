@@ -51,6 +51,6 @@ export function toNotificationMessage(
 /** 設定画面・オンボーディングのテスト通知 */
 export const TEST_NOTIFICATION: NotificationMessage = {
   title: 'テスト通知',
-  body: 'タスクの完了や質問をこのようにお知らせします',
+  body: 'エージェントの完了や質問をこのようにお知らせします',
   tag: 'tsunagi-test',
 };
