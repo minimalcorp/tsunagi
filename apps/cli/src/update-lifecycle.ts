@@ -73,12 +73,16 @@ export function snapshotDbBeforeFirstStart(version: string): void {
 
 /** 前の版が使っていたポートが空くまで待つ（上限付き） */
 export async function waitForPortsFree(ports: number[], timeoutMs = 10_000): Promise<void> {
-  const isFree = (port: number) =>
+  const canListen = (port: number, host: string) =>
     new Promise<boolean>((resolve) => {
       const server = net.createServer();
       server.once('error', () => resolve(false));
-      server.listen(port, '0.0.0.0', () => server.close(() => resolve(true)));
+      server.listen(port, host, () => server.close(() => resolve(true)));
     });
+  // Fastify は 0.0.0.0、Next.js は 127.0.0.1 で待ち受ける。macOS では片方のアドレスで
+  // 使用中でももう片方では listen できてしまうため、両方で確かめる
+  const isFree = async (port: number) =>
+    (await canListen(port, '0.0.0.0')) && (await canListen(port, '127.0.0.1'));
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const results = await Promise.all(ports.map(isFree));

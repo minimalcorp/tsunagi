@@ -19,7 +19,6 @@ services:
       - MCP_FIGMA_HOSTNAME=host.docker.internal
     ports:
       - '2791:2791'
-      - '2792:2792'
     command: sh -c "npm run dev"
     profiles:
       - dev-container
