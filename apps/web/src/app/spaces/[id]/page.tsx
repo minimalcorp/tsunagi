@@ -16,7 +16,7 @@ import {
 import type { Space } from '@minimalcorp/tsunagi-shared';
 import { apiUrl } from '@/lib/api-url';
 import { cn } from '@/lib/utils';
-import { BoardSpacesSwitch } from '@/components/BoardSpacesSwitch';
+import { SectionSwitch } from '@/components/SectionSwitch';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { TerminalPanel } from '@/components/TerminalPanel';
 import type { AgentStatus } from '@/components/TerminalView';
@@ -207,7 +207,7 @@ export default function SpaceDetailPage({ params, searchParams }: SpaceDetailPag
     <div className="h-screen flex flex-col bg-background">
       <div className="sticky top-0 z-50 p-4 border-b border-border bg-card">
         <div className="flex h-8 items-center gap-3">
-          <BoardSpacesSwitch current="spaces" attentionCount={attentionCount} />
+          <SectionSwitch current="spaces" attentionCount={attentionCount} />
 
           <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
             <div className="min-w-0 text-center">

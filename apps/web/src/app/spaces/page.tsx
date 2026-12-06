@@ -1,7 +1,7 @@
 'use client';
 
 import { FolderOpen, Plus } from 'lucide-react';
-import { BoardSpacesSwitch } from '@/components/BoardSpacesSwitch';
+import { SectionSwitch } from '@/components/SectionSwitch';
 import { useSpaces } from '@/components/space/SpacesContext';
 import { UpdateIndicator } from '@/components/UpdateIndicator';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ export default function SpacesIndexPage() {
     <div className="h-screen flex flex-col bg-background">
       <div className="sticky top-0 z-50 p-4 border-b border-border bg-card">
         <div className="flex h-8 items-center justify-between">
-          <BoardSpacesSwitch current="spaces" attentionCount={attentionCount} />
+          <SectionSwitch current="spaces" attentionCount={attentionCount} />
           <UpdateIndicator />
         </div>
       </div>

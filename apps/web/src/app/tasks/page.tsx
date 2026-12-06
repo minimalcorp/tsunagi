@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ArrowLeft, List } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
-import { BackToBoardLink } from '@/components/task-detail/BackToBoardLink';
+import { SectionSwitch } from '@/components/SectionSwitch';
 import { UpdateIndicator } from '@/components/UpdateIndicator';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useSidebarTaskList } from '@/hooks/useSidebarTaskList';
@@ -22,7 +22,7 @@ export default function TasksIndexPage() {
       {/* タスク詳細ページのヘッダーと高さを揃える */}
       <div className="sticky top-0 z-50 p-4 border-b border-border bg-card">
         <div className="flex items-center justify-between">
-          <BackToBoardLink />
+          <SectionSwitch current="list" />
           <UpdateIndicator />
         </div>
       </div>

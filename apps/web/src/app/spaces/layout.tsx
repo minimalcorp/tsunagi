@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { spacesNeedingAttention } from '@/components/BoardSpacesSwitch';
+import { spacesNeedingAttention } from '@/components/SectionSwitch';
 import { NewSpaceDialog } from '@/components/space/NewSpaceDialog';
 import { SpacesContext } from '@/components/space/SpacesContext';
 import { SpacesSidebar } from '@/components/space/SpacesSidebar';
