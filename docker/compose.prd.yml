@@ -26,7 +26,6 @@ services:
       - TSUNAGI_LMSTUDIO_URL=http://host.docker.internal:1234
     ports:
       - '2891:2791'
-      - '2892:2792'
       - '2893:2793'
     # root で volume 所有権と SSH socket 権限を修正後、node に切り替えて起動
     # npm ci (devDeps含む) → build → bundle → NODE_ENV=production で CLI 起動

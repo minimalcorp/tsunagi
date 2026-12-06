@@ -138,7 +138,8 @@ async function start() {
   //   `OPTIONS /*` を登録すると "Method 'OPTIONS' already declared" で起動失敗する。
   //   preflight は cors が処理するため proxy 側で OPTIONS を扱う必要はない。
   await fastify.register(httpProxy, {
-    upstream: `http://localhost:${NEXT_PORT}`,
+    // Next.js は 127.0.0.1 のみで待ち受ける。localhost は ::1 に解決され得るため明示する
+    upstream: `http://127.0.0.1:${NEXT_PORT}`,
     prefix: '/',
     websocket: false,
     httpMethods: ['DELETE', 'GET', 'HEAD', 'PATCH', 'POST', 'PUT'],

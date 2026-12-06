@@ -5,9 +5,9 @@
   "description": "Next.js UI for tsunagi",
   "type": "module",
   "scripts": {
-    "dev": "next dev -p 2792",
+    "dev": "next dev -p 2792 -H 127.0.0.1",
     "build": "next build",
-    "start": "next start -p 2792",
+    "start": "next start -p 2792 -H 127.0.0.1",
     "lint": "eslint",
     "type-check": "tsc --noEmit"
   },

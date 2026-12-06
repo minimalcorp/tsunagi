@@ -16,7 +16,7 @@ import { TerminalPanel, type TerminalPanelHandle } from '@/components/TerminalPa
 import type { AgentStatus } from '@/components/TerminalView';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/Dialog';
-import { BackToBoardLink } from '@/components/task-detail/BackToBoardLink';
+import { SectionSwitch } from '@/components/SectionSwitch';
 import { UpdateIndicator } from '@/components/UpdateIndicator';
 import {
   DropdownMenu,
@@ -240,7 +240,7 @@ export default function TaskDetailPage({ params, searchParams }: TaskDetailPageP
       {/* Header - Fixed at top */}
       <div className="sticky top-0 z-50 p-4 border-b border-border bg-card">
         <div className="flex items-center justify-between">
-          <BackToBoardLink />
+          <SectionSwitch current="list" />
 
           <div className="absolute left-1/2 -translate-x-1/2 max-w-[50vw] flex items-center gap-1">
             <h1 className="min-w-0 truncate text-base font-semibold text-foreground">

@@ -241,6 +241,7 @@ verifyArtifact(FASTIFY_ENTRY_JS, 'Fastify server artifact');
 verifyArtifact(NEXT_STANDALONE_ENTRY, 'Next.js standalone artifact');
 
 // Fastify が単一の公開ポート。Next.js は内部ポートで動かし Fastify からプロキシする。
+// Next.js に接続するのは同一マシンの Fastify だけなので、loopback でのみ待ち受け外部に晒さない。
 const PORT = process.env.PORT ?? '2791';
 const NEXT_PORT = '2792';
 
@@ -275,7 +276,7 @@ const fastifyChild: ChildProcess = spawn(process.execPath, [FASTIFY_ENTRY_JS], {
 const nextChild: ChildProcess = spawn(process.execPath, [NEXT_STANDALONE_ENTRY], {
   stdio: ['inherit', 'pipe', 'pipe'],
   cwd: path.dirname(NEXT_STANDALONE_ENTRY),
-  env: { ...process.env, PORT: NEXT_PORT, NODE_ENV: 'production', HOSTNAME: '0.0.0.0' },
+  env: { ...process.env, PORT: NEXT_PORT, NODE_ENV: 'production', HOSTNAME: '127.0.0.1' },
 });
 
 const docsServer = startDocsServer();
@@ -304,7 +305,8 @@ const POLL_INTERVAL_MS = 300;
 function pollHealth(port: number): Promise<void> {
   return new Promise((resolve) => {
     const poll = () => {
-      const req = http.get(`http://localhost:${port}/health`, (res) => {
+      // Next.js は 127.0.0.1 のみで待ち受けるため、localhost（::1 に解決され得る）ではなく明示する
+      const req = http.get(`http://127.0.0.1:${port}/health`, (res) => {
         if (res.statusCode === 200) {
           res.resume();
           resolve();

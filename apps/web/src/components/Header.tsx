@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { ThemeToggle } from './ThemeToggle';
 import { UpdateIndicator } from './UpdateIndicator';
 import { Button } from '@/components/ui/button';
-import { BoardSpacesSwitch, spacesNeedingAttention } from './BoardSpacesSwitch';
+import { SectionSwitch, spacesNeedingAttention } from './SectionSwitch';
 import { useLiveSpaces } from '@/hooks/useLiveSpaces';
 import logoIcon from '@/app/icon.png';
 
@@ -40,7 +40,7 @@ export function Header({
         <Image src={logoIcon} alt="Tsunagi" width={32} height={32} priority />
       </h1>
 
-      <BoardSpacesSwitch current="board" attentionCount={spacesNeedingAttention(spaces)} />
+      <SectionSwitch current="board" attentionCount={spacesNeedingAttention(spaces)} />
 
       {/* Spacer */}
       <div className="flex-1" />
