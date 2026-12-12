@@ -13,13 +13,14 @@ import {
 } from 'lucide-react';
 import type { Task } from '@minimalcorp/tsunagi-shared';
 import { activityKind, unreadKind, type UnreadKind } from '@/lib/agent-status';
-import { sortForSidebar } from '@/lib/sidebar-order';
+import { groupByOwnerRepo } from '@/lib/sidebar-order';
 import { useLiveTasks } from '@/hooks/useLiveTasks';
 import { useSidebarTaskList, type SidebarTaskListState } from '@/hooks/useSidebarTaskList';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/Dialog';
 import { DialogClose } from '@/components/ui/dialog-primitives';
+import { OwnerAvatar } from './OwnerAvatar';
 import { SwipeToRemove } from './SwipeToRemove';
 import { cn } from '@/lib/utils';
 
@@ -108,12 +109,13 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
     if (state !== storedState) update((prev) => reconcile(prev, tasks));
   }, [state, storedState, tasks, update]);
 
-  // 許可待ち → 実行中 → 未読エラー → 未読成功 → 既読、同じグループ内は更新が新しい順
-  const rows = useMemo(() => {
+  // owner → repo → タイトル順。状態では並べ替えない（実行中に行が動かないように）
+  const groups = useMemo(() => {
     const byId = new Map(tasks.map((t) => [t.id, t]));
     const shown = state.shown.map((id) => byId.get(id)).filter((t): t is Task => Boolean(t));
-    return sortForSidebar(shown, currentTaskId);
-  }, [tasks, state.shown, currentTaskId]);
+    return groupByOwnerRepo(shown);
+  }, [tasks, state.shown]);
+  const rows = useMemo(() => groups.flatMap((g) => g.repos.flatMap((r) => r.items)), [groups]);
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [clearTargets, setClearTargets] = useState<string[] | null>(null);
@@ -181,20 +183,15 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
             onClick={() => router.replace(`/tasks/${task.id}`)}
             aria-current={isCurrent ? 'page' : undefined}
             className={cn(
-              'flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-accent',
+              'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-accent',
               isCurrent && 'bg-accent'
             )}
           >
-            <span role="img" aria-label={label} title={label} className="mt-0.5 shrink-0">
+            <span role="img" aria-label={label} title={label} className="shrink-0">
               <Icon className={cn('size-3.5', className)} />
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm text-foreground" title={task.title}>
-                {task.title}
-              </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {task.owner}/{task.repo}
-              </span>
+            <span className="min-w-0 flex-1 truncate text-sm text-foreground" title={task.title}>
+              {task.title}
             </span>
           </button>
         </SwipeToRemove>
@@ -224,8 +221,33 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
       {rows.length === 0 ? (
         <p className="p-4 text-center text-xs text-muted-foreground">No tasks</p>
       ) : (
-        <div className="flex-1 overflow-y-auto px-2 py-2">
-          <ul className="space-y-0.5">{rows.map(renderRow)}</ul>
+        <div className="flex-1 overflow-y-auto px-2 pb-2">
+          {/* owner の区切りは余白だけ、repo は名前のラベルだけで表す */}
+          {groups.map((group, i) => (
+            <section
+              key={group.owner}
+              aria-label={group.owner}
+              className={cn(i < groups.length - 1 && 'pb-7')}
+            >
+              <div className="sticky top-0 z-20 -mx-2 flex h-8 items-center gap-2 bg-background px-4 dark:bg-card">
+                <OwnerAvatar owner={group.owner} />
+                <span className="min-w-0 truncate text-xs font-semibold text-foreground">
+                  {group.owner}
+                </span>
+                <span className="ml-auto text-[11px] text-muted-foreground tabular-nums">
+                  {group.count}
+                </span>
+              </div>
+              {group.repos.map((repo) => (
+                <div key={repo.repo}>
+                  <p className="truncate px-2 pt-2.5 pb-1 font-mono text-[11px] text-muted-foreground">
+                    {repo.repo}
+                  </p>
+                  <ul className="space-y-0.5">{repo.items.map(renderRow)}</ul>
+                </div>
+              ))}
+            </section>
+          ))}
         </div>
       )}
 
