@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FolderOpen, Plus } from 'lucide-react';
 import type { Space } from '@minimalcorp/tsunagi-shared';
 import { unreadKind } from '@/lib/agent-status';
-import { sortForSidebar } from '@/lib/sidebar-order';
+import { sortByTitle } from '@/lib/sidebar-order';
 import { cn } from '@/lib/utils';
 import { AGENT_TABS } from '@/components/agent-tabs';
 import { STATUS_STYLES } from '@/components/planner/TaskCard';
@@ -46,8 +46,7 @@ function AgentCounts({ space }: { space: Space }) {
 }
 
 /**
- * /spaces 左の Space 一覧。全 Space を
- * 許可待ち → 実行中 → 未読エラー → 未読成功 → 既読（同じグループ内は更新が新しい順）に並べる。
+ * /spaces 左の Space 一覧。全 Space をタイトル順に並べる（状態では並べ替えない）。
  * 左スワイプは Space の削除（ディレクトリは残る）
  */
 export function SpacesSidebar({
@@ -62,7 +61,7 @@ export function SpacesSidebar({
   onDelete: (space: Space) => void;
 }) {
   const router = useRouter();
-  const rows = useMemo(() => sortForSidebar(spaces, currentSpaceId), [spaces, currentSpaceId]);
+  const rows = useMemo(() => sortByTitle(spaces), [spaces]);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const renderRow = (space: Space) => {

@@ -22,6 +22,7 @@ import { editorRoutes } from './routes/editor.js';
 import { filesRoutes } from './routes/files.js';
 import { settingsRoutes } from './routes/settings.js';
 import { versionRoutes } from './routes/version.js';
+import { ownersRoutes } from './routes/owners.js';
 import { startUpdateCheck, stopUpdateCheck } from './lib/update-check.js';
 import { stopAutoUpdate } from './lib/auto-update.js';
 import { RESTART_EXIT_CODE, onRestartRequested } from './lib/restart.js';
@@ -129,6 +130,7 @@ async function start() {
   await fastify.register(filesRoutes, { prefix: '/api' });
   await fastify.register(settingsRoutes, { prefix: '/api' });
   await fastify.register(versionRoutes, { prefix: '/api' });
+  await fastify.register(ownersRoutes, { prefix: '/api' });
 
   // catch-all リバースプロキシ: /api・/socket.io・/health 以外を内部 Next.js へ転送。
   // - /api/* と /health は上で定義済みルートが wildcard より優先される。
