@@ -25,7 +25,6 @@ export interface RepoGroup<T> {
 export interface OwnerGroup<T> {
   owner: string;
   repos: RepoGroup<T>[];
-  count: number;
 }
 
 /** owner → repo でまとめ、それぞれ名前順、repo 内はタイトル順に並べる */
@@ -42,7 +41,6 @@ export function groupByOwnerRepo<T extends Titled & { owner: string; repo: strin
     .sort(([a], [b]) => compareText(a, b) || a.localeCompare(b))
     .map(([owner, repos]) => ({
       owner,
-      count: [...repos.values()].reduce((sum, list) => sum + list.length, 0),
       repos: [...repos.entries()]
         .sort(([a], [b]) => compareText(a, b) || a.localeCompare(b))
         .map(([repo, list]) => ({ repo, items: sortByTitle(list) })),
