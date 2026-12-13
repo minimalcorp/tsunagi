@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, type FormEvent } from 'react';
+import { useState, useEffect, useMemo, useRef, type FormEvent } from 'react';
 import type { Repository, Task } from '@minimalcorp/tsunagi-shared';
 import { MarkdownEditor } from './MarkdownEditor';
 import ReactMarkdown from 'react-markdown';
@@ -10,6 +10,7 @@ import { LoadingSpinner } from './LoadingSpinner';
 import { useToast } from '@/hooks/useToast';
 import { Dialog } from './ui/Dialog';
 import { Combobox } from './ui/Combobox';
+import { RepositoryCombobox } from './RepositoryCombobox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -45,9 +46,12 @@ export interface TaskDialogProps {
   onClose: () => void;
 
   // Create mode用
+  /** Create mode: 選べるリポジトリ。省略時は開いた時に取得する */
   repositories?: Repository[];
-  /** Create mode: リポジトリを固定する（列ごとのタスク作成で使用）。指定時は選択不可 */
+  /** Create mode: 最初に選んでおくリポジトリ（列・サイドバーの repo からの作成で使用）。後から変更できる */
   defaultRepo?: { owner: string; repo: string };
+  /** Create mode: 最初に owner で絞り込んでおく（サイドバーの owner からの作成で使用） */
+  defaultOwner?: string;
   /** Create mode: 作成が完了したタスクを受け取る */
   onCreated?: (task: Task) => void;
 
@@ -142,8 +146,9 @@ export function TaskDialog({
   mode,
   isOpen,
   onClose,
-  repositories = [],
+  repositories: repositoriesProp,
   defaultRepo,
+  defaultOwner: defaultOwnerProp,
   onCreated,
   task,
   onUpdate,
@@ -192,28 +197,47 @@ export function TaskDialog({
     }
   }, [mode, task, isOpen]);
 
-  // Create modeの初期化: defaultRepo が指定されていればリポジトリを固定する
+  // Create modeの初期化: defaultRepo が指定されていればそのリポジトリを選んでおく
   const defaultOwner = defaultRepo?.owner;
   const defaultRepoName = defaultRepo?.repo;
+  const initialRepo = defaultOwner && defaultRepoName ? `${defaultOwner}/${defaultRepoName}` : '';
 
   useEffect(() => {
     if (mode !== 'create' || !isOpen) return;
-    const nextRepo = defaultOwner && defaultRepoName ? `${defaultOwner}/${defaultRepoName}` : '';
-    setCombinedRepo(nextRepo);
+    setCombinedRepo(initialRepo);
     setFormData((prev) => ({
       ...prev,
       owner: defaultOwner ?? '',
       repo: defaultRepoName ?? '',
       baseBranch: '',
     }));
-  }, [mode, isOpen, defaultOwner, defaultRepoName]);
+  }, [mode, isOpen, initialRepo, defaultOwner, defaultRepoName]);
 
-  const repoOptions = useMemo(() => {
-    return repositories.map((repo) => ({
-      value: `${repo.owner}/${repo.repo}`,
-      label: `${repo.owner}/${repo.repo}`,
-    }));
-  }, [repositories]);
+  // repositories を渡されていない場合（タスク詳細のサイドバーなど）は開いた時に取得する。null は取得中
+  const [fetchedRepositories, setFetchedRepositories] = useState<Repository[] | null>(null);
+  const shouldFetchRepositories = mode === 'create' && isOpen && repositoriesProp === undefined;
+  useEffect(() => {
+    if (!shouldFetchRepositories) return;
+    let cancelled = false;
+    fetch(apiUrl('/api/owners'))
+      .then((r) => r.json())
+      .then((data: { data: { owners: { repositories: Repository[] }[] } }) => {
+        if (!cancelled) setFetchedRepositories(data.data.owners.flatMap((o) => o.repositories));
+      })
+      .catch((error) => {
+        console.error('Failed to load repositories:', error);
+        if (!cancelled) setFetchedRepositories([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldFetchRepositories]);
+  const repositories = repositoriesProp ?? fetchedRepositories;
+
+  // owner だけ指定された時は候補を開いて repo を選ばせる。repo まで決まっていれば Title から入力する
+  const repoInputRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const initialFocus = mode === 'create' ? (initialRepo ? titleInputRef : repoInputRef) : undefined;
 
   // worktree作成に失敗するブランチ名は入力時点で弾く
   const branchNameError =
@@ -227,8 +251,7 @@ export function TaskDialog({
     }));
   }, [branches, defaultBranch]);
 
-  const handleRepositoryChange = (value: string | string[]) => {
-    const selectedValue = Array.isArray(value) ? value[0] || '' : value;
+  const handleRepositoryChange = (selectedValue: string) => {
     setCombinedRepo(selectedValue);
 
     if (selectedValue) {
@@ -419,6 +442,7 @@ export function TaskDialog({
       fullScreen={!isCreateMode}
       showCloseButton={!isLoading}
       dismissOnEsc={!isDescriptionEditorFocused}
+      initialFocus={initialFocus}
     >
       {isLoading && (
         <div className="absolute inset-0 bg-card bg-opacity-90 rounded-lg flex items-center justify-center z-10">
@@ -441,23 +465,28 @@ export function TaskDialog({
           isCreateMode ? 'space-y-4' : 'flex flex-col gap-4 flex-1 min-h-0 overflow-hidden'
         }
       >
-        {/* Create mode: Repository選択（defaultRepo指定時は固定表示） */}
+        {/* Create mode: Repository選択 */}
         {isCreateMode && (
           <div>
-            <label className="block text-sm font-medium mb-1 text-foreground">Repository *</label>
-            {defaultRepo ? (
-              <p className="rounded-md bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
-                {defaultRepo.owner}/{defaultRepo.repo}
-              </p>
-            ) : (
-              <Combobox
-                options={repoOptions}
-                value={combinedRepo}
-                onChange={handleRepositoryChange}
-                placeholder="Select repository"
-                disabled={isLoading}
-              />
-            )}
+            <label
+              htmlFor="task-dialog-repository"
+              className="block text-sm font-medium mb-1 text-foreground"
+            >
+              Repository *
+            </label>
+            <RepositoryCombobox
+              // 開くたびに初期値（owner の絞り込み・選択中の repo）から作り直す
+              key={`${isOpen}:${initialRepo}:${defaultOwnerProp ?? ''}`}
+              id="task-dialog-repository"
+              inputRef={repoInputRef}
+              repositories={repositories}
+              value={combinedRepo}
+              onChange={handleRepositoryChange}
+              defaultValue={initialRepo}
+              defaultOwner={defaultOwner ?? defaultOwnerProp}
+              defaultOpen={!initialRepo && !!defaultOwnerProp}
+              disabled={isLoading}
+            />
           </div>
         )}
 
@@ -465,6 +494,7 @@ export function TaskDialog({
         <div>
           <label className="block text-sm font-medium mb-1 text-foreground">Title *</label>
           <Input
+            ref={titleInputRef}
             type="text"
             required
             maxLength={200}
@@ -649,7 +679,10 @@ export function TaskDialog({
             type="submit"
             size="lg"
             className="active:scale-95"
-            disabled={isLoading || (isCreateMode && (isFetchingBranches || !!branchNameError))}
+            disabled={
+              isLoading ||
+              (isCreateMode && (!combinedRepo || isFetchingBranches || !!branchNameError))
+            }
           >
             {submitButtonText}
           </Button>

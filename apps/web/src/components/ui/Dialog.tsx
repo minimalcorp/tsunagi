@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import {
   Dialog as BaseDialog,
   DialogContent as BaseDialogContent,
@@ -20,6 +20,8 @@ interface DialogProps {
   showCloseButton?: boolean;
   /** ダイアログを開いた時に最初にフォーカスする要素を返す関数 */
   initialFocusEl?: () => HTMLElement | null;
+  /** ダイアログを開いた時に最初にフォーカスする要素（Base UI の initialFocus にそのまま渡す） */
+  initialFocus?: ComponentProps<typeof BaseDialogContent>['initialFocus'];
   /** フォーカストラップを有効にするか（デフォルト: true） */
   trapFocus?: boolean;
   /** ダイアログを閉じた時にフォーカスを元の要素に戻すか（デフォルト: true） */
@@ -48,6 +50,7 @@ export function Dialog({
   maxWidth = '2xl',
   showCloseButton = true,
   initialFocusEl,
+  initialFocus,
   dismissOnEsc = true,
   fullScreen = false,
 }: DialogProps) {
@@ -73,6 +76,7 @@ export function Dialog({
     <BaseDialog open={open} onOpenChange={handleOpenChange} modal>
       <BaseDialogContent
         showCloseButton={false}
+        initialFocus={initialFocus}
         className={cn(
           'bg-background rounded-lg border border-border shadow-lg',
           'gap-0 p-0',

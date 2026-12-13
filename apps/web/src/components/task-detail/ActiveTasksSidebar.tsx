@@ -129,7 +129,8 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [clearTargets, setClearTargets] = useState<string[] | null>(null);
   /** 「+」から作成ダイアログを開いた repo */
-  const [addTaskRepo, setAddTaskRepo] = useState<{ owner: string; repo: string } | null>(null);
+  // repo を省略すると owner で絞り込んだ状態でリポジトリを選ばせる
+  const [addTaskTarget, setAddTaskTarget] = useState<{ owner: string; repo?: string } | null>(null);
   /**
    * 作成したタスクを一覧に表示して開く。一覧（tasks）に届く前に足すと reconcile で消えるため、
    * 未着なら届いた時点で開く（作成の通知は socket と API 応答のどちらが先にも届きうる）
@@ -281,14 +282,21 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
               aria-label={group.owner}
               className={cn(i < groups.length - 1 && 'pb-7')}
             >
-              <div className="sticky top-0 z-20 -mx-2 flex h-8 items-center gap-2 bg-background px-4 dark:bg-card">
+              <div className="sticky top-0 z-20 -mx-2 flex h-8 items-center gap-2 bg-background pr-2.5 pl-4 dark:bg-card">
                 <OwnerAvatar owner={group.owner} />
                 <span className="min-w-0 truncate text-xs font-semibold text-foreground">
                   {group.owner}
                 </span>
-                <span className="ml-auto text-[11px] text-muted-foreground tabular-nums">
-                  {group.count}
-                </span>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
+                  aria-label={`New task in ${group.owner}`}
+                  title={`New task in ${group.owner}`}
+                  onClick={() => setAddTaskTarget({ owner: group.owner })}
+                >
+                  <Plus />
+                </Button>
               </div>
               {group.repos.map((repo) => (
                 <div key={repo.repo}>
@@ -308,7 +316,7 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
                       )}
                       aria-label={`New task in ${group.owner}/${repo.repo}`}
                       title={`New task in ${group.owner}/${repo.repo}`}
-                      onClick={() => setAddTaskRepo({ owner: group.owner, repo: repo.repo })}
+                      onClick={() => setAddTaskTarget({ owner: group.owner, repo: repo.repo })}
                     >
                       <Plus />
                     </Button>
@@ -323,9 +331,12 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
 
       <LazyTaskDialog
         mode="create"
-        isOpen={addTaskRepo !== null}
-        onClose={() => setAddTaskRepo(null)}
-        defaultRepo={addTaskRepo ?? undefined}
+        isOpen={addTaskTarget !== null}
+        onClose={() => setAddTaskTarget(null)}
+        defaultRepo={
+          addTaskTarget?.repo ? { owner: addTaskTarget.owner, repo: addTaskTarget.repo } : undefined
+        }
+        defaultOwner={addTaskTarget?.owner}
         onCreated={handleCreated}
       />
 
