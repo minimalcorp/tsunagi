@@ -420,6 +420,8 @@ export async function deleteTask(
   if (!success) {
     throw new TaskServiceError('Failed to delete task', 'INTERNAL_ERROR');
   }
+  // worktree 削除は時間がかかるため、削除中であることを先に通知する（一覧で操作できなくする）
+  options?.io?.emit('task:deleting', { taskId: task.id, deletedAt: new Date().toISOString() });
 
   // 2. worktree削除（失敗してもタスク削除は成功扱い）
   if (task.branch) {
