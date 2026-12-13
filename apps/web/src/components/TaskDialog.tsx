@@ -48,6 +48,8 @@ export interface TaskDialogProps {
   repositories?: Repository[];
   /** Create mode: リポジトリを固定する（列ごとのタスク作成で使用）。指定時は選択不可 */
   defaultRepo?: { owner: string; repo: string };
+  /** Create mode: 作成が完了したタスクを受け取る */
+  onCreated?: (task: Task) => void;
 
   // Edit mode用
   task?: Task;
@@ -142,6 +144,7 @@ export function TaskDialog({
   onClose,
   repositories = [],
   defaultRepo,
+  onCreated,
   task,
   onUpdate,
 }: TaskDialogProps) {
@@ -354,6 +357,8 @@ export function TaskDialog({
           }
 
           toast.dismiss(notificationId);
+          const data = await response.json().catch(() => null);
+          if (data?.data?.task) onCreated?.(data.data.task);
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : 'Unknown error';
           toast.error(notificationId, 'Failed to create task', errorMessage);

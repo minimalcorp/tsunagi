@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   ListX,
   Loader2,
   MessageSquare,
+  Plus,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { useLiveTasks } from '@/hooks/useLiveTasks';
 import { useSidebarTaskList, type SidebarTaskListState } from '@/hooks/useSidebarTaskList';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { LazyTaskDialog } from '@/components/LazyTaskDialog';
 import { Dialog } from '@/components/ui/Dialog';
 import { DialogClose } from '@/components/ui/dialog-primitives';
 import { OwnerAvatar } from './OwnerAvatar';
@@ -126,6 +128,38 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [clearTargets, setClearTargets] = useState<string[] | null>(null);
+  /** 「+」から作成ダイアログを開いた repo */
+  const [addTaskRepo, setAddTaskRepo] = useState<{ owner: string; repo: string } | null>(null);
+  /**
+   * 作成したタスクを一覧に表示して開く。一覧（tasks）に届く前に足すと reconcile で消えるため、
+   * 未着なら届いた時点で開く（作成の通知は socket と API 応答のどちらが先にも届きうる）
+   */
+  const tasksRef = useRef(tasks);
+  useEffect(() => {
+    tasksRef.current = tasks;
+  });
+  const pendingCreatedIdRef = useRef<string | null>(null);
+  const openCreatedTask = useCallback(
+    (taskId: string) => {
+      update((prev) => ({
+        ...prev,
+        shown: prev.shown.includes(taskId) ? prev.shown : [...prev.shown, taskId],
+        hidden: prev.hidden.filter((id) => id !== taskId),
+      }));
+      router.replace(`/tasks/${taskId}`);
+    },
+    [update, router]
+  );
+  useEffect(() => {
+    const taskId = pendingCreatedIdRef.current;
+    if (!taskId || !tasks.some((t) => t.id === taskId)) return;
+    pendingCreatedIdRef.current = null;
+    openCreatedTask(taskId);
+  }, [tasks, openCreatedTask]);
+  const handleCreated = (task: Task) => {
+    if (tasksRef.current.some((t) => t.id === task.id)) openCreatedTask(task.id);
+    else pendingCreatedIdRef.current = task.id;
+  };
 
   // スワイプ操作のヒント: ホバーできる端末では最初にホバーした行、タッチ端末では最初に表示された行で一度だけ
   const canHover = useSyncExternalStore(
@@ -258,9 +292,27 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
               </div>
               {group.repos.map((repo) => (
                 <div key={repo.repo}>
-                  <p className="truncate px-2 pt-2.5 pb-1 font-mono text-[11px] text-muted-foreground">
-                    {repo.repo}
-                  </p>
+                  {/* 上の余白を広く取り、repo 名を下のタスクに寄せる。「+」は -my-1 で行の高さを変えない */}
+                  <div className="group/repo flex items-center gap-1 pt-2.5 pr-0.5 pb-1 pl-2">
+                    <p className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
+                      {repo.repo}
+                    </p>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className={cn(
+                        '-my-1 shrink-0 text-muted-foreground hover:text-foreground',
+                        // hover できない端末では常に表示する
+                        canHover &&
+                          'opacity-0 group-hover/repo:opacity-100 focus-visible:opacity-100'
+                      )}
+                      aria-label={`New task in ${group.owner}/${repo.repo}`}
+                      title={`New task in ${group.owner}/${repo.repo}`}
+                      onClick={() => setAddTaskRepo({ owner: group.owner, repo: repo.repo })}
+                    >
+                      <Plus />
+                    </Button>
+                  </div>
                   <ul className="space-y-0.5">{repo.items.map(renderRow)}</ul>
                 </div>
               ))}
@@ -268,6 +320,14 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
           ))}
         </div>
       )}
+
+      <LazyTaskDialog
+        mode="create"
+        isOpen={addTaskRepo !== null}
+        onClose={() => setAddTaskRepo(null)}
+        defaultRepo={addTaskRepo ?? undefined}
+        onCreated={handleCreated}
+      />
 
       <Dialog
         open={clearTargets !== null}
