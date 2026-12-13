@@ -9,6 +9,8 @@ interface TaskEventCallbacks {
   onTaskCreated: (task: Task, warnings: string[]) => void;
   onTaskUpdated: (task: Task) => void;
   onTaskDeleted: (taskId: string) => void;
+  /** 削除を開始した（worktree の削除が終わると onTaskDeleted が来る） */
+  onTaskDeleting?: (taskId: string, deletedAt: string) => void;
   /** タブの作成・削除（status 購読対象の増減に使う） */
   onTaskTabsChanged?: (task: Task) => void;
   /** 並び替え（1操作で1回）。order が変わったタスクの id と新しい order */
@@ -35,6 +37,9 @@ export function useTaskEvents(callbacks: TaskEventCallbacks) {
     const onDeleted = ({ taskId }: { taskId: string }) => {
       callbacksRef.current.onTaskDeleted(taskId);
     };
+    const onDeleting = ({ taskId, deletedAt }: { taskId: string; deletedAt: string }) => {
+      callbacksRef.current.onTaskDeleting?.(taskId, deletedAt);
+    };
     const onTabsChanged = ({ task }: { task: Task }) => {
       callbacksRef.current.onTaskTabsChanged?.(task);
     };
@@ -45,6 +50,7 @@ export function useTaskEvents(callbacks: TaskEventCallbacks) {
     socket.on('task:created', onCreated);
     socket.on('task:updated', onUpdated);
     socket.on('task:deleted', onDeleted);
+    socket.on('task:deleting', onDeleting);
     socket.on('task:tabs-changed', onTabsChanged);
     socket.on('tasks:reordered', onReordered);
 
@@ -52,6 +58,7 @@ export function useTaskEvents(callbacks: TaskEventCallbacks) {
       socket.off('task:created', onCreated);
       socket.off('task:updated', onUpdated);
       socket.off('task:deleted', onDeleted);
+      socket.off('task:deleting', onDeleting);
       socket.off('task:tabs-changed', onTabsChanged);
       socket.off('tasks:reordered', onReordered);
     };
