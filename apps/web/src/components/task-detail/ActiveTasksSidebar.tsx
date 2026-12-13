@@ -39,6 +39,13 @@ export const AGENT_STATE: Record<
 
 export const IDLE_STATE = { icon: Circle, className: 'text-muted-foreground', label: 'Idle' };
 
+/** 削除中（worktree の削除が終わるまで）。行は操作できない */
+const DELETING_STATE = {
+  icon: Loader2,
+  className: 'text-muted-foreground animate-spin',
+  label: 'Deleting…',
+};
+
 /** 未読マーカー（行左端のバー）の色とラベル。TaskCard と揃える */
 export const UNREAD_MARKER: Record<UnreadKind, { className: string; label: string }> = {
   success: { className: 'bg-unread-success', label: 'Finished, not opened yet' },
@@ -150,10 +157,15 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
 
   const renderRow = (task: Task) => {
     const isCurrent = task.id === currentTaskId;
+    const isDeleting = Boolean(task.deletedAt);
     const agent = agentState(task.tabs);
-    const { icon: Icon, className, label } = agent ? AGENT_STATE[agent] : IDLE_STATE;
+    const {
+      icon: Icon,
+      className,
+      label,
+    } = isDeleting ? DELETING_STATE : agent ? AGENT_STATE[agent] : IDLE_STATE;
     let marker = unreadKind(task);
-    if (isCurrent && marker !== 'waiting') marker = null;
+    if (isDeleting || (isCurrent && marker !== 'waiting')) marker = null;
 
     return (
       <li key={task.id}>
@@ -181,16 +193,22 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
           <button
             type="button"
             onClick={() => router.replace(`/tasks/${task.id}`)}
+            disabled={isDeleting}
             aria-current={isCurrent ? 'page' : undefined}
+            title={isDeleting ? label : undefined}
             className={cn(
               'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-accent',
+              'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent',
               isCurrent && 'bg-accent'
             )}
           >
             <span role="img" aria-label={label} title={label} className="shrink-0">
               <Icon className={cn('size-3.5', className)} />
             </span>
-            <span className="min-w-0 flex-1 truncate text-sm text-foreground" title={task.title}>
+            <span
+              className="min-w-0 flex-1 truncate text-sm text-foreground"
+              title={isDeleting ? undefined : task.title}
+            >
               {task.title}
             </span>
           </button>

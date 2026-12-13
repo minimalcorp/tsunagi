@@ -101,6 +101,9 @@ export function useLiveTasks(callbacks: LiveTasksCallbacks = {}) {
       setTasks((prev) => prev.filter((t) => t.id !== taskId));
       callbacksRef.current.onTaskDeleted?.(taskId, deletedTask);
     },
+    onTaskDeleting: (taskId, deletedAt) => {
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, deletedAt } : t)));
+    },
     onTaskTabsChanged: (changedTask) => {
       // タブの増減を反映 → allTabIds が変わり新しいタブの status 購読が始まる
       setTasks((prev) => prev.map((t) => (t.id === changedTask.id ? changedTask : t)));
