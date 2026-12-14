@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import {
   CheckCircle2,
   Circle,
-  ListX,
   Loader2,
   MessageSquare,
   Plus,
@@ -17,11 +16,8 @@ import { activityKind, unreadKind, type UnreadKind } from '@/lib/agent-status';
 import { groupByOwnerRepo } from '@/lib/sidebar-order';
 import { useLiveTasks } from '@/hooks/useLiveTasks';
 import { useSidebarTaskList, type SidebarTaskListState } from '@/hooks/useSidebarTaskList';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LazyTaskDialog } from '@/components/LazyTaskDialog';
-import { Dialog } from '@/components/ui/Dialog';
-import { DialogClose } from '@/components/ui/dialog-primitives';
 import { OwnerAvatar } from './OwnerAvatar';
 import { SwipeToRemove } from './SwipeToRemove';
 import { cn } from '@/lib/utils';
@@ -127,10 +123,7 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
   const rows = useMemo(() => groups.flatMap((g) => g.repos.flatMap((r) => r.items)), [groups]);
 
   const [openId, setOpenId] = useState<string | null>(null);
-  const [clearTargets, setClearTargets] = useState<string[] | null>(null);
-  /** 「+」から作成ダイアログを開いた repo */
-  // repo を省略すると owner で絞り込んだ状態でリポジトリを選ばせる
-  const [addTaskTarget, setAddTaskTarget] = useState<{ owner: string; repo?: string } | null>(null);
+  const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
   /**
    * 作成したタスクを一覧に表示して開く。一覧（tasks）に届く前に足すと reconcile で消えるため、
    * 未着なら届いた時点で開く（作成の通知は socket と API 応答のどちらが先にも届きうる）
@@ -183,11 +176,6 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
       shown: prev.shown.filter((id) => !ids.includes(id)),
       hidden: [...prev.hidden, ...ids.filter((id) => !prev.hidden.includes(id))],
     }));
-  };
-
-  /** 一括で外す確認ダイアログを開く（対象は開いた時点の全タスク） */
-  const openClearDialog = () => {
-    if (rows.length > 0) setClearTargets(rows.map((t) => t.id));
   };
 
   const renderRow = (task: Task) => {
@@ -257,17 +245,15 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
       {/* 詳細ページのヘッダー（p-4 + h-8 の行 + border）と高さを揃える */}
       <div className="flex h-8 shrink-0 box-content items-center gap-2 border-b border-border bg-card p-4">
         <span className="text-sm font-medium text-foreground">Tasks</span>
-        <Badge variant="secondary">{rows.length}</Badge>
         <Button
           variant="ghost"
           size="icon"
           className="ml-auto text-muted-foreground hover:text-foreground"
-          aria-label="Clear list"
-          title="Clear list"
-          disabled={rows.length === 0}
-          onClick={openClearDialog}
+          aria-label="New task"
+          title="New task"
+          onClick={() => setIsAddTaskOpen(true)}
         >
-          <ListX />
+          <Plus />
         </Button>
       </div>
 
@@ -287,40 +273,13 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
                 <span className="min-w-0 truncate text-xs font-semibold text-foreground">
                   {group.owner}
                 </span>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
-                  aria-label={`New task in ${group.owner}`}
-                  title={`New task in ${group.owner}`}
-                  onClick={() => setAddTaskTarget({ owner: group.owner })}
-                >
-                  <Plus />
-                </Button>
               </div>
               {group.repos.map((repo) => (
                 <div key={repo.repo}>
-                  {/* 上の余白を広く取り、repo 名を下のタスクに寄せる。「+」は -my-1 で行の高さを変えない */}
-                  <div className="group/repo flex items-center gap-1 pt-2.5 pr-0.5 pb-1 pl-2">
-                    <p className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
-                      {repo.repo}
-                    </p>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className={cn(
-                        '-my-1 shrink-0 text-muted-foreground hover:text-foreground',
-                        // hover できない端末では常に表示する
-                        canHover &&
-                          'opacity-0 group-hover/repo:opacity-100 focus-visible:opacity-100'
-                      )}
-                      aria-label={`New task in ${group.owner}/${repo.repo}`}
-                      title={`New task in ${group.owner}/${repo.repo}`}
-                      onClick={() => setAddTaskTarget({ owner: group.owner, repo: repo.repo })}
-                    >
-                      <Plus />
-                    </Button>
-                  </div>
+                  {/* 上の余白を広く取り、repo 名を下のタスクに寄せる */}
+                  <p className="truncate pt-2.5 pr-2 pb-1 pl-2 font-mono text-[11px] text-muted-foreground">
+                    {repo.repo}
+                  </p>
                   <ul className="space-y-0.5">{repo.items.map(renderRow)}</ul>
                 </div>
               ))}
@@ -331,48 +290,10 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
 
       <LazyTaskDialog
         mode="create"
-        isOpen={addTaskTarget !== null}
-        onClose={() => setAddTaskTarget(null)}
-        defaultRepo={
-          addTaskTarget?.repo ? { owner: addTaskTarget.owner, repo: addTaskTarget.repo } : undefined
-        }
-        defaultOwner={addTaskTarget?.owner}
+        isOpen={isAddTaskOpen}
+        onClose={() => setIsAddTaskOpen(false)}
         onCreated={handleCreated}
       />
-
-      <Dialog
-        open={clearTargets !== null}
-        onOpenChange={(details) => !details.open && setClearTargets(null)}
-        title="Clear list"
-        maxWidth="md"
-        showCloseButton={false}
-      >
-        <div className="space-y-4">
-          <p className="text-foreground">
-            Remove {clearTargets?.length} task{clearTargets?.length === 1 ? '' : 's'} from this
-            list?
-          </p>
-          <p className="text-sm text-muted-foreground">
-            The tasks themselves are not deleted. Removed tasks stay hidden until you show them
-            again from the task page.
-          </p>
-          <div className="flex justify-end gap-2 pt-2">
-            <DialogClose render={<Button variant="outline" className="cursor-pointer" />}>
-              Cancel
-            </DialogClose>
-            <Button
-              variant="destructive"
-              className="cursor-pointer"
-              onClick={() => {
-                if (clearTargets) removeTasks(clearTargets);
-                setClearTargets(null);
-              }}
-            >
-              Clear
-            </Button>
-          </div>
-        </div>
-      </Dialog>
     </aside>
   );
 }

@@ -48,10 +48,8 @@ export interface TaskDialogProps {
   // Create mode用
   /** Create mode: 選べるリポジトリ。省略時は開いた時に取得する */
   repositories?: Repository[];
-  /** Create mode: 最初に選んでおくリポジトリ（列・サイドバーの repo からの作成で使用）。後から変更できる */
+  /** Create mode: 最初に選んでおくリポジトリ（列の repo からの作成で使用）。後から変更できる */
   defaultRepo?: { owner: string; repo: string };
-  /** Create mode: 最初に owner で絞り込んでおく（サイドバーの owner からの作成で使用） */
-  defaultOwner?: string;
   /** Create mode: 作成が完了したタスクを受け取る */
   onCreated?: (task: Task) => void;
 
@@ -148,7 +146,6 @@ export function TaskDialog({
   onClose,
   repositories: repositoriesProp,
   defaultRepo,
-  defaultOwner: defaultOwnerProp,
   onCreated,
   task,
   onUpdate,
@@ -475,16 +472,14 @@ export function TaskDialog({
               Repository *
             </label>
             <RepositoryCombobox
-              // 開くたびに初期値（owner の絞り込み・選択中の repo）から作り直す
-              key={`${isOpen}:${initialRepo}:${defaultOwnerProp ?? ''}`}
+              // 開くたびに初期値（選択中の repo）から作り直す
+              key={`${isOpen}:${initialRepo}`}
               id="task-dialog-repository"
               inputRef={repoInputRef}
               repositories={repositories}
               value={combinedRepo}
               onChange={handleRepositoryChange}
               defaultValue={initialRepo}
-              defaultOwner={defaultOwner ?? defaultOwnerProp}
-              defaultOpen={!initialRepo && !!defaultOwnerProp}
               disabled={isLoading}
             />
           </div>

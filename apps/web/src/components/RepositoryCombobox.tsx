@@ -33,10 +33,6 @@ export interface RepositoryComboboxProps {
   onChange: (value: string) => void;
   /** マウント時に選ばれている `owner/repo`（入力欄と owner の chip の初期表示に使う） */
   defaultValue?: string;
-  /** マウント時の owner 絞り込み。defaultValue があればその owner が優先される */
-  defaultOwner?: string;
-  /** マウント時に候補を開いておく */
-  defaultOpen?: boolean;
   disabled?: boolean;
   id?: string;
   inputRef?: RefObject<HTMLInputElement | null>;
@@ -52,19 +48,17 @@ export function RepositoryCombobox({
   value,
   onChange,
   defaultValue = '',
-  defaultOwner,
-  defaultOpen = false,
   disabled = false,
   id,
   inputRef,
 }: RepositoryComboboxProps) {
   const [ownerScope, setOwnerScope] = useState<string | null>(() =>
-    defaultValue ? splitKey(defaultValue).owner : (defaultOwner ?? null)
+    defaultValue ? splitKey(defaultValue).owner : null
   );
   const [inputValue, setInputValue] = useState(() =>
     defaultValue ? splitKey(defaultValue).repo : ''
   );
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(false);
   const localInputRef = useRef<HTMLInputElement>(null);
   const resolvedInputRef = inputRef ?? localInputRef;
 
