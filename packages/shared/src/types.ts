@@ -271,10 +271,24 @@ export interface ClaudeTuiSettings {
   fullscreen: boolean;
 }
 
-/** Space の設定 */
-export interface SpaceSettings {
-  /** 削除時に確認ダイアログを出すか（「次回から確認しない」で false になる） */
-  confirmDelete: boolean;
+/** Space のディレクトリごと削除できるか */
+export interface SpaceDirectoryCheck {
+  /**
+   * ディレクトリごと削除できない理由（消せるなら無し）。
+   * missing: 存在しない / moved: 作成時と別の場所を指している / protected: ホームや tsunagi のデータを含む
+   */
+  blocked?: 'missing' | 'moved' | 'protected';
+  /** 削除すると失われる git の変更の件数（git 管理外・判定できない時は無し） */
+  git?: { uncommitted: number; unpushed: number };
+}
+
+/** Space を削除する前の確認 */
+export interface SpaceDeleteCheck {
+  /** 実行中（running / waiting）のタブ。あれば削除できない */
+  busyTabs: (Pick<Tab, 'mode'> & { tabId: string; name: string | null; autoName: string | null })[];
+  /** このディレクトリの中にある他の Space（孫以下も含む）。あれば削除できない */
+  childSpaces: Pick<Space, 'id' | 'title' | 'path'>[];
+  directory: SpaceDirectoryCheck;
 }
 
 // API Request/Response型

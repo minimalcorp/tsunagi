@@ -3,11 +3,11 @@ import type { Server as SocketIOServer } from 'socket.io';
 import {
   SpaceServiceError,
   changeSpacePath,
+  checkSpaceDeletion,
   createSpace,
   deleteSpace,
   directoryExists,
   getSpace,
-  listBusyTabs,
   listSpaces,
   markSpaceRead,
   recreateSpaceDirectory,
@@ -31,6 +31,9 @@ const ERROR_STATUS: Record<SpaceServiceError['code'], number> = {
   INVALID_STATUS: 400,
   INVALID_TITLE: 400,
   AGENT_RUNNING: 409,
+  HAS_CHILD_SPACES: 409,
+  DIRECTORY_NOT_REMOVABLE: 409,
+  DIRECTORY_REMOVE_FAILED: 500,
   IDENTIFIER_REQUIRED: 400,
   TASK_SESSION: 400,
 };
@@ -133,25 +136,29 @@ export async function spacesRoutes(fastify: FastifyInstance) {
     }
   });
 
-  // GET /spaces/:id/busy - 実行中（running / waiting で PTY が生きている）のタブ。削除の確認前に使う
-  fastify.get<{ Params: { id: string } }>('/spaces/:id/busy', async (request, reply) => {
+  // GET /spaces/:id/delete-check - 削除の確認前に、削除できない理由とディレクトリの状態を返す
+  fastify.get<{ Params: { id: string } }>('/spaces/:id/delete-check', async (request, reply) => {
     try {
-      const busyTabs = await listBusyTabs(request.params.id);
-      return reply.status(200).send({ data: { busyTabs } });
+      return reply.status(200).send({ data: await checkSpaceDeletion(request.params.id) });
     } catch (error) {
-      return handleError(reply, error, 'GET /spaces/:id/busy error');
+      return handleError(reply, error, 'GET /spaces/:id/delete-check error');
     }
   });
 
-  // DELETE /spaces/:id - 論理削除（ディレクトリは残す）。実行中の agent がいれば 409
-  fastify.delete<{ Params: { id: string } }>('/spaces/:id', async (request, reply) => {
-    try {
-      await deleteSpace({ id: request.params.id }, { io });
-      return reply.status(200).send({ data: { success: true } });
-    } catch (error) {
-      return handleError(reply, error, 'DELETE /spaces/:id error');
+  // DELETE /spaces/:id?directory=true - 論理削除。directory=true の時だけディレクトリも中身ごと消す。
+  // 実行中の agent がいる・中に別の Space があれば 409
+  fastify.delete<{ Params: { id: string }; Querystring: { directory?: string } }>(
+    '/spaces/:id',
+    async (request, reply) => {
+      try {
+        const deleteDirectory = request.query.directory === 'true';
+        await deleteSpace({ id: request.params.id }, { deleteDirectory }, { io });
+        return reply.status(200).send({ data: { success: true } });
+      } catch (error) {
+        return handleError(reply, error, 'DELETE /spaces/:id error');
+      }
     }
-  });
+  );
 
   // PUT /spaces/:id/path - ディレクトリが見つからない時のパス変更
   fastify.put<{ Params: { id: string }; Body: { path?: unknown } }>(

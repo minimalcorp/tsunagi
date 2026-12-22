@@ -33,7 +33,7 @@ async function realpathOr(p: string): Promise<string> {
 }
 
 /** tsunagi のデータディレクトリ（worktree の置き場所を含む）。実体パスで返す */
-async function tsunagiRoots(): Promise<{ workspaces: string; data: string[] }> {
+export async function tsunagiRoots(): Promise<{ workspaces: string; data: string[] }> {
   const data = [...new Set([path.join(os.homedir(), '.tsunagi'), getTsunagiDataDir()])];
   return {
     workspaces: await realpathOr(WORKSPACES_ROOT),

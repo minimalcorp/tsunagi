@@ -47,7 +47,7 @@ function AgentCounts({ space }: { space: Space }) {
 
 /**
  * /spaces 左の Space 一覧。全 Space をタイトル順に並べる（状態では並べ替えない）。
- * 左スワイプは Space の削除（ディレクトリは残る）
+ * 左スワイプは Space の削除（範囲は確認モーダルで選ぶ）
  */
 export function SpacesSidebar({
   spaces,

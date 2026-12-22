@@ -21,7 +21,7 @@ run Claude Code, Codex, OpenCode, or a terminal in tabs, just like a task.
 | ----------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
 | Working place           | A git worktree created for the task                      | The directory you choose (existing, new, or temporary) |
 | git                     | Required (a cloned repository)                           | Optional. The branch is shown in the header if any     |
-| Delete                  | Also deletes the worktree and branch                     | **Keeps the directory**. Only tabs and history go      |
+| Delete                  | Also deletes the worktree and branch                     | Tabs and history. **You choose** about the directory   |
 | Status                  | `backlog` → `planning` → `coding` → `reviewing` → `done` | Same. Agents update it the same way as for tasks       |
 | Environment / profiles  | Global → owner → repository                              | Global only                                            |
 | Rebase, PRs, reordering | Yes                                                      | No                                                     |
@@ -79,12 +79,20 @@ comes first. Unlike tasks, Spaces cannot be removed from the list.
 Swipe a row from right to left (<kbd>Trash2</kbd>) or choose **Delete** in the
 menu.
 
-- The directory and its files are kept. Tabs and edit history are deleted
-- Check **次回から確認しない** (don't ask again) in the confirmation to delete
-  without asking next time. Turn it back on with **Space 削除時に確認する** in
-  **Settings → Spaces**
+The confirmation asks what to delete every time. Tabs and edit history are
+deleted either way.
+
+| Scope                                              | What happens                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Space だけ削除** (Space only)                    | The directory and its files are kept (selected by default)                                                                            |
+| **ディレクトリごと削除** (Space and its directory) | Permanently deletes the directory and everything in it. **This cannot be undone**. Uncommitted changes and unpushed commits are shown |
+
+- A directory that contains your home directory or tsunagi data cannot be
+  deleted with the Space
+- A Space cannot be deleted at all while other Spaces exist inside it. They are
+  listed so you can delete them first
 - A Space cannot be deleted while an agent in it is running or waiting for
-  input (even when confirmation is turned off)
+  input
 
 ## When the directory is missing
 
