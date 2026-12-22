@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Tab } from '@minimalcorp/tsunagi-shared';
 import type { TabCreateOptions } from '@/components/TerminalPanel';
 import { apiUrl } from '@/lib/api-url';
+import { loadLastActiveTab, saveLastActiveTab } from '@/lib/last-active-tab';
 import { ownerApiPath, type TabOwner } from '@/lib/tab-owner';
 import { subscribeOpenTab } from '@/lib/notifications/open-tab';
 import { useToast } from '@/hooks/useToast';
@@ -22,7 +23,7 @@ export function useOwnerTabs(owner: Pick<TabOwner, 'kind' | 'id'>, requestedTabI
 
   /**
    * サーバーから受け取ったタブ一覧で置き換える。選択中のタブが無ければ（開いた直後・消された）、
-   * 指定のタブ、無ければ先頭を選ぶ
+   * 指定のタブ、前回選択していたタブ、先頭の順で選ぶ
    */
   const replaceTabs = useCallback(
     (nextTabs: Tab[]) => {
@@ -31,11 +32,18 @@ export function useOwnerTabs(owner: Pick<TabOwner, 'kind' | 'id'>, requestedTabI
       setTabs(nextTabs);
       setActiveTabId((current) => {
         if (exists(current)) return current;
-        return exists(requestedTabId) ? requestedTabId : nextTabs[0]?.tab_id;
+        if (exists(requestedTabId)) return requestedTabId;
+        const lastTabId = loadLastActiveTab({ kind, id });
+        return exists(lastTabId) ? lastTabId : nextTabs[0]?.tab_id;
       });
     },
-    [requestedTabId]
+    [requestedTabId, kind, id]
   );
+
+  // 他の Task / Space から戻ってきた時に同じタブを開けるよう、選択中のタブを覚えておく
+  useEffect(() => {
+    if (activeTabId) saveLastActiveTab({ kind, id }, activeTabId);
+  }, [kind, id, activeTabId]);
 
   // 通知のクリック: この Task / Space を開いたままなら、URL を変えずにタブだけ切り替える。
   // 通知の後に閉じたタブなら、今のタブのままにする
