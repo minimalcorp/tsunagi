@@ -1,9 +1,19 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import type { Space, SpacePathValidation } from '@minimalcorp/tsunagi-shared';
+import type {
+  Space,
+  SpaceDeleteCheck,
+  SpacePathValidation,
+  Tab,
+} from '@minimalcorp/tsunagi-shared';
 import * as spaceRepo from '../repositories/space.js';
 import * as tabRepo from '../repositories/tab.js';
 import { prisma } from '../db.js';
+import {
+  checkSpaceDirectory,
+  isDirectoryRemovable,
+  removeSpaceDirectory,
+} from '../space-directory.js';
 import { isInside, validateSpacePath } from '../space-path.js';
 import { ptyManager } from '../../pty-manager.js';
 import { findBusyTabs, type IOEmitter } from './tab-owner.js';
@@ -11,7 +21,7 @@ import { withOwnerLock } from '../owner-lock.js';
 
 /**
  * Space（任意のディレクトリを起点にした作業単位）の操作。
- * Task と違い worktree を持たない。削除してもディレクトリは残す。
+ * Task と違い worktree を持たない。ディレクトリは、削除時に指定された時だけ消す。
  * Socket.IO の通知は space:* イベント（ボードの task:* と混ぜない）
  */
 
@@ -34,6 +44,9 @@ export class SpaceServiceError extends Error {
       | 'INVALID_STATUS'
       | 'INVALID_TITLE'
       | 'AGENT_RUNNING'
+      | 'HAS_CHILD_SPACES'
+      | 'DIRECTORY_NOT_REMOVABLE'
+      | 'DIRECTORY_REMOVE_FAILED'
       | 'IDENTIFIER_REQUIRED'
       | 'TASK_SESSION',
     /** INVALID_PATH の時の判定結果 */
@@ -279,7 +292,7 @@ export async function recreateSpaceDirectory(
 /** 実行中（running / waiting で PTY が生きている）のタブ。表示用のラベル付き */
 type BusyTab = {
   tabId: string;
-  mode: string;
+  mode: Tab['mode'];
   name: string | null;
   autoName: string | null;
   label: string;
@@ -289,15 +302,33 @@ async function busyTabLabels(space: Space): Promise<BusyTab[]> {
   const busy = await findBusyTabs({ kind: 'space', id: space.id });
   return busy.map((tab) => ({
     tabId: tab.tabId,
-    mode: tab.mode,
+    mode: tab.mode as Tab['mode'],
     name: tab.name ?? null,
     autoName: tab.autoName ?? null,
     label: tab.name ?? tab.autoName ?? tab.mode,
   }));
 }
 
-export async function listBusyTabs(id: string): Promise<BusyTab[]> {
-  return busyTabLabels(await requireSpace({ id }));
+/** このディレクトリの中にある他の Space（孫以下も含む。パス順） */
+async function findChildSpaces(space: Space): Promise<Space[]> {
+  return (await spaceRepo.getSpaces())
+    .filter((other) => other.id !== space.id && isInside(other.path, space.path))
+    .sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** 削除の確認前に使う: 削除できない理由（実行中のタブ・中の Space）とディレクトリの状態 */
+export async function checkSpaceDeletion(id: string): Promise<SpaceDeleteCheck> {
+  const space = await requireSpace({ id });
+  const [busyTabs, children, directory] = await Promise.all([
+    busyTabLabels(space),
+    findChildSpaces(space),
+    checkSpaceDirectory(space.path),
+  ]);
+  return {
+    busyTabs: busyTabs.map(({ tabId, mode, name, autoName }) => ({ tabId, mode, name, autoName })),
+    childSpaces: children.map(({ id, title, path }) => ({ id, title, path })),
+    directory,
+  };
 }
 
 /** 実行中の agent がいれば AGENT_RUNNING（action: 拒否した操作。メッセージに使う） */
@@ -314,11 +345,13 @@ async function assertNotBusy(space: Space, action: 'delete' | 'change-path'): Pr
 }
 
 /**
- * Space を削除する（論理削除）。ディレクトリは残し、タブ・編集履歴を消して PTY を止める。
- * 実行中の agent がいれば拒否する
+ * Space を削除する（論理削除）。タブ・編集履歴を消して PTY を止める。
+ * deleteDirectory の時だけディレクトリも中身ごと消す（元に戻せない）。
+ * 実行中の agent がいる・中に別の Space があれば拒否する
  */
 export async function deleteSpace(
   identifier: SpaceIdentifier,
+  { deleteDirectory }: { deleteDirectory: boolean },
   options?: SpaceServiceOptions
 ): Promise<void> {
   const target = await requireSpace(identifier);
@@ -327,6 +360,33 @@ export async function deleteSpace(
   await withOwnerLock({ kind: 'space', id: target.id }, async () => {
     const space = await requireSpace({ id: target.id });
     await assertNotBusy(space, 'delete');
+    const children = await findChildSpaces(space);
+    if (children.length > 0) {
+      throw new SpaceServiceError(
+        `"${space.title}" contains other Spaces (${children.map((c) => c.title).join(', ')}). Delete them first.`,
+        'HAS_CHILD_SPACES'
+      );
+    }
+    if (deleteDirectory) {
+      if (!(await isDirectoryRemovable(space.path))) {
+        throw new SpaceServiceError(
+          `The directory cannot be deleted: ${space.path}`,
+          'DIRECTORY_NOT_REMOVABLE'
+        );
+      }
+      // 先にディレクトリを消す。失敗したら Space を残し、やり直せるようにする
+      for (const tab of space.tabs) ptyManager.deleteSession(tab.tab_id);
+      try {
+        await removeSpaceDirectory(space.path);
+      } catch (error) {
+        throw new SpaceServiceError(
+          `Failed to delete the directory (some files may already be gone): ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+          'DIRECTORY_REMOVE_FAILED'
+        );
+      }
+    }
     const tabIds = await spaceRepo.deleteSpace(space.id);
     if (!tabIds) throw new SpaceServiceError('Space not found', 'SPACE_NOT_FOUND');
     for (const tabId of tabIds) ptyManager.deleteSession(tabId);
