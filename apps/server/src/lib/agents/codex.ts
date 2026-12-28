@@ -189,7 +189,7 @@ async function writeLauncher(): Promise<string> {
   const script = `#!/bin/sh
 # usage: launch-codex.sh [<codex-session-id>]
 session_id=$1
-# 作業フォルダの信頼確認を出さない（Claude の --dangerously-skip-permissions と揃える）。
+# 作業フォルダの信頼確認を出さない。
 # -c のキーはドットで区切られパスを書けないため、projects をインラインテーブルで渡す
 cwd_key=$(pwd -P | sed 's/[\\\\"]/\\\\&/g')
 set -- ${args.join(' \\\n  ')} \\
