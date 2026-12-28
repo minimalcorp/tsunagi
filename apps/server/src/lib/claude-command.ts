@@ -8,6 +8,9 @@ import { getStateDir } from './data-path.js';
  */
 const TASK_TOOLS = 'TaskCreate,TaskGet,TaskUpdate,TaskList';
 
+/** auto mode で起動する。bypass permissions は Shift+Tab で切り替えられるよう選択肢にだけ残す */
+const PERMISSION_ARGS = '--permission-mode auto --allow-dangerously-skip-permissions';
+
 /**
  * claude の起動スクリプトを書き出し、そのパスを返す。`sh <script> <session-id>` で起動し、
  * 既存セッションがあれば resume、なければ新規作成する。
@@ -18,8 +21,8 @@ async function writeLauncher(): Promise<string> {
   const script = `#!/bin/sh
 # usage: launch-claude.sh <session-id>
 session_id=$1
-claude --dangerously-skip-permissions --allowedTools ${TASK_TOOLS} --resume "$session_id" 2>/dev/null ||
-  exec claude --dangerously-skip-permissions --allowedTools ${TASK_TOOLS} --session-id "$session_id"
+claude ${PERMISSION_ARGS} --allowedTools ${TASK_TOOLS} --resume "$session_id" 2>/dev/null ||
+  exec claude ${PERMISSION_ARGS} --allowedTools ${TASK_TOOLS} --session-id "$session_id"
 `;
   const file = path.join(getStateDir(), 'launch-claude.sh');
   await writeFileAtomic(file, script);

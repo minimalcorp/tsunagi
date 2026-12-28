@@ -35,7 +35,7 @@ Codex has no equivalent of Claude Code plugins, so Tsunagi passes the following 
 | skill       | The Codex version of `tsunagi-task`, passed as `developer_instructions`       |
 | subagent    | `tsunagi-task-curator` for reordering and triage, passed as an agent role     |
 
-Like `--dangerously-skip-permissions` in Claude Code tabs, Codex runs with `--dangerously-bypass-approvals-and-sandbox` (no approvals, no sandbox). The task's worktree is passed as trusted, so the folder trust prompt is skipped. Because settings are passed with `-c`, Codex shows a startup warning that it runs without the shared background server; this is expected.
+Unlike Claude Code tabs, which start in auto mode, Codex runs with `--dangerously-bypass-approvals-and-sandbox` (no approvals, no sandbox). The task's worktree is passed as trusted, so the folder trust prompt is skipped. Because settings are passed with `-c`, Codex shows a startup warning that it runs without the shared background server; this is expected.
 
 ## Resuming conversations
 

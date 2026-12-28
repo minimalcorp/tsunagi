@@ -35,7 +35,7 @@ Codex には Claude Code のプラグインに当たる仕組みがないため�
 | skill      | `tsunagi-task` の Codex 向けの本文を `developer_instructions` として渡す          |
 | subagent   | 並び替え・棚卸し用の `tsunagi-task-curator` を agent role として渡す              |
 
-権限は Claude Code タブの `--dangerously-skip-permissions` と同じく、`--dangerously-bypass-approvals-and-sandbox`（承認なし・サンドボックスなし）で起動します。タスクの worktree は信頼済みとして渡すため、フォルダの信頼確認は出ません。`-c` で設定を渡すため、起動時に「共有のバックグラウンドサーバーを使わずに起動した」という warning が出ますが、想定どおりです。
+権限は、auto mode で起動する Claude Code タブと異なり、`--dangerously-bypass-approvals-and-sandbox`（承認なし・サンドボックスなし）で起動します。タスクの worktree は信頼済みとして渡すため、フォルダの信頼確認は出ません。`-c` で設定を渡すため、起動時に「共有のバックグラウンドサーバーを使わずに起動した」という warning が出ますが、想定どおりです。
 
 ## 会話の再開
 
