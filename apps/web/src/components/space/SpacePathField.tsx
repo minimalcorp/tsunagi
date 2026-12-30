@@ -16,7 +16,6 @@ import type { SpacePathValidation } from '@minimalcorp/tsunagi-shared';
 import { apiUrl } from '@/lib/api-url';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { STATUS_STYLES } from '@/components/planner/TaskCard';
 import { cn } from '@/lib/utils';
 import {
   ancestorSpaces,
@@ -322,7 +321,21 @@ function PathCheckMessage({
   const { validation } = check;
 
   const warnings = validation.warnings.map((warning) =>
-    warning.kind === 'nested' ? (
+    warning.kind === 'managed-task' ? (
+      <Message key="managed-task" icon={AlertTriangle} tone="warning">
+        <p>
+          Task「{warning.task.title}」の worktree です。Task を Delete すると、この Space
+          のディレクトリも消えます。
+        </p>
+        <Link
+          href={`/tasks/${warning.task.id}`}
+          className="inline-flex items-center gap-1 text-primary hover:underline"
+        >
+          Open task
+          <ArrowRight className="size-3" />
+        </Link>
+      </Message>
+    ) : warning.kind === 'nested' ? (
       <Message key="nested" icon={AlertTriangle} tone="warning">
         <p>
           他の Space と入れ子になります。同じファイルを複数の agent が編集する可能性があります。
@@ -370,39 +383,6 @@ function PathCheckMessage({
           </Message>
           {warnings}
         </>
-      );
-    case 'managed-task':
-      return (
-        <Message icon={Ban} tone="error">
-          <p>
-            このディレクトリは tsunagi の Task が管理する worktree なので、Space にはできません。
-          </p>
-          {validation.task && (
-            <div className="flex items-center gap-2 rounded-md border border-border bg-card p-2 text-foreground">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{validation.task.title}</p>
-                <p className="flex items-center gap-1 truncate text-muted-foreground">
-                  {validation.task.owner}/{validation.task.repo} · {validation.task.branch}
-                  <span
-                    className={cn(
-                      'rounded px-1.5 py-0.5 text-[0.65rem]',
-                      STATUS_STYLES[validation.task.status]
-                    )}
-                  >
-                    {validation.task.status}
-                  </span>
-                </p>
-              </div>
-              <Link
-                href={`/tasks/${validation.task.id}`}
-                className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline"
-              >
-                Open task
-                <ArrowRight className="size-3" />
-              </Link>
-            </div>
-          )}
-        </Message>
       );
     case 'managed-repo':
       return (

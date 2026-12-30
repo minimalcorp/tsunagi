@@ -1,6 +1,5 @@
 import type { AgentAuthStatus } from '@minimalcorp/tsunagi-shared';
 import { buildClaudeCommand } from '../claude-command.js';
-import { ensureClaudeOnboardingCompleted } from '../claude-config-guard.js';
 import { TODO_TOOL_NAMES, applyToolToTodos } from '../tab-todos.js';
 import { agentCliEnv, runAgentCli } from './cli.js';
 import { claudeEditedPaths } from './edited-paths.js';
@@ -82,17 +81,6 @@ export const claudeAdapter: ProfileAgentAdapter = {
   // CLAUDE_CODE_PLUGIN_DIRS に対応した最初のバージョン（apps/cli の起動チェックと同じ）
   minVersion: [2, 1, 280],
   profile: claudeProfile,
-
-  /**
-   * claude logout で .claude.json の hasCompletedOnboarding がリセットされていると、次回 claude 起動時に
-   * オンボーディングウィザードが表示され --resume/--session-id を前提にした自動起動フローが止まるため補正する。
-   * 対象はタブが使う Claude プロファイルの設定ディレクトリ
-   */
-  async prepareLaunch(env) {
-    // PTY は外側 Terminal の環境を継承するため、プロファイル未指定なら外側の CLAUDE_CONFIG_DIR に従う
-    const configDir = env.CLAUDE_CONFIG_DIR ?? process.env.CLAUDE_CONFIG_DIR;
-    await ensureClaudeOnboardingCompleted(configDir);
-  },
 
   async buildCommand(tabId) {
     return buildClaudeCommand(tabId);

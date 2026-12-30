@@ -1,11 +1,14 @@
 'use client';
 
-import { Columns2, SquarePen, SquareTerminal, type LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
+import { Columns2, SquarePen, SquareTerminal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { TaskViewMode } from '@/hooks/useTaskViewMode';
 import { cn } from '@/lib/utils';
 
-const OPTIONS: { mode: TaskViewMode; label: string; icon: LucideIcon }[] = [
+type ToggleIcon = ComponentType<{ className?: string }>;
+
+const OPTIONS: { mode: TaskViewMode; label: string; icon: ToggleIcon }[] = [
   { mode: 'terminal', label: 'Terminal only', icon: SquareTerminal },
   { mode: 'split', label: 'Terminal and editor', icon: Columns2 },
   { mode: 'editor', label: 'Editor only', icon: SquarePen },
@@ -15,9 +18,19 @@ interface TaskViewModeToggleProps {
   mode: TaskViewMode;
   canSplit: boolean;
   onChange: (mode: TaskViewMode) => void;
+  /** ボタンの大きさ。他の小さいボタンと並べるときは icon-xs */
+  size?: 'icon-xs' | 'icon-lg';
+  /** 端末で動くものが決まっている画面では、そのアイコンと名前を出す */
+  terminal?: { label: string; Icon: ToggleIcon };
 }
 
-export function TaskViewModeToggle({ mode, canSplit, onChange }: TaskViewModeToggleProps) {
+export function TaskViewModeToggle({
+  mode,
+  canSplit,
+  onChange,
+  size = 'icon-xs',
+  terminal,
+}: TaskViewModeToggleProps) {
   const options = canSplit ? OPTIONS : OPTIONS.filter((option) => option.mode !== 'split');
   return (
     <div
@@ -25,23 +38,28 @@ export function TaskViewModeToggle({ mode, canSplit, onChange }: TaskViewModeTog
       role="group"
       aria-label="View mode"
     >
-      {options.map(({ mode: value, label, icon: Icon }) => (
-        <Button
-          key={value}
-          variant="ghost"
-          size="icon-xs"
-          title={label}
-          aria-label={label}
-          aria-pressed={mode === value}
-          onClick={() => onChange(value)}
-          className={cn(
-            'rounded-none first:rounded-l-md last:rounded-r-md',
-            mode === value ? 'bg-accent text-foreground' : 'text-muted-foreground'
-          )}
-        >
-          <Icon className="size-3.5" />
-        </Button>
-      ))}
+      {options.map(({ mode: value, ...option }) => {
+        const custom = value === 'terminal' ? terminal : undefined;
+        const label = custom?.label ?? option.label;
+        const Icon = custom?.Icon ?? option.icon;
+        return (
+          <Button
+            key={value}
+            variant="ghost"
+            size={size}
+            title={label}
+            aria-label={label}
+            aria-pressed={mode === value}
+            onClick={() => onChange(value)}
+            className={cn(
+              'rounded-none first:rounded-l-md last:rounded-r-md',
+              mode === value ? 'bg-accent text-foreground' : 'text-muted-foreground'
+            )}
+          >
+            <Icon className={size === 'icon-xs' ? 'size-3.5' : 'size-4'} />
+          </Button>
+        );
+      })}
     </div>
   );
 }

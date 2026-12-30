@@ -4,11 +4,7 @@ import * as http from 'node:http';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import openBrowser from 'open';
-import {
-  assertAgentCliAvailable,
-  getPluginDir,
-  removeLegacyPluginInstall,
-} from './plugin-lifecycle.js';
+import { checkAgentClis, removeLegacyPluginInstall, stagePlugin } from './plugin-lifecycle.js';
 import {
   isAutoUpdateEnabled,
   isEntryOutdated,
@@ -152,7 +148,7 @@ runAutoMigrate();
 // ---------------------------------------------------------------------------
 // Phase 2: Plugin lifecycle
 // ---------------------------------------------------------------------------
-if (assertAgentCliAvailable().claude) removeLegacyPluginInstall();
+if (checkAgentClis().claude) removeLegacyPluginInstall();
 
 // ---------------------------------------------------------------------------
 // Docs static file server
@@ -268,7 +264,7 @@ const fastifyChild: ChildProcess = spawn(process.execPath, [FASTIFY_ENTRY_JS], {
     TSUNAGI_SERVER_PORT: PORT,
     TSUNAGI_NEXT_PORT: NEXT_PORT,
     // PTY の CLAUDE_CODE_PLUGIN_DIRS に渡す（apps/server/src/pty-manager.ts）
-    TSUNAGI_PLUGIN_DIR: getPluginDir(),
+    TSUNAGI_PLUGIN_DIR: stagePlugin(),
     ...(packageVersion ? { TSUNAGI_VERSION: packageVersion } : {}),
   },
 });

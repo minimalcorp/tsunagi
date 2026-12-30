@@ -86,8 +86,8 @@ export interface AgentAdapter {
   profile?: AgentProfileSpec;
   /** 追加の環境変数（DB の環境変数より後に適用する）。無いエージェントは省略する */
   resolveLaunchEnv?(): Promise<AgentLaunchEnv>;
-  /** 起動前の補正（設定ファイルの修正など）。env は PTY に渡す環境変数 */
-  prepareLaunch(env: Record<string, string>): Promise<void>;
+  /** 起動前の準備（tsunagi が持つ起動用ファイルの用意など）。env は PTY に渡す環境変数。無いエージェントは省略する */
+  prepareLaunch?(env: Record<string, string>): Promise<void>;
   /** PTY に書き込む起動コマンド（既存セッションがあれば resume） */
   buildCommand(tabId: string): Promise<string>;
   /** hook の受信内容を正規化する。状態遷移に関係しないイベントは null */

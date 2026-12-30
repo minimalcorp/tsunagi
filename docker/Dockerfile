@@ -7,12 +7,22 @@ RUN apt-get update && apt-get install -y \
     openssh-client \
     ca-certificates \
     git \
+    git-lfs \
     curl \
     wget \
     vim \
     less \
     locales \
     && rm -rf /var/lib/apt/lists/*
+
+# GitHub CLI（Orgs の repo 一覧・clone）。公式の apt リポジトリから入れる
+RUN mkdir -p -m 755 /etc/apt/keyrings && \
+    curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+      -o /etc/apt/keyrings/githubcli-archive-keyring.gpg && \
+    chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg && \
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+      > /etc/apt/sources.list.d/github-cli.list && \
+    apt-get update && apt-get install -y gh && rm -rf /var/lib/apt/lists/*
 
 RUN sed -i -e 's/# ja_JP.UTF-8 UTF-8/ja_JP.UTF-8 UTF-8/' /etc/locale.gen && \
     sed -i -e 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen && \
@@ -63,5 +73,4 @@ RUN curl -fsSL https://claude.ai/install.sh | bash
 ENV PATH="/home/node/.local/bin:$PATH"
 
 RUN mkdir -p /home/node/.claude && \
-    echo '{"hasCompletedOnboarding": true}' > /home/node/.claude.json && \
-    echo '{"permissions": {"defaultMode": "bypassPermissions"}}' > /home/node/.claude/settings.json
+    printf '[include]\n\tpath = ~/.gitconfig-host\n' > /home/node/.gitconfig

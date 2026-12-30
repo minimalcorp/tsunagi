@@ -1,10 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
-import {
-  assertAgentCliAvailable,
-  getPluginDir,
-  removeLegacyPluginInstall,
-} from './plugin-lifecycle.js';
+import { checkAgentClis, getPluginDir, removeLegacyPluginInstall } from './plugin-lifecycle.js';
 
 /**
  * Development wrapper:
@@ -22,7 +18,7 @@ if (mode !== 'dev' && mode !== 'start') {
   process.exit(1);
 }
 
-if (assertAgentCliAvailable().claude) removeLegacyPluginInstall();
+if (checkAgentClis().claude) removeLegacyPluginInstall();
 // 子プロセス（concurrently → server）に継承させる
 process.env.TSUNAGI_PLUGIN_DIR = getPluginDir();
 

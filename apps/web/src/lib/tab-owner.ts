@@ -11,12 +11,20 @@ export interface TabOwner {
   cwd: string;
 }
 
+/** 詳細ページを持つもの。org（会社）はタブを持たず、画面だけがある（id は会社名） */
+export interface PageOwner {
+  kind: TabOwnerKind | 'org';
+  id: string;
+}
+
+const PAGE_SEGMENT = { task: 'tasks', space: 'spaces', org: 'orgs' } as const;
+
 /** 持ち主の API のベースパス（/api/tasks/:id または /api/spaces/:id） */
 export function ownerApiPath(owner: Pick<TabOwner, 'kind' | 'id'>): string {
   return `/api${ownerPagePath(owner)}`;
 }
 
-/** 持ち主の詳細ページのパス（/tasks/:id または /spaces/:id） */
-export function ownerPagePath(owner: Pick<TabOwner, 'kind' | 'id'>): string {
-  return `/${owner.kind === 'task' ? 'tasks' : 'spaces'}/${encodeURIComponent(owner.id)}`;
+/** 詳細ページのパス（/tasks/:id、/spaces/:id、/orgs/:org） */
+export function ownerPagePath(owner: PageOwner): string {
+  return `/${PAGE_SEGMENT[owner.kind]}/${encodeURIComponent(owner.id)}`;
 }

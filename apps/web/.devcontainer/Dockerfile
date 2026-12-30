@@ -53,8 +53,7 @@ RUN curl -fsSL https://claude.ai/install.sh | bash
 
 # Claude Code の初期設定
 RUN mkdir -p /home/node/.claude && \
-    echo '{"hasCompletedOnboarding": true}' > /home/node/.claude.json && \
-    echo '{"permissions": {"defaultMode": "bypassPermissions"}}' > /home/node/.claude/settings.json
+    echo '{"hasCompletedOnboarding": true}' > /home/node/.claude.json
 
 # claude コマンドエイリアス（関数形式で引数をpass through）
 RUN echo 'claude() { command claude --mcp-config /workspace/.devcontainer/.mcp.json "$@"; }' >> /home/node/.bashrc

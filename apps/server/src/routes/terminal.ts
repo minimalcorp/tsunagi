@@ -13,6 +13,7 @@ import {
 } from '../lib/pty-launch.js';
 import { getTabOwner } from '../lib/repositories/tab.js';
 import { withOwnerLock } from '../lib/owner-lock.js';
+import { isStaleOrgSession, orgOfSession, startOrgSession } from '../lib/org-terminal.js';
 import { getEnvPending, initPtyEnvSync, respawnSessionNow } from '../lib/pty-env-sync.js';
 
 interface FastifyWithIO extends FastifyInstance {
@@ -269,10 +270,12 @@ export async function terminalRoutes(fastify: FastifyInstance) {
 
     // 既存セッションが生きていれば再利用
     const existing = ptyManager.getSession(sessionId);
-    if (existing) {
+    if (existing && !(await isStaleOrgSession(existing))) {
       fastify.log.info({ sessionId }, 'Reusing existing PTY session');
       return reply.status(200).send({ sessionId, reused: true });
     }
+
+    const orgTarget = orgOfSession(sessionId);
 
     // ログイン用 PTY は作り直さない（無ければ終わっている。ログインコマンドの無いシェルを出さない）
     if (sessionId.startsWith(LOGIN_SESSION_PREFIX)) {
@@ -283,6 +286,10 @@ export async function terminalRoutes(fastify: FastifyInstance) {
     const creation =
       pending ??
       (async () => {
+        if (orgTarget) {
+          await startOrgSession(sessionId, orgTarget);
+          return;
+        }
         // タブの持ち主（Task / Space）の削除と直列化する。削除後はタブが無いので起動しない
         // （持ち主の無いシェルを作ると、削除した Space の PTY が残るのと同じことになる）
         const ownerRef = await getTabOwner(sessionId);

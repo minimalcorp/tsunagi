@@ -5,6 +5,7 @@ import { prisma } from './db.js';
 import { resolvePtyLaunch, startPtySession, type PtyLaunch } from './pty-launch.js';
 import { getTabOwner } from './repositories/tab.js';
 import { withOwnerLock } from './owner-lock.js';
+import { writeHubEnv } from './hub-env.js';
 
 /**
  * tsunagi の環境変数（Claude プロファイルの割り当てを含む）の変更を、起動中の PTY に反映する。
@@ -126,6 +127,9 @@ export function initPtyEnvSync(server: SocketIOServer): void {
  * 起動中の PTY ごとに環境変数を解決し直し、作成時と違えば反映待ちにする。
  */
 export async function notifyEnvChanged(): Promise<void> {
+  await writeHubEnv().catch((err: unknown) =>
+    console.warn('[pty-env-sync] Failed to write hub env:', err)
+  );
   for (const sessionId of ptyManager.listSessions()) {
     const session = ptyManager.getSession(sessionId);
     if (!session?.options.syncEnv || session.respawning) continue;

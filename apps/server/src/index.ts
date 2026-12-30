@@ -1,4 +1,6 @@
 import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 
 import Fastify from 'fastify';
 import fastifyCors from '@fastify/cors';
@@ -23,6 +25,10 @@ import { filesRoutes } from './routes/files.js';
 import { settingsRoutes } from './routes/settings.js';
 import { versionRoutes } from './routes/version.js';
 import { ownersRoutes } from './routes/owners.js';
+import { orgsRoutes } from './routes/orgs.js';
+import { setupRoutes } from './routes/setup.js';
+import { startHubWatch, stopHubWatch } from './lib/hub-agents.js';
+import { writeHubEnv } from './lib/hub-env.js';
 import { startUpdateCheck, stopUpdateCheck } from './lib/update-check.js';
 import { stopAutoUpdate } from './lib/auto-update.js';
 import { RESTART_EXIT_CODE, onRestartRequested } from './lib/restart.js';
@@ -49,6 +55,12 @@ const corsOrigins = [`http://localhost:${NEXT_PORT}`, ...extraOrigins];
 const basicAuth = createBasicAuth();
 
 const SHUTDOWN_TIMEOUT_MS = 20_000;
+
+// Claude Code のインストーラーの置き場所。起動後に /setup で導入しても見つけられるよう PATH の最後に足す
+const LOCAL_BIN = path.join(os.homedir(), '.local', 'bin');
+if (!(process.env.PATH ?? '').split(path.delimiter).includes(LOCAL_BIN)) {
+  process.env.PATH = [process.env.PATH, LOCAL_BIN].filter(Boolean).join(path.delimiter);
+}
 
 async function start() {
   const fastify = Fastify({
@@ -131,6 +143,8 @@ async function start() {
   await fastify.register(settingsRoutes, { prefix: '/api' });
   await fastify.register(versionRoutes, { prefix: '/api' });
   await fastify.register(ownersRoutes, { prefix: '/api' });
+  await fastify.register(orgsRoutes, { prefix: '/api' });
+  await fastify.register(setupRoutes, { prefix: '/api' });
 
   // catch-all リバースプロキシ: /api・/socket.io・/health 以外を内部 Next.js へ転送。
   // - /api/* と /health は上で定義済みルートが wildcard より優先される。
@@ -182,8 +196,16 @@ async function start() {
   await fastify.listen({ port: PORT, host: '0.0.0.0' });
   console.log(`Fastify server running on port ${PORT}`);
 
+  // 前回の起動後に変わった内容（DB の復元等）も含め、hub のセッション用の環境変数を書き直す
+  await writeHubEnv().catch((err: unknown) =>
+    console.warn('[server] Failed to write hub env:', err)
+  );
+
   // npm に新しいバージョンが公開されたかを定期確認し、Web に通知する
   startUpdateCheck(io);
+
+  // 会社（Orgs）ごとの返事待ちの数を数え続ける
+  startHubWatch(io);
 
   let shuttingDown = false;
   const shutdown = async (signal: string, exitCode = 0) => {
@@ -197,6 +219,7 @@ async function start() {
       process.exit(exitCode);
     }, SHUTDOWN_TIMEOUT_MS).unref();
     stopUpdateCheck();
+    stopHubWatch();
     stopAutoUpdate();
     // PTY（claude を含む）は SIGHUP 任せにせず、ここで止める。止めたタブの running / waiting は
     // idle に戻す（次回起動後に「実行中」のまま残らないように。このプロセスのタブだけ）

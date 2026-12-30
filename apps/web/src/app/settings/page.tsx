@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { apiUrl } from '@/lib/api-url';
@@ -46,6 +46,13 @@ export default function SettingsPage() {
 
   const [selectedNode, setSelectedNode] = useState<SelectedNode | null>(null);
   const [treeRefreshKey, setTreeRefreshKey] = useState(0);
+  // 会社の画面（Orgs）から開いたときは、その画面に戻る（/settings?from=/orgs/<org>）
+  const from = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get('from'),
+    () => null
+  );
+  const returnPath = from?.startsWith('/orgs') ? from : null;
 
   // Initialize on mount (one-time initialization from localStorage)
   useEffect(() => {
@@ -88,11 +95,11 @@ export default function SettingsPage() {
         <div className="flex items-center justify-between">
           <Button
             variant="ghost"
-            onClick={() => router.push('/')}
+            onClick={() => router.push(returnPath ?? '/')}
             className="text-primary font-medium hover:bg-primary/10 hover:text-foreground"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Board
+            {returnPath ? 'Back' : 'Back to Board'}
           </Button>
 
           <h1 className="text-xl font-bold text-foreground absolute left-1/2 -translate-x-1/2">

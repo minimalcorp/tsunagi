@@ -249,6 +249,11 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
       // CLI 側が暗背景向けの色で出力しても白地で読めるよう、light では文字色を AA まで自動補正する
       minimumContrastRatio: isDark ? 1 : 4.5,
       allowProposedApi: true,
+      // OSC 8 のリンク（Claude Code の PR 等）を、確認ダイアログを挟まず新しいタブで開く。
+      // http(s) 以外は xterm.js が渡してこない
+      linkHandler: {
+        activate: (_event, uri) => window.open(uri, '_blank', 'noopener,noreferrer'),
+      },
     });
 
     const fitAddon = new FitAddon();
@@ -877,8 +882,13 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
       {/* Terminal エリア: xterm コンテナは常にDOMに存在（マウント要件）、接続中はオーバーレイで隠す */}
       <div className="relative flex-1 min-h-0 overflow-hidden">
         {/* FitAddon は親要素の padding を差し引かないため、padding は fit 対象の外側に付ける */}
-        <div className="w-full h-full p-1">
-          <div ref={containerRef} className="w-full h-full" />
+        {/* 最下行（Claude Code のステータス行など）が端に詰まらないよう、下と左を少し空ける。
+            行単位に割り切れない余りは上に回し（justify-end）、下の余白を高さによらず一定にする */}
+        <div
+          className="w-full h-full pt-1 pr-1 pb-3 pl-3"
+          style={{ backgroundColor: xtermTheme.background }}
+        >
+          <div ref={containerRef} className="flex h-full w-full flex-col justify-end" />
         </div>
 
         {/* 接続中オーバーレイ: connected になると消える */}

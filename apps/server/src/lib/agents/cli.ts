@@ -30,7 +30,7 @@ export async function runAgentCli(
   return execFileAsync(cli, args, { env, timeout: 15_000 });
 }
 
-function isAtLeast(version: number[], min: readonly number[]): boolean {
+export function isAtLeast(version: number[], min: readonly number[]): boolean {
   for (let i = 0; i < min.length; i++) {
     if (version[i] !== min[i]) return version[i] > min[i];
   }
@@ -66,4 +66,9 @@ export function getAgentAvailability(adapter: AgentAdapter): Promise<AgentAvaila
   const value = detectAvailability(adapter);
   availabilityCache.set(adapter.id, { at: Date.now(), value });
   return value;
+}
+
+/** 導入・更新した直後に使い、次の確認で調べ直させる */
+export function forgetAgentAvailability(adapter: AgentAdapter): void {
+  availabilityCache.delete(adapter.id);
 }
