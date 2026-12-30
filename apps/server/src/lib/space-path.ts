@@ -87,6 +87,29 @@ export async function detectGit(dir: string): Promise<SpacePathValidation['git']
  * 対応する Task・リポジトリを返して UI から案内させる。
  * excludeSpaceId: パス変更時の自分自身（同じパスの Space として扱わない）
  */
+type ManagedPath =
+  | { kind: 'task'; task: { id: string; title: string } }
+  | { kind: 'repo'; owner: string; repo: string };
+
+/**
+ * workspaces/<owner>/<repo> の中なら、Task の worktree かリポジトリ領域（bare / .default / Task の無い worktree）か。
+ * Task の worktree は Space としても開ける（Tasks から移る時に、途中の作業を続けられるようにするため）
+ */
+async function findManagedPath(target: string, workspaces: string): Promise<ManagedPath | null> {
+  if (!isInside(target, workspaces)) return null;
+  const [owner, repo, dir] = path.relative(workspaces, target).split(path.sep).filter(Boolean);
+  if (!owner || !repo) return null;
+  if (dir && dir !== '.bare' && dir !== '.default') {
+    const tasks = await prisma.task.findMany({
+      where: { owner, repo, deletedAt: null },
+      select: { id: true, title: true, branch: true },
+    });
+    const task = tasks.find((t) => normalizeBranchName(t.branch) === dir);
+    if (task) return { kind: 'task', task: { id: task.id, title: task.title } };
+  }
+  return { kind: 'repo', owner, repo };
+}
+
 export async function validateSpacePath(
   raw: unknown,
   options: { excludeSpaceId?: string } = {}
@@ -109,53 +132,22 @@ export async function validateSpacePath(
 
   // 1. tsunagi の管理領域（worktree / bare repo / データディレクトリ）は選べない
   const roots = await tsunagiRoots();
-  if (isInside(target, roots.workspaces)) {
-    const parts = path.relative(roots.workspaces, target).split(path.sep).filter(Boolean);
-    if (parts.length >= 2) {
-      const [owner, repo, dir] = parts;
-      if (dir && dir !== '.bare' && dir !== '.default') {
-        const tasks = await prisma.task.findMany({
-          where: { owner, repo, deletedAt: null },
-          select: { id: true, title: true, branch: true, status: true },
-        });
-        const task = tasks.find((t) => normalizeBranchName(t.branch) === dir);
-        if (task) {
-          return {
-            status: 'managed-task',
-            path: target,
-            message: 'This directory is a worktree of a tsunagi Task.',
-            task: {
-              id: task.id,
-              title: task.title,
-              owner,
-              repo,
-              branch: task.branch,
-              status: task.status as NonNullable<SpacePathValidation['task']>['status'],
-            },
-            warnings: [],
-          };
-        }
-      }
-      return {
-        status: 'managed-repo',
-        path: target,
-        message: `${owner}/${repo} is a repository managed by tsunagi.`,
-        repo: { owner, repo },
-        warnings: [],
-      };
-    }
+  const managed = await findManagedPath(target, roots.workspaces);
+  if (managed?.kind === 'repo') {
+    const { owner, repo } = managed;
+    return {
+      status: 'managed-repo',
+      path: target,
+      message: `${owner}/${repo} is a repository managed by tsunagi.`,
+      repo: { owner, repo },
+      warnings: [],
+    };
+  }
+  if (!managed && [roots.workspaces, ...roots.data].some((root) => isInside(target, root))) {
     return {
       status: 'tsunagi-data',
       path: target,
       message: 'This directory is managed by tsunagi.',
-      warnings: [],
-    };
-  }
-  if (roots.data.some((dataRoot) => isInside(target, dataRoot))) {
-    return {
-      status: 'tsunagi-data',
-      path: target,
-      message: 'This directory is tsunagi data.',
       warnings: [],
     };
   }
@@ -174,6 +166,7 @@ export async function validateSpacePath(
 
   // 3. 作成はできるが知らせること
   const warnings: SpacePathWarning[] = [];
+  if (managed) warnings.push({ kind: 'managed-task', task: managed.task });
   const nested = (await spaceRepo.getSpaces()).filter(
     (space) =>
       space.id !== options.excludeSpaceId &&

@@ -10,7 +10,8 @@ services:
       - node-modules:/workspace/node_modules
       - tsunagi-data:/home/node/.tsunagi
       - ${SSH_SOCK_HOST}:${SSH_SOCK_CONTAINER}
-      - ~/.gitconfig:/home/node/.gitconfig:ro
+      # ~/.gitconfig から include する（gh auth setup-git が ~/.gitconfig に書けるように、直接は mount しない）
+      - ~/.gitconfig:/home/node/.gitconfig-host:ro
     environment:
       # Fastify(container 2791 → host 2891)を単一入口に同一オリジン配信するため、
       # API/WS 向き先の上書きは不要。host:2891 でアクセスする。

@@ -144,7 +144,7 @@ export async function startPtySession(
   // コマンドが指定されていればPTY起動後にシェルへ書き込む
   if (command) {
     const cmd = command.endsWith('\n') ? command : command + '\n';
-    await agent?.prepareLaunch(launch.env);
+    await agent?.prepareLaunch?.(launch.env);
     // シェルの初期化（プロンプト表示）を待つため少し遅延させて書き込む
     setTimeout(() => {
       session.pty.write(cmd);
@@ -159,5 +159,5 @@ export async function prepareAgentLaunchForSession(
   session: PtySession,
   mode: TabMode | undefined
 ): Promise<void> {
-  await getAgentForMode(mode)?.prepareLaunch(session.appliedEnv);
+  await getAgentForMode(mode)?.prepareLaunch?.(session.appliedEnv);
 }

@@ -17,6 +17,7 @@ import { useLiveTasks } from '@/hooks/useLiveTasks';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { hasUnreadResult } from '@/lib/agent-status';
 import { toaster } from '@/lib/toaster';
+import { isSetupSkipped } from '@/lib/setup-skip';
 import { apiUrl } from '@/lib/api-url';
 
 /** 列ごとのフィルタ。sessionStorageに repoKey -> FilterState のマップで保存する */
@@ -172,6 +173,13 @@ export default function Home() {
 
     return { state, nextStep };
   }, [repositories, hasAuth, tasks]);
+
+  // まだ何も使っていない（どのエージェントにもログインしておらず、リポジトリも無い）なら準備から始める
+  const isFirstRun =
+    hasAuth === false && hasRepositoriesLoaded && repositories.length === 0 && !isSetupSkipped();
+  useEffect(() => {
+    if (isFirstRun) router.replace('/setup');
+  }, [isFirstRun, router]);
 
   // リポジトリごとにタスクを分け、その列のフィルタを適用してorder昇順に並べる
   const tasksByRepo = useMemo(() => {

@@ -47,12 +47,23 @@ function addTsunagiPluginDir(env: Record<string, string | undefined>): void {
   env.CLAUDE_CODE_PLUGIN_DIRS = dirs.join(':');
 }
 
+/** tsunagi の中の端末から tsunagi を起動した場合など、継承した環境に入っている tsunagi-plugin を外す */
+function removeTsunagiPluginDir(env: Record<string, string | undefined>): void {
+  const dirs = (env.CLAUDE_CODE_PLUGIN_DIRS ?? '')
+    .split(':')
+    .filter((dir) => dir && path.basename(dir) !== 'tsunagi-plugin');
+  if (dirs.length > 0) env.CLAUDE_CODE_PLUGIN_DIRS = dirs.join(':');
+  else delete env.CLAUDE_CODE_PLUGIN_DIRS;
+}
+
 /** PTY 作成時の付随情報（環境変数の変更を反映するために作り直すときに使う） */
 export interface PtySessionOptions {
   /** クライアントが指定した cwd / env */
   request?: { cwd?: string; env?: Record<string, string> };
   /** 作成時にエージェントを起動したか（作り直し後もエージェントを resume で起動する） */
   launchAgent?: boolean;
+  /** tsunagi-plugin（skill・MCP・hook）を読み込ませるか。既定 true。会社（Orgs）の端末は読み込ませない */
+  tsunagiPlugin?: boolean;
   /** tsunagi の環境変数の変更を自動で反映する対象か（Claude のログイン用 PTY 等は対象外） */
   syncEnv?: boolean;
 }
@@ -180,7 +191,11 @@ class PtyManager {
     for (const key of unsetKeys) {
       delete spawnEnv[key];
     }
-    addTsunagiPluginDir(spawnEnv);
+    if (options.tsunagiPlugin === false) {
+      removeTsunagiPluginDir(spawnEnv);
+    } else {
+      addTsunagiPluginDir(spawnEnv);
+    }
 
     const ptyProcess = pty.spawn(shell, [], {
       name: 'xterm-256color',

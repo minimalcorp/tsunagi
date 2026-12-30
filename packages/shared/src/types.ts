@@ -80,11 +80,78 @@ export interface SpaceAgentNotifyEvent extends AgentNotifyEventBase {
   path: string;
 }
 
+/** 会社（hub）のセッションの通知。タブを持たないため tabId は Claude の session_id */
+export interface OrgAgentNotifyEvent extends AgentNotifyEventBase {
+  ownerKind: 'org';
+  org: string;
+  /** 会社のフォルダ直下で動いているセッションは null */
+  repo: string | null;
+}
+
+/** 会社（<hub>/<org>）1 つ分。フォルダを正とする */
+export interface OrgSummary {
+  name: string;
+  path: string;
+  repos: Array<{ name: string; path: string }>;
+  /** 返事を待っているセッションの数 */
+  waiting: number;
+}
+
+export interface OrgsState {
+  hubRoot: string;
+  orgs: OrgSummary[];
+}
+
+/** 「会社を追加」で選べる repo */
+export interface RepoCandidate {
+  owner: string;
+  repo: string;
+  private: boolean;
+  /** tsunagi に登録済み（Tasks・環境変数で使っている） */
+  registered: boolean;
+  /** hub に clone 済み */
+  cloned: boolean;
+}
+
+export interface RepoCandidates {
+  candidates: RepoCandidate[];
+  /** GitHub から一覧を取れなかった理由（登録済みの repo だけは candidates に入る） */
+  githubError: string | null;
+}
+
+export interface CloneToHubResult {
+  owner: string;
+  repo: string;
+  path: string;
+  /** 既に clone 済みで、clone しなかった */
+  existed: boolean;
+}
+
+/** 初回の準備（/setup）の状態。保存せず、毎回調べ直す */
+export interface SetupStatus {
+  claude: {
+    installed: boolean;
+    /** Orgs（claude agents）に使えるバージョンか */
+    supported: boolean;
+    version?: string;
+    minVersion: string;
+    loggedIn: boolean;
+    account?: string;
+  };
+  github: {
+    installed: boolean;
+    /** この環境で gh を入れるコマンドがあるか（Homebrew）。無ければ公式の案内を出す */
+    installable: boolean;
+    loggedIn: boolean;
+    account?: string;
+  };
+}
+
 /**
  * エージェントの通知（サーバーが全クライアントへ 'agent-notify' で配信する）。
  * タブの持ち主（Task / Space）ごとに中身と開く先が違うため ownerKind で分ける
  */
-export type AgentNotifyEvent = TaskAgentNotifyEvent | SpaceAgentNotifyEvent;
+export type AgentNotifyEvent = TaskAgentNotifyEvent | SpaceAgentNotifyEvent | OrgAgentNotifyEvent;
 
 /** File Viewer が扱うファイルの種類（拡張子で決まる） */
 export type FileViewerKind = 'markdown' | 'image' | 'video';
@@ -145,7 +212,6 @@ export interface Space {
  * Space に使うパスの判定結果（POST /api/spaces/validate）。
  * - ok: 既存のディレクトリ
  * - create: 存在しない（親をたどって作成できる）。作成の確認が必要
- * - managed-task: tsunagi の Task の worktree（taskId あり）。選べない
  * - managed-repo: tsunagi が管理するリポジトリ領域（bare / .default / Task の無い worktree）。選べない
  * - tsunagi-data: その他の tsunagi のデータディレクトリ配下。選べない
  * - space-exists: 同じパスの Space がある（spaceId あり）。作らずにその Space を開く
@@ -155,7 +221,6 @@ export interface Space {
 export type SpacePathStatus =
   | 'ok'
   | 'create'
-  | 'managed-task'
   | 'managed-repo'
   | 'tsunagi-data'
   | 'space-exists'
@@ -166,6 +231,8 @@ export type SpacePathStatus =
 export type SpacePathWarning =
   /** 他の Space の祖先・子孫（同じファイルを複数の agent が編集しうる） */
   | { kind: 'nested'; spaces: { id: string; title: string; path: string }[] }
+  /** Task の worktree（Task と同じファイルを編集することになる） */
+  | { kind: 'managed-task'; task: { id: string; title: string } }
   /** tsunagi のデータディレクトリを含む（例: ホームディレクトリ） */
   | { kind: 'contains-tsunagi' };
 
@@ -177,15 +244,6 @@ export interface SpacePathValidation {
   message?: string;
   /** git リポジトリなら現在のブランチ（detached / unborn は undefined） */
   git?: { branch?: string };
-  /** managed-task */
-  task?: {
-    id: string;
-    title: string;
-    owner: string;
-    repo: string;
-    branch: string;
-    status: Task['status'];
-  };
   /** managed-repo */
   repo?: { owner: string; repo: string };
   /** space-exists */

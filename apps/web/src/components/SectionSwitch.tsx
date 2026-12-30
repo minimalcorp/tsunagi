@@ -2,10 +2,11 @@
 
 import { createContext, useContext } from 'react';
 import Link from 'next/link';
-import { FolderOpen, LayoutGrid, List, SquareCheck } from 'lucide-react';
+import { Building2, FolderOpen, LayoutGrid, List, SquareCheck } from 'lucide-react';
 import type { Space } from '@minimalcorp/tsunagi-shared';
 import { hasUnreadResult } from '@/lib/agent-status';
 import { useLastTasksView, useRememberTasksView } from '@/hooks/useLastTasksView';
+import { useOrgs } from '@/hooks/useOrgs';
 import { cn } from '@/lib/utils';
 
 /** 未確認の結果か許可待ちのある Space の数（Spaces のバッジ） */
@@ -16,8 +17,8 @@ export function spacesNeedingAttention(spaces: Pick<Space, 'tabs'>[]): number {
 /** 自前で Space を購読しない画面（/tasks 配下）へ、layout から Spaces のバッジ数を渡す */
 export const SpacesAttentionContext = createContext(0);
 
-/** 'board' = /（Task Board）, 'list' = /tasks 配下（Task List）, 'spaces' = /spaces 配下 */
-export type SectionView = 'board' | 'list' | 'spaces';
+/** 'orgs' = /orgs 配下, 'board' = /（Task Board）, 'list' = /tasks 配下（Task List）, 'spaces' = /spaces 配下 */
+export type SectionView = 'orgs' | 'board' | 'list' | 'spaces';
 
 const TASKS_HREF = { board: '/', list: '/tasks' } as const;
 
@@ -29,9 +30,21 @@ const item = (active: boolean) =>
       : 'text-muted-foreground hover:bg-accent hover:text-foreground'
   );
 
+function CountBadge({ count, label }: { count: number; label: string }) {
+  if (count === 0) return null;
+  return (
+    <span
+      className="min-w-4 rounded-full bg-primary px-1 text-center text-[0.625rem] leading-4 tabular-nums text-primary-foreground"
+      aria-label={label}
+    >
+      {count}
+    </span>
+  );
+}
+
 /**
- * ヘッダーの切り替え。場所（Tasks | Spaces）と、Tasks の表示手段（Board | List）を分けて出す。
- * Spaces は List のみのため表示手段の切り替えは出さない
+ * ヘッダーの切り替え。場所（Orgs | Tasks | Spaces）と、Tasks の表示手段（Board | List）を分けて出す。
+ * Orgs・Spaces は List のみのため表示手段の切り替えは出さない
  */
 export function SectionSwitch({
   current,
@@ -42,8 +55,13 @@ export function SectionSwitch({
 }) {
   const contextAttentionCount = useContext(SpacesAttentionContext);
   const badgeCount = attentionCount ?? contextAttentionCount;
-  const isTasks = current !== 'spaces';
-  useRememberTasksView(isTasks ? current : undefined);
+  const tasksView = current === 'board' || current === 'list' ? current : undefined;
+  const isTasks = tasksView !== undefined;
+  const isSpaces = current === 'spaces';
+  const isOrgs = current === 'orgs';
+  const { orgs } = useOrgs();
+  const waitingCount = orgs.reduce((sum, org) => sum + org.waiting, 0);
+  useRememberTasksView(tasksView);
   const lastTasksView = useLastTasksView();
 
   return (
@@ -53,7 +71,17 @@ export function SectionSwitch({
         aria-label="Section"
       >
         <Link
-          href={TASKS_HREF[isTasks ? current : lastTasksView]}
+          href="/orgs"
+          className={item(isOrgs)}
+          aria-current={isOrgs ? 'page' : undefined}
+          title="Orgs"
+        >
+          <Building2 className="size-3.5" />
+          <span className="hidden sm:inline">Orgs</span>
+          <CountBadge count={waitingCount} label={`${waitingCount} sessions are waiting`} />
+        </Link>
+        <Link
+          href={TASKS_HREF[tasksView ?? lastTasksView]}
           className={item(isTasks)}
           aria-current={isTasks ? 'page' : undefined}
           title="Tasks"
@@ -63,20 +91,13 @@ export function SectionSwitch({
         </Link>
         <Link
           href="/spaces"
-          className={item(!isTasks)}
-          aria-current={!isTasks ? 'page' : undefined}
+          className={item(isSpaces)}
+          aria-current={isSpaces ? 'page' : undefined}
           title="Spaces"
         >
           <FolderOpen className="size-3.5" />
           <span className="hidden sm:inline">Spaces</span>
-          {badgeCount > 0 && (
-            <span
-              className="min-w-4 rounded-full bg-primary px-1 text-center text-[0.625rem] leading-4 tabular-nums text-primary-foreground"
-              aria-label={`${badgeCount} spaces need attention`}
-            >
-              {badgeCount}
-            </span>
-          )}
+          <CountBadge count={badgeCount} label={`${badgeCount} spaces need attention`} />
         </Link>
       </nav>
 

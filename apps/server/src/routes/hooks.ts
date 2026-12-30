@@ -12,6 +12,8 @@ import {
 import { TAB_NAME_MAX_LENGTH, setTabAutoName } from '../lib/repositories/tab.js';
 import { recordEditedFiles } from '../lib/repositories/edited-files.js';
 import { emitTabsChanged } from '../lib/services/tab-owner.js';
+import { locateInHub } from '../lib/hub.js';
+import { scheduleHubRefresh } from '../lib/hub-agents.js';
 
 interface FastifyWithIO extends FastifyInstance {
   io: SocketIOServer;
@@ -297,6 +299,27 @@ export async function hooksRoutes(fastify: FastifyInstance) {
   const dispatchQueues = new Map<string, Promise<unknown>>();
   const enqueueDispatch = (event: NormalizedHookEvent): Promise<void> =>
     serializeByKey(dispatchQueues, event.tabId, () => dispatchEvent(event));
+
+  // POST /hooks/hub - 会社（Orgs）のセッションからの hook 受信（tsunagi-hub-plugin）。
+  // タブを持たないため状態は保存せず、返事待ちの数を数え直して通知だけ配信する
+  fastify.post<{ Body: Record<string, unknown> }>('/hooks/hub', async (request, reply) => {
+    const body = request.body ?? {};
+    const event = getAgent('claude')?.normalizeHook({ body, headers: request.headers });
+    scheduleHubRefresh();
+    const kind = event && NOTIFY_KINDS[event.kind];
+    const place = typeof body.cwd === 'string' ? await locateInHub(body.cwd) : null;
+    if (event && kind && place) {
+      const payload: AgentNotifyEvent = {
+        kind,
+        ownerKind: 'org',
+        ...place,
+        tabId: event.tabId,
+        tabName: null,
+      };
+      io.emit('agent-notify', payload);
+    }
+    return reply.status(200).send({ ok: true });
+  });
 
   // POST /hooks/:agent - エージェント CLI からの hook 受信
   fastify.post<{ Params: { agent: string }; Body: Record<string, unknown> }>(

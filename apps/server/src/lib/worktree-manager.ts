@@ -5,6 +5,7 @@ import * as os from 'os';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { normalizeBranchName } from './branch-utils.js';
+import { getRepo } from './repositories/repository.js';
 
 const execAsync = promisify(exec);
 
@@ -27,7 +28,7 @@ const NON_INTERACTIVE_GIT_ENV: Record<string, string> = {
  */
 const BLOCKED_INHERITED_ENV = /^(GIT_|SSH_ASKPASS$|EDITOR$|PAGER$|PREFIX$)/i;
 
-function nonInteractiveGitEnv(): Record<string, string> {
+export function nonInteractiveGitEnv(): Record<string, string> {
   const inherited = Object.entries(process.env).filter(
     ([key, value]) => value !== undefined && !BLOCKED_INHERITED_ENV.test(key)
   ) as [string, string][];
@@ -124,16 +125,42 @@ export async function initBareRepository(
   return bareRepoPath;
 }
 
-// bare repositoryが存在するか確認
-export async function ensureBareRepository(owner: string, repo: string): Promise<string> {
-  const bareRepoPath = getBareRepoPath(owner, repo);
+/** Orgs から追加した repo は bare を持たないため、Tasks で初めて使うときに clone する */
+const bareInitializations = new Map<string, Promise<string>>();
 
-  try {
-    await fs.access(bareRepoPath);
-    return bareRepoPath;
-  } catch {
-    throw new Error(`Bare repository not found at ${bareRepoPath}. Please initialize it first.`);
-  }
+function initRegisteredBareRepository(owner: string, repo: string): Promise<string> {
+  const key = `${owner}/${repo}`;
+  const running = bareInitializations.get(key);
+  if (running) return running;
+  const init = (async () => {
+    const registered = await getRepo(owner, repo);
+    if (!registered) {
+      throw new Error(
+        `Bare repository not found at ${getBareRepoPath(owner, repo)}. Please initialize it first.`
+      );
+    }
+    try {
+      return await initBareRepository(owner, repo, registered.cloneUrl);
+    } catch (error) {
+      // 途中まで作られたものを残すと、次から「ある」と判定されてしまう
+      await fs.rm(getBareRepoPath(owner, repo), { recursive: true, force: true });
+      throw error;
+    }
+  })().finally(() => bareInitializations.delete(key));
+  bareInitializations.set(key, init);
+  return init;
+}
+
+// bare repositoryが存在するか確認（無ければ、登録済みの repo は clone する）
+export async function ensureBareRepository(owner: string, repo: string): Promise<string> {
+  const running = bareInitializations.get(`${owner}/${repo}`);
+  if (running) return running;
+  const bareRepoPath = getBareRepoPath(owner, repo);
+  const exists = await fs.access(bareRepoPath).then(
+    () => true,
+    () => false
+  );
+  return exists ? bareRepoPath : initRegisteredBareRepository(owner, repo);
 }
 
 // リモートの状態を取得（fetch --prune）
