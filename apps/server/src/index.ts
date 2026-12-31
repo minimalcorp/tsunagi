@@ -33,6 +33,7 @@ import { startUpdateCheck, stopUpdateCheck } from './lib/update-check.js';
 import { stopAutoUpdate } from './lib/auto-update.js';
 import { RESTART_EXIT_CODE, onRestartRequested } from './lib/restart.js';
 import { ptyManager } from './pty-manager.js';
+import { cleanupWorkspacesAfterUpdate, emptyWorkspaceTrash } from './lib/workspace-cleanup.js';
 import { resetTabStatuses } from './lib/repositories/tab.js';
 import { createBasicAuth } from './basic-auth.js';
 
@@ -193,12 +194,22 @@ async function start() {
     });
   }
 
+  // Task / Space の作成と競合しないよう、リクエストを受け付ける前に行う
+  await cleanupWorkspacesAfterUpdate().catch((err: unknown) =>
+    console.warn('[server] Failed to clean up workspaces:', err)
+  );
+
   await fastify.listen({ port: PORT, host: '0.0.0.0' });
   console.log(`Fastify server running on port ${PORT}`);
 
   // 前回の起動後に変わった内容（DB の復元等）も含め、hub のセッション用の環境変数を書き直す
   await writeHubEnv().catch((err: unknown) =>
     console.warn('[server] Failed to write hub env:', err)
+  );
+
+  // 時間がかかるため、完了を待たない
+  void emptyWorkspaceTrash().catch((err: unknown) =>
+    console.warn('[server] Failed to empty workspace trash:', err)
   );
 
   // npm に新しいバージョンが公開されたかを定期確認し、Web に通知する
