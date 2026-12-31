@@ -2,7 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import type { RepoCandidate, RepoCandidates } from '@minimalcorp/tsunagi-shared';
 import { githubTokenOf, listGithubRepos, type GithubRepo } from '../lib/github-cli.js';
 import { parseGitUrl } from '../lib/git-url.js';
-import { getOrgsState, refreshHub } from '../lib/hub-agents.js';
+import { ClaudeTrustError, trustRepos } from '../lib/claude-trust.js';
+import { getOrgConfigDir, getOrgsState, refreshHub } from '../lib/hub-agents.js';
 import { HubCloneError, cloneToHub } from '../lib/hub-clone.js';
 import { listHubOrgs } from '../lib/hub.js';
 import { getEnv } from '../lib/repositories/environment.js';
@@ -66,7 +67,8 @@ export async function orgsRoutes(fastify: FastifyInstance) {
   });
 
   // POST /orgs/repos - repo を 1 つ hub に clone する（まとめて追加するときも 1 つずつ呼び、失敗を分ける）
-  fastify.post<{ Body: { owner?: string; repo?: string; url?: string } }>(
+  // trust: Claude Code で信頼済みにする。失敗しても clone は成功とし、会社の画面からやり直せるようにする
+  fastify.post<{ Body: { owner?: string; repo?: string; url?: string; trust?: boolean } }>(
     '/orgs/repos',
     async (request, reply) => {
       const { url } = request.body ?? {};
@@ -81,6 +83,11 @@ export async function orgsRoutes(fastify: FastifyInstance) {
       }
       try {
         const result = await cloneToHub(target);
+        if (request.body?.trust === true) {
+          await trustRepos(await getOrgConfigDir(result.owner), [result.path]).catch(
+            (error: unknown) => fastify.log.warn(error, 'Failed to trust the cloned repository')
+          );
+        }
         await refreshHub().catch(() => undefined);
         return reply.status(201).send({ data: result });
       } catch (error) {
@@ -89,6 +96,34 @@ export async function orgsRoutes(fastify: FastifyInstance) {
         return reply
           .status(error instanceof HubCloneError ? error.statusCode : 500)
           .send({ error: message });
+      }
+    }
+  );
+
+  // POST /orgs/:org/trust - 会社の repo を Claude Code で信頼済みにする
+  fastify.post<{ Params: { org: string }; Body: { repos?: string[] } }>(
+    '/orgs/:org/trust',
+    async (request, reply) => {
+      const names = request.body?.repos;
+      if (!Array.isArray(names) || names.length === 0) {
+        return reply.status(400).send({ error: 'repos is required' });
+      }
+      const org = (await listHubOrgs()).find(({ name }) => name === request.params.org);
+      const repos = org?.repos.filter(({ name }) => names.includes(name)) ?? [];
+      if (!org || repos.length !== new Set(names).size) {
+        return reply.status(404).send({ error: 'Repository not found' });
+      }
+      try {
+        await trustRepos(
+          await getOrgConfigDir(org.name),
+          repos.map((repo) => repo.path)
+        );
+        return reply.send({ data: await refreshHub() });
+      } catch (error) {
+        if (!(error instanceof ClaudeTrustError)) fastify.log.error(error, 'Failed to trust repos');
+        return reply
+          .status(error instanceof ClaudeTrustError ? 409 : 500)
+          .send({ error: error instanceof Error ? error.message : String(error) });
       }
     }
   );

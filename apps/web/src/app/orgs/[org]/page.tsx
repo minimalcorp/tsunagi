@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Plus, SlidersHorizontal } from 'lucide-react';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { OrgTerminal } from '@/components/org/OrgTerminal';
-import { RepoClaudeMenu } from '@/components/org/RepoClaudeMenu';
+import { TrustReposButton } from '@/components/org/TrustReposButton';
 import { useOrgActions } from '@/components/org/OrgsContext';
 import { SectionSwitch } from '@/components/SectionSwitch';
 import { shortenPath } from '@/components/space/space-ui';
@@ -68,7 +68,7 @@ export default function OrgPage() {
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <UpdateIndicator />
-            {org && <RepoClaudeMenu key={name} org={org} />}
+            {org && <TrustReposButton key={name} org={org} />}
             <Button
               variant="outline"
               size="icon-lg"

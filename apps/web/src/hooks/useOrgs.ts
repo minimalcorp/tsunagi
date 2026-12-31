@@ -16,14 +16,14 @@ let snapshot = EMPTY;
 let started = false;
 const listeners = new Set<() => void>();
 
-function setState(state: OrgsState) {
+export function setOrgsState(state: OrgsState) {
   snapshot = { ...state, hasLoaded: true };
   listeners.forEach((listener) => listener());
 }
 
 export async function reloadOrgs(): Promise<void> {
   try {
-    setState(await requestData<OrgsState>('/api/orgs'));
+    setOrgsState(await requestData<OrgsState>('/api/orgs'));
   } catch (error) {
     console.error('Failed to load orgs:', error);
   }
@@ -33,7 +33,7 @@ function start() {
   if (started) return;
   started = true;
   const socket = getSharedSocket();
-  socket.on('orgs:changed', setState);
+  socket.on('orgs:changed', setOrgsState);
   // 切れている間の変化を取りこぼさないよう、つながるたびに取り直す
   socket.on('connect', () => void reloadOrgs());
   void reloadOrgs();

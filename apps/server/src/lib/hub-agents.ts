@@ -1,9 +1,10 @@
 import * as path from 'path';
 import type { Server as SocketIOServer } from 'socket.io';
-import type { OrgsState } from '@minimalcorp/tsunagi-shared';
+import type { OrgRepo, OrgsState } from '@minimalcorp/tsunagi-shared';
 import { resolveAgentProfileEnv } from './agent-profiles.js';
 import { claudeAdapter } from './agents/claude.js';
 import { agentCliEnv, runAgentCli } from './agents/cli.js';
+import { loadTrust } from './claude-trust.js';
 import { getHubRoot, listHubOrgs, realpathOr, type HubOrg } from './hub.js';
 import { getEnv } from './repositories/environment.js';
 
@@ -67,12 +68,26 @@ async function countWaiting(hubRoot: string, orgs: HubOrg[]): Promise<Map<string
   return counts;
 }
 
+async function withTrust(org: HubOrg): Promise<OrgRepo[]> {
+  const isTrusted = await loadTrust(await getOrgConfigDir(org.name));
+  return Promise.all(
+    org.repos.map(async (repo) => ({ ...repo, trusted: await isTrusted(repo.path) }))
+  );
+}
+
 async function load(): Promise<OrgsState> {
   const [hubRoot, orgs] = await Promise.all([getHubRoot(), listHubOrgs()]);
-  const counts = await countWaiting(hubRoot, orgs);
+  const [counts, repos] = await Promise.all([
+    countWaiting(hubRoot, orgs),
+    Promise.all(orgs.map(withTrust)),
+  ]);
   const state = {
     hubRoot,
-    orgs: orgs.map((org) => ({ ...org, waiting: counts.get(org.name) ?? 0 })),
+    orgs: orgs.map((org, i) => ({
+      ...org,
+      repos: repos[i],
+      waiting: counts.get(org.name) ?? 0,
+    })),
   };
   const changed = JSON.stringify(state) !== JSON.stringify(lastState);
   lastState = state;

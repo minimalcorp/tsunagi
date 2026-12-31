@@ -18,7 +18,6 @@ import { EditorPane } from '@/components/task-detail/EditorPane';
 import { TaskViewModeToggle } from '@/components/task-detail/TaskViewModeToggle';
 import { useTaskViewMode } from '@/hooks/useTaskViewMode';
 import { registerFocusTarget, restoreFocus, setPaneFocusTarget } from '@/lib/focus-target';
-import { cn } from '@/lib/utils';
 import { useTabStatusEvents } from '@/hooks/useTabStatusEvents';
 import {
   TerminalView,
@@ -198,11 +197,11 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
     useEffect(() => () => setPaneFocusTarget('terminal'), []);
 
     // 表示モードやアクティブタブが変わったら、フォーカスを持つべき場所へ移す。
-    // 片方しか表示しないモードはその表示先へ、左右分割は直前の場所へ戻す。
+    // ターミナルのみのモードはターミナルへ、左右分割は直前の場所へ戻す。
     // TerminalPanel の effect は子コンポーネントの effects より後に実行されるため、
     // termRef.current が確実に設定済みの状態でフォーカスできる
     useEffect(() => {
-      if (viewMode !== 'split') setPaneFocusTarget(viewMode);
+      if (viewMode === 'terminal') setPaneFocusTarget('terminal');
       restoreFocus();
     }, [viewMode, activeTabId]);
 
@@ -296,7 +295,6 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
       return terminalRefs.current.get(activeTabId)?.sendText(text, submit) ?? false;
     };
 
-    const isEditorOnly = viewMode === 'editor';
     // タブごとの下書きは EditorPane が EditorState として持つ（リロードでは保持しない）
     const draftIds = useMemo(() => tabs.map((tab) => tab.tab_id), [tabs]);
 
@@ -325,23 +323,16 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
           {hasTabs && (
             <div className="flex items-center gap-2 px-2 py-1 border-b border-border flex-shrink-0">
               <div ref={setToolbarSlot} className="flex flex-1 min-w-0 items-center gap-2" />
-              {!isFileActive && (
-                <TaskViewModeToggle mode={viewMode} canSplit={canSplit} onChange={setViewMode} />
+              {!isFileActive && canSplit && (
+                <TaskViewModeToggle mode={viewMode} onChange={setViewMode} />
               )}
             </div>
           )}
 
           {/* TerminalViewエリア（visibility:hidden方式で複数を保持） */}
           {/* absolute で全タブを重ねることで、visibility:hidden のタブが空白として残らないようにする */}
-          {/* エディタのみのモードでもターミナルは保持する。全幅を保って隠すことで、切り替えのたびに
-            PTY をリサイズして Claude の画面を描き直させない */}
           <div className="flex-1 min-h-0 relative flex">
-            <div
-              className={cn(
-                'min-w-0',
-                isEditorOnly ? 'absolute inset-0' : 'relative flex-1 basis-0'
-              )}
-            >
+            <div className="relative min-w-0 flex-1 basis-0">
               {tabs.map((tab) => {
                 const isMounted = mountedTabIds.has(tab.tab_id);
                 const isActive = tab.tab_id === activeTabId;
@@ -353,8 +344,8 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
                     key={tab.tab_id}
                     className="absolute inset-0 flex flex-col"
                     style={{
-                      visibility: isActive && !isEditorOnly ? 'visible' : 'hidden',
-                      pointerEvents: isActive && !isEditorOnly ? 'auto' : 'none',
+                      visibility: isActive ? 'visible' : 'hidden',
+                      pointerEvents: isActive ? 'auto' : 'none',
                     }}
                   >
                     {tab.mode === 'file' ? (
@@ -392,12 +383,7 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
               })}
 
               {tabs.length === 0 && (
-                <div
-                  className={cn(
-                    'h-full flex flex-col items-center justify-center gap-4 px-4',
-                    isEditorOnly && 'invisible'
-                  )}
-                >
+                <div className="h-full flex flex-col items-center justify-center gap-4 px-4">
                   <p className="text-sm text-muted-foreground">起動するタブを選んでください</p>
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     {agentOptions.map(({ agent, label, Icon, disabledReason }, index) => (
@@ -424,24 +410,14 @@ export const TerminalPanel = forwardRef<TerminalPanelHandle, TerminalPanelProps>
               )}
 
               {tabs.length > 0 && !activeTabId && (
-                <div
-                  className={cn(
-                    'h-full flex items-center justify-center text-muted-foreground text-sm',
-                    isEditorOnly && 'invisible'
-                  )}
-                >
+                <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
                   Select a tab to view terminal
                 </div>
               )}
             </div>
 
-            {viewMode !== 'terminal' && (
-              <div
-                className={cn(
-                  'flex-1 basis-0 min-w-0 relative',
-                  !isEditorOnly && 'border-l border-border'
-                )}
-              >
+            {viewMode === 'split' && (
+              <div className="flex-1 basis-0 min-w-0 relative border-l border-border">
                 <div className="absolute inset-0 flex flex-col">
                   <EditorPane
                     draftId={activeTabId ?? null}

@@ -116,7 +116,6 @@ const cloning = new Set<string>();
 
 /**
  * `<hub>/<owner>/<repo>` に clone し、環境変数を設定できるよう tsunagi に登録する。
- * フォルダの信頼は Claude Code の確認に任せる（.claude.json は形式が変わりうるため、tsunagi からは書かない）
  */
 export async function cloneToHub(input: {
   owner: string;

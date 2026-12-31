@@ -12,7 +12,6 @@ import {
 } from '@/components/TerminalView';
 import { useTaskViewMode } from '@/hooks/useTaskViewMode';
 import { registerFocusTarget, restoreFocus, setPaneFocusTarget } from '@/lib/focus-target';
-import { cn } from '@/lib/utils';
 
 /** 会社の画面で動くのは Claude だけ */
 const CLAUDE_VIEW = { label: 'Claude only', Icon: ClaudeIcon };
@@ -32,38 +31,32 @@ export function OrgTerminal({ name, orgs }: OrgTerminalProps) {
   const terminalRef = useRef<TerminalViewHandle>(null);
   const [terminal, setTerminal] = useState<{ tabId: string; status: TerminalStatus } | null>(null);
   const draftIds = useMemo(() => orgs.map((org) => sessionIdOf(org.name)), [orgs]);
-  const isEditorOnly = mode === 'editor';
 
   useEffect(() => registerFocusTarget('terminal', () => terminalRef.current?.focus()), []);
 
   // 会社の画面を離れたら戻り先を既定に戻す
   useEffect(() => () => setPaneFocusTarget('terminal'), []);
 
-  // 片方しか表示しないモードはその表示先へ、左右分割は直前の場所へフォーカスを移す
+  // Claude のみのモードは端末へ、左右分割は直前の場所へフォーカスを移す
   useEffect(() => {
-    if (mode !== 'split') setPaneFocusTarget(mode);
+    if (mode === 'terminal') setPaneFocusTarget('terminal');
     restoreFocus();
   }, [mode, tabId]);
 
   return (
     <div className="flex h-full flex-col bg-card">
-      <div className="flex shrink-0 items-center justify-end border-b border-border px-2 py-1">
-        <TaskViewModeToggle
-          mode={mode}
-          canSplit={canSplit}
-          onChange={setMode}
-          size="icon-lg"
-          terminal={CLAUDE_VIEW}
-        />
-      </div>
+      {canSplit && (
+        <div className="flex shrink-0 items-center justify-end border-b border-border px-2 py-1">
+          <TaskViewModeToggle
+            mode={mode}
+            onChange={setMode}
+            size="icon-lg"
+            terminal={CLAUDE_VIEW}
+          />
+        </div>
+      )}
       <div className="relative flex min-h-0 flex-1">
-        {/* エディタのみでも端末は全幅のまま隠し、切り替えのたびに Claude の画面を描き直させない */}
-        <div
-          className={cn(
-            'min-w-0',
-            isEditorOnly ? 'invisible absolute inset-0' : 'relative flex-1 basis-0'
-          )}
-        >
+        <div className="relative min-w-0 flex-1 basis-0">
           <TerminalView
             key={tabId}
             ref={terminalRef}
@@ -72,13 +65,8 @@ export function OrgTerminal({ name, orgs }: OrgTerminalProps) {
             onStatusChange={(id, status) => setTerminal({ tabId: id, status })}
           />
         </div>
-        {mode !== 'terminal' && (
-          <div
-            className={cn(
-              'relative min-w-0 flex-1 basis-0',
-              !isEditorOnly && 'border-l border-border'
-            )}
-          >
+        {mode === 'split' && (
+          <div className="relative min-w-0 flex-1 basis-0 border-l border-border">
             <EditorPane
               draftId={tabId}
               draftIds={draftIds}
