@@ -10,7 +10,7 @@ import { Callout } from 'nextra/components';
 **Space** は、任意のディレクトリを作業場所にする単位です。git 管理外のディレクトリでも、タスクと同じようにタブで Claude Code・Codex・OpenCode・ターミナルを動かせます。
 
 - 1 つのディレクトリ = 1 つの Space。並行して作業する場合は、Space の中でタブを増やします
-- ボードには出ません。ヘッダーの **Board / Spaces** 切替から `/spaces` を開きます
+- ヘッダーの **Spaces** から開きます
 - Spaces タブのバッジは、未確認の結果か入力待ちのある Space の数です
 
 ## タスクとの違い
@@ -39,8 +39,8 @@ import { Callout } from 'nextra/components';
 | ---------------------------- | ------------------------------------------------------------------------------ |
 | 既存のディレクトリ           | **Create Space**                                                               |
 | 存在しないパス               | **Create directory & Space** で、ディレクトリごと作成                          |
-| タスクの worktree            | 選べない。そのタスクを開くリンクを表示                                         |
-| tsunagi が管理するリポジトリ | 選べない（bare repo・`.default` 等）。ボードへのリンクを表示                   |
+| タスクの worktree            | 作成できるが警告を表示                                                         |
+| tsunagi が管理するリポジトリ | 選べない（bare repo・タスクの無い worktree 等）。ボードへのリンクを表示        |
 | tsunagi のデータディレクトリ | 選べない（`~/.tsunagi` 配下）                                                  |
 | 同じパスの Space がある      | 作らずに、その Space を開く                                                    |
 | 他の Space と入れ子          | 作成できるが警告を表示。親・子の Space へのリンクも出す（子は直下の 5 件まで） |

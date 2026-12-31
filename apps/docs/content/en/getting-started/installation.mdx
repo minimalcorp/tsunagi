@@ -11,9 +11,16 @@ You will need:
 
 - **Node.js ≥ 20**
 - **Git ≥ 2.42** (Tsunagi uses `git worktree add --orphan`, which requires Git 2.42 or later)
-- **[Claude Code CLI](https://docs.claude.com/en/docs/claude-code/overview) (v2.1.280 or later) or [Codex CLI](https://developers.openai.com/codex/cli) (v0.162.0 or later) or [OpenCode](https://opencode.ai) (v2.4.5 or later)** — at least one of `claude`, `codex`, or `opencode` must be on your `PATH`. Tsunagi assumes you already use them; we do not document the CLIs themselves here (see [Codex](/en/features/codex/) and [OpenCode](/en/features/opencode/)).
 - **macOS or Linux**. Windows is not supported (WSL2 may work but is unsupported).
-- **A Claude or ChatGPT account** — if you are logged in with `claude` / `codex`, Tsunagi uses it as is (otherwise you log in during the initial setup).
+- **A Claude account** — if you are already logged in with `claude`, Tsunagi uses it as is.
+
+You can install and update Claude Code from the UI after launch. Required versions:
+
+| CLI                                                     | Version                                                                                  |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [Claude Code](https://code.claude.com/docs/en/overview) | v2.1.358 or later for [Orgs](/en/features/orgs/), v2.1.280 or later for Spaces and Tasks |
+| [Codex](/en/features/codex/) (optional)                 | v0.162.0 or later                                                                        |
+| [OpenCode](/en/features/opencode/) (optional)           | v2.4.5 or later                                                                          |
 
 ## Run with `npx` (recommended)
 
@@ -49,9 +56,8 @@ Tsunagi performs the following on startup:
 2. Applies Prisma migrations to bring the schema up to date.
 3. Writes a PID lock file at `~/.tsunagi/state/tsunagi.lock` to enforce
    the single-instance constraint.
-4. Checks the `claude` / `codex` / `opencode` CLI versions (exits if none is usable). The Tsunagi Claude Code plugin is not
-   installed; internal terminals load it per session through
-   `CLAUDE_CODE_PLUGIN_DIRS` (see [Tsunagi plugin](/en/features/plugin/)).
+4. Checks the `claude` / `codex` / `opencode` CLI versions. Tsunagi starts even if none is usable, and the UI helps you
+   install one.
 5. Starts the web UI, API and docs, then opens your browser.
 6. On shutdown, cleans up the PID lock.
 
@@ -60,6 +66,8 @@ New versions are installed automatically and applied on restart (see
 
 ## Where Tsunagi stores data
 
+Orgs repositories live in `~/hub/<org>/<repo>`. Tsunagi's own data is stored here:
+
 ```
 ~/.tsunagi/
 ├── state/
@@ -67,7 +75,12 @@ New versions are installed automatically and applied on restart (see
 │   └── tsunagi.lock          # single-instance PID lock
 ├── versions/                 # versions installed by auto-update
 ├── backups/                  # database backups
-└── workspaces/               # git worktrees
+├── marketplace/              # plugins loaded into Claude Code
+├── claude-profiles/          # Claude profiles you added
+├── codex-profiles/           # Codex profiles you added
+├── hub-env.sh                # variables for Orgs (plain text, readable only by you)
+├── cache/                    # cached icons, etc.
+└── workspaces/               # git worktrees for Tasks
 ```
 
 ## Environment variables at startup
@@ -86,7 +99,7 @@ Set these in the shell that launches Tsunagi.
 
 Only one Tsunagi process can run at a time. If you try to launch a second
 instance, it exits with `Another tsunagi is running (PID xxx)`. This is
-deliberate — the worktree and database state would race otherwise.
+deliberate — it prevents conflicting writes to the database and other state.
 
 If Tsunagi crashed previously and could not run its cleanup, the lock file
 may still hold the dead process's PID. The next launch detects this stale
@@ -95,9 +108,8 @@ proceeds normally — no manual recovery needed.
 
 ## Next steps
 
-- [Initial Setup](/en/getting-started/initial-setup/) — register your first
-  repository and connect Tsunagi to your work.
-- [Concepts](/en/getting-started/concepts/) — the small vocabulary you need
-  to read the rest of the docs.
-- [Tutorial: First Development Cycle](/en/tutorial/create-task/) — build a
-  hello-world program through Claude in less than 5 minutes.
+- [Initial Setup](/en/getting-started/initial-setup/) — log in and get ready to
+  work.
+- [Concepts](/en/getting-started/concepts/) — the vocabulary used in
+  the docs.
+- [Tutorial](/en/tutorial/add-org/) — add an org and run your first session.

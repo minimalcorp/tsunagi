@@ -7,13 +7,9 @@ import { Callout } from 'nextra/components';
 
 # Environment Variables
 
-Every tab Tsunagi launches (Claude Code, Codex, terminal) runs inside a shell. Many projects
-need specific environment variables in that shell to work correctly —
-database URLs, API tokens, feature flags, profile names. Tsunagi lets
-you define those variables in one place and automatically injects them
-into every session, scoped appropriately.
-
-<Screenshot src="/screenshots/settings-env.webp" alt="Environment variables UI" />
+Define the environment variables your work needs, such as database URLs and API
+tokens, in one place. Tsunagi passes them to Claude according to the org and
+repository.
 
 ## Three scopes
 
@@ -22,12 +18,13 @@ specific:
 
 | Scope          | Applies to                                          | Typical use                                                               |
 | -------------- | --------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Global**     | Every tab, regardless of repository                 | Universal things like a default `EDITOR` or `PAGER`                       |
+| **Global**     | Every session and tab, regardless of repository     | Universal things like a default `EDITOR` or `PAGER`                       |
 | **Owner**      | Every repository under a single GitHub organization | Org-wide secrets (e.g., an `AWS_PROFILE` shared by all repos in `my-org`) |
 | **Repository** | One specific `owner/repo` pair                      | Project-specific config (`DATABASE_URL`, `STRIPE_SECRET_KEY`)             |
 
-You manage all three scopes from the same **Settings → Environment
-Variables** page.
+Pick a scope in the tree on the left of **Settings** and edit it under
+**Environment Variables**. The **環境変数** (environment variables) button in
+the Orgs header opens the settings of that org.
 
 [Space](/en/features/spaces/) tabs have no repository, so only global
 variables are injected.
@@ -50,11 +47,10 @@ are overwritten.
 
 ## Merge order
 
-When Tsunagi launches a tab, it merges variables in order of
-increasing specificity and passes the result into the shell:
+Variables are merged in order of increasing specificity:
 
 ```
-global  →  owner (of the task's repo)  →  repository (the task's repo)  →  shell
+global  →  owner  →  repository
 ```
 
 Later sources **override** earlier ones. A repository-scoped
@@ -66,9 +62,20 @@ Variables you already have in your login shell's environment (e.g., set
 via `~/.zshrc`) are also inherited — Tsunagi does not replace the
 ambient shell environment, it augments it.
 
-## Automatic injection into terminals
+## How Orgs loads them
 
-You don't need to do anything extra to use these variables. Every time
+In [Orgs](/en/features/orgs/) sessions, variables are loaded right before Claude runs a
+Bash command, based on the org and repository of the folder being worked in
+(`~/hub/<org>/<repo>`).
+
+- Changes apply from the next command. You don't need to reopen the session
+- They are passed to Bash commands. Set variables that configure Claude Code itself in
+  Claude Code's own settings
+- Values are written to `~/.tsunagi/hub-env.sh` (plain text, readable only by you)
+
+## Injection into Spaces and Tasks tabs
+
+Every time
 you open a new tab in a task, Tsunagi computes the merged set for that
 task's `(owner, repo)` and sets them in the PTY's environment before
 launching Claude Code. From Claude's perspective, it's exactly as if you
@@ -114,9 +121,9 @@ Each variable is a row in the `environment_variables` table keyed by
 `(scope, owner, repo, key)`.
 
 <Callout type="warning">
-  This database holds whatever secrets you entered. Treat `~/.tsunagi/state/tsunagi.db` as a
-  sensitive file: back it up carefully, never check it into git, and restrict its file permissions
-  if you share the machine.
+  This database and `~/.tsunagi/hub-env.sh` hold whatever secrets you entered. Treat both as
+  sensitive files: back them up carefully, never check them into git, and restrict their file
+  permissions if you share the machine.
 </Callout>
 
 Tsunagi does not encrypt values at rest. If you need encryption, store

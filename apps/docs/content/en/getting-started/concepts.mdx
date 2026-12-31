@@ -1,129 +1,52 @@
 ---
 title: Concepts
-description: The small vocabulary you need to read the rest of the Tsunagi docs.
+description: The vocabulary used in the Tsunagi docs.
 ---
 
 # Concepts
 
-Tsunagi has a small vocabulary. Knowing these terms will make the rest of
-the docs much faster to read.
+Tsunagi makes the Claude CLI more convenient. It runs `claude` on your machine,
+shows it in the browser, and handles repositories, environment variables, accounts
+and notifications in one place.
 
-## Task
+## Org
 
-A unit of work. Each task has:
+A GitHub owner (an organization or a user). Repositories are cloned into
+`~/hub/<org>/<repo>`, and `claude agents` opens in the org's folder. See
+[Orgs](/en/features/orgs/).
 
-- A **title** and (optional) **description** (Markdown)
-- An **owner / repo / branch** triple identifying the git context
-- A **status**: `backlog` → `planning` → `coding` → `reviewing` → `done`
-- Zero or more **tabs** (agent sessions, etc.) attached to it
-- An **order** for sorting within its repository column
+## Session
 
-A task is the atomic unit Tsunagi cares about. When you create a task,
-Tsunagi automatically creates the worktree for it. When you delete a task,
-the worktree is removed too.
+One conversation with Claude. Claude Code runs Orgs sessions in the background, so
+they continue after you close the screen. How worktrees are used for parallel work is
+also left to Claude Code.
 
 ## Space
 
-A working place that uses any directory instead of a git repository. One
-directory is one Space, and you run agents in its tabs just like a task. No
-worktree is created, and deleting a Space keeps the directory. See
-[Spaces](/en/features/spaces/).
+Uses any directory as a working place. One directory is one Space, and it doesn't
+have to be under git. See [Spaces](/en/features/spaces/).
 
-## Worktree
+## Task
 
-A [git worktree](https://git-scm.com/docs/git-worktree) is a checkout of
-a branch in its own directory, sharing the underlying object database with
-the original repository. Tsunagi uses one worktree per task so that
-multiple agent sessions never collide on the file system.
-
-Tsunagi worktrees live under:
-
-```
-~/.tsunagi/workspaces/<owner>/<repo>/<branch-dir>/
-```
-
-The reference worktree (read-only baseline tracking the default branch) is
-named `.default`.
+A unit of work managed on a board. Creating one also creates a git worktree and branch
+for it, and agents run inside. See [Tasks](/en/features/task-management/).
 
 ## Tab
 
-A **tab** is a session attached to a task (or a [Space](/en/features/spaces/), where it runs in the Space's directory), running Claude Code,
-[Codex](/en/features/codex/), [OpenCode](/en/features/opencode/), or a plain terminal in the task's worktree.
-There are also [File Viewer](/en/features/file-viewer/) tabs that show
-Markdown, images and video. A task can have
-multiple tabs — useful when you want to run several conversations in
-parallel within the same worktree (for example: one tab implementing the
-feature, another debugging tests).
+One terminal inside a Space or Task, running Claude Code,
+[Codex](/en/features/codex/), [OpenCode](/en/features/opencode/) or a plain shell.
+There are also [File Viewer](/en/features/file-viewer/) tabs for showing files. Orgs
+has no tabs.
 
-Each terminal tab maps 1-to-1 to a PTY-backed terminal session that Tsunagi launches
-inside the task's worktree.
+## Profiles and environment variables
 
-## Hooks
+- **Profile** — a Claude or Codex account, chosen globally, per org or per repository
+  ([Claude Profiles](/en/features/claude-profiles/))
+- **Environment variables** — overridden in the order global → org → repository
+  ([Environment Variables](/en/features/environment-variables/))
 
-Tsunagi receives each agent's hooks to extract real-time information from
-each session: which todos the agent is tracking, when it starts and stops
-working, what tools it invokes, etc. This is what makes the progress bars
-and status indicators (running / waiting / success / idle) in the UI
-possible.
+## Plugins
 
-- **Claude Code**: its
-  [hooks](https://docs.claude.com/en/docs/claude-code/hooks-guide); todos
-  come from `TaskCreate` / `TaskUpdate`
-- **Codex**: hooks passed via `-c` at launch; todos come from
-  `update_plan`. Codex has no failure hook, so Codex tabs never show the
-  error state
-
-## MCP Server
-
-Tsunagi exposes its task management as an
-[MCP (Model Context Protocol) server](https://docs.claude.com/en/docs/claude-code/mcp).
-That means **the agents themselves can call into Tsunagi** to create,
-update, reorder, and delete tasks. Claude Code gets it through the bundled
-Claude Code plugin (below); Codex gets it through
-`-c mcp_servers.tsunagi.url` at launch.
-
-The MCP tools include:
-
-- `tsunagi_create_task`
-- `tsunagi_update_task`
-- `tsunagi_delete_task`
-- `tsunagi_list_tasks`
-- `tsunagi_get_task`
-- `tsunagi_get_space` / `tsunagi_update_space` — read and update the Space from its tabs
-- `tsunagi_open_file` — open a file as a tab in the task or Space detail
-- ...and a few more ([full list](/en/features/plugin/#mcp-server))
-
-Together they let you (or the agents) treat Tsunagi as the source of truth for
-"what work is in flight."
-
-## The Claude Code plugin
-
-Claude Code started in Tsunagi's internal terminals loads the bundled
-`tsunagi-plugin` for the session through `CLAUDE_CODE_PLUGIN_DIRS`. This
-plugin registers:
-
-- The MCP server above
-- A set of skills (helpers Claude can read to behave correctly inside
-  Tsunagi)
-- An agent definition (`tsunagi-task-curator`) for task triage workflows
-
-Nothing is installed into your Claude Code settings, so Claude Code
-started outside Tsunagi is unaffected.
-
-Codex has no plugin mechanism, so Tsunagi passes the MCP server, the skill
-(`developer_instructions`), and `tsunagi-task-curator` (agents config) at
-launch. Nothing is written to your Codex settings either (see
-[Codex](/en/features/codex/)). OpenCode gets its settings and plugin through
-environment variables (see [OpenCode](/en/features/opencode/)).
-
-## Single instance
-
-Only one Tsunagi process can run at a time, enforced by a PID lock file at
-`~/.tsunagi/state/tsunagi.lock`. This is required because the worktree and
-database state would race otherwise.
-
-## What's next
-
-Now you have the vocabulary. Try the
-[First Development Cycle tutorial](/en/tutorial/create-task/) to see all of
-these concepts in action through a real (tiny) task.
+Loaded only into Claude Code started by Tsunagi, to report state changes to the UI.
+Nothing is written to your Claude Code settings
+([Tsunagi Plugin](/en/features/plugin/)).

@@ -9,7 +9,7 @@ export const metadata = {
     default: 'Tsunagi Docs',
     template: '%s | Tsunagi',
   },
-  description: 'Tsunagi — multi-repo GitHub project management with Claude AI integration.',
+  description: 'Tsunagi — a local web UI that makes the Claude CLI more convenient.',
 };
 
 // Next.js App Router の要請により、app 配下に最低1つの root layout

@@ -1,17 +1,17 @@
 ---
-title: リポジトリ管理
-description: Tsunagi が操作する GitHub リポジトリの登録と削除。
+title: リポジトリ管理（Tasks）
+description: Tasks で使う GitHub リポジトリの登録と削除。
 ---
 
 import { Callout } from 'nextra/components';
 
-# リポジトリ管理
+# リポジトリ管理（Tasks）
 
-Tsunagi は **トップページの Clone 列から登録** した GitHub リポジトリに対して動作します。登録されたリポジトリは `~/.tsunagi/workspaces/<owner>/<repo>/.bare/` に **bare repository** としてクローンされ、タスクごとの worktree を派生させるベースとして機能します。
+[Tasks](/ja/features/task-management/) で使うリポジトリの管理です。Orgs の repo は [Orgs](/ja/features/orgs/) を参照してください。
 
-複数の GitHub organization にまたがっていくつでもリポジトリを登録でき、タスク作成時に自由に切り替えられます。
+ボードの Clone 列から登録したリポジトリは `~/.tsunagi/workspaces/<owner>/<repo>/.bare/` に **bare repository** としてクローンされ、タスクごとの worktree を派生させるベースとして機能します。
 
-<Screenshot src="/screenshots/settings-repos.webp" alt="リポジトリ管理設定画面" />
+複数の GitHub organization にまたがっていくつでもリポジトリを登録でき、タスク作成時に自由に切り替えられます。Orgs で追加した repo もボードに列が出ます。この場合の bare repository は、Tasks で初めて使うときに作られます。
 
 ## リポジトリのクローン
 
@@ -30,8 +30,7 @@ Tsunagi はローカルの `git` 設定を使ってクローンを実行する�
 1. clone URL を解析して `owner` / `repo` ペアを導出
 2. `~/.tsunagi/workspaces/<owner>/<repo>/.bare/` に `git clone --bare <url>` を実行
 3. `origin/HEAD` を読んでデフォルトブランチ (`main`、`master` 等) を検出
-4. デフォルトブランチの tip を指す `.default` worktree を作成。この worktree は内部的なリファレンスチェックアウトとして、また新しいタスクブランチのベースとして使われます
-5. リポジトリレコードをローカル SQLite データベースに登録 (トップページに列が追加される)
+4. リポジトリレコードをローカル SQLite データベースに登録 (トップページに列が追加される)
 
 これ以降、このリポジトリに対するタスク作成はワンクリックで可能になります。
 
@@ -58,7 +57,7 @@ Tsunagi は以下を実行します:
   されていることを確認してください。
 </Callout>
 
-GitHub 上の実リポジトリは **操作されません** — Tsunagi はローカルのコピーだけを削除します。
+GitHub 上のリポジトリと、Orgs の `~/hub/<会社>/<repo>` は削除しません。
 
 ## 同じリポジトリを複数回登録する
 

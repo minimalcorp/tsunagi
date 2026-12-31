@@ -24,7 +24,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: '繋',
-  description: 'AI時代の統合開発マネージャー - Claude と人間のシームレスな協働開発を実現',
+  description: 'Claude CLI を便利に使うためのローカル Web UI',
 };
 
 export default function RootLayout({

@@ -1,0 +1,101 @@
+---
+title: Orgs
+description: Open claude agents per GitHub owner and handle the sessions of all its repositories together.
+---
+
+import { Callout } from 'nextra/components';
+
+# Orgs
+
+Orgs opens Claude Code's
+[`claude agents`](https://code.claude.com/docs/en/agent-view) for each org
+(GitHub owner). You start, check and reply to the sessions of every repository
+in the org from one screen.
+
+- Requires Claude Code **v2.1.358 or later**. If yours is missing or older, use
+  **準備する** (set up) at the top of the screen
+- Tsunagi gives Claude no extra instructions. It runs with your usual `claude`
+  settings
+
+## Folder layout
+
+```
+~/hub/
+└── <org>/           # claude agents opens here
+    ├── <repo>/      # a regular git clone
+    └── <repo>/
+```
+
+The list follows what is on disk, so repositories you clone into
+`~/hub/<org>/<repo>` yourself show up too.
+
+## Adding an org or repository
+
+Click **会社を追加** (add org) at the bottom left, pick an org, and check the
+repositories you want.
+
+- The list comes from your GitHub CLI (`gh`) login. For anything not listed, use
+  **URL で追加** (add by URL)
+- Use the same dialog to add repositories to an existing org
+- If one clone fails, the others continue, and you can retry just the failed ones
+
+## Trusting repositories
+
+Claude Code can't start sessions in a repository you haven't trusted. When there
+are any, the header shows **未信頼 n** (untrusted), where you can trust them
+together. You can also trust repositories as you add them (off by default).
+
+<Callout type="warning">
+  Trusting a repository enables the hooks and permission settings inside it. Only trust repositories
+  whose contents you can vouch for.
+</Callout>
+
+Trust is recorded in the `.claude.json` of the org's
+[Claude profile](/en/features/claude-profiles/). The previous contents are kept
+in `.claude.json.tsunagi-backup`.
+
+## Working with sessions
+
+The screen is `claude agents` itself. The keys you'll use most:
+
+| Action                         | Key                                                        |
+| ------------------------------ | ---------------------------------------------------------- |
+| Start a session                | Type `@<repo>` and your prompt at the bottom, then `Enter` |
+| Open the selected session      | `Enter` / `→`                                              |
+| Peek and reply without opening | `Space`                                                    |
+| Go back to the list            | `←` with an empty prompt                                   |
+
+Claude Code runs sessions in the background, so they continue when you close the
+browser or restart Tsunagi. See the
+[official documentation](https://code.claude.com/docs/en/agent-view) for
+everything else.
+
+## Waiting sessions and notifications
+
+- The number next to an org counts sessions waiting for your reply. **Orgs** in
+  the header shows the total
+- Desktop notifications tell you when a session finishes, fails, or asks for an
+  answer or permission. Clicking one opens the org. Turn them on in Settings →
+  Global → **Notifications**
+
+## Writing prompts in the editor
+
+Use the toggle at the top right to switch between **Claude only / split** (at
+1024px and wider). The editor is
+[the same one](/en/features/task-management/#editor-next-to-the-terminal) as in
+Tasks and Spaces.
+
+## Environment variables and accounts
+
+The **環境変数** (environment variables) button at the right end of the header opens
+the org's settings.
+
+- [Environment variables](/en/features/environment-variables/#how-orgs-loads-them)
+  are loaded based on the org and repository of the folder being worked in
+- A [Claude profile](/en/features/claude-profiles/) can be chosen per org
+
+## Removing a repository
+
+Delete the `~/hub/<org>/<repo>` folder and it disappears from the list.
+**Remove Repository** in Settings only removes data used by Tasks and leaves
+`~/hub` alone.

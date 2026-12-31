@@ -11,8 +11,7 @@ A **Space** uses any directory as its working place. Even outside git, you can
 run Claude Code, Codex, OpenCode, or a terminal in tabs, just like a task.
 
 - One directory = one Space. To work in parallel, add tabs inside the Space
-- Spaces are not shown on the board. Open `/spaces` from the **Board / Spaces**
-  switch in the header
+- Open it with **Spaces** in the header
 - The badge on Spaces counts Spaces with unread results or waiting for input
 
 ## How Spaces differ from tasks
@@ -40,16 +39,16 @@ Click <kbd>+</kbd> (**New Space**) on `/spaces` and enter a directory.
 
 The server checks the path before creating the Space.
 
-| Result                          | Behavior                                                                |
-| ------------------------------- | ----------------------------------------------------------------------- |
-| Existing directory              | **Create Space**                                                        |
-| Path does not exist             | **Create directory & Space** creates the directory too                  |
-| A task's worktree               | Not allowed. A link to that task is shown                               |
-| A repository managed by tsunagi | Not allowed (bare repo, `.default`, etc.). A link to the board is shown |
-| tsunagi data directory          | Not allowed (under `~/.tsunagi`)                                        |
-| A Space already uses the path   | Opens that Space instead of creating one                                |
-| Nested with another Space       | Allowed with a warning, with links to parent and child Spaces           |
-| Contains `~/.tsunagi`           | Allowed with a warning (for example, your home directory)               |
+| Result                          | Behavior                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------- |
+| Existing directory              | **Create Space**                                                                      |
+| Path does not exist             | **Create directory & Space** creates the directory too                                |
+| A task's worktree               | Allowed with a warning                                                                |
+| A repository managed by tsunagi | Not allowed (bare repo, worktrees without a task, etc.). A link to the board is shown |
+| tsunagi data directory          | Not allowed (under `~/.tsunagi`)                                                      |
+| A Space already uses the path   | Opens that Space instead of creating one                                              |
+| Nested with another Space       | Allowed with a warning, with links to parent and child Spaces                         |
+| Contains `~/.tsunagi`           | Allowed with a warning (for example, your home directory)                             |
 
 ## Space detail
 
