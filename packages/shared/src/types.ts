@@ -88,11 +88,19 @@ export interface OrgAgentNotifyEvent extends AgentNotifyEventBase {
   repo: string | null;
 }
 
+/** 会社の repo 1 つ分 */
+export interface OrgRepo {
+  name: string;
+  path: string;
+  /** Claude Code で信頼済みか（信頼していない repo のセッションは claude agents から始められない） */
+  trusted: boolean;
+}
+
 /** 会社（<hub>/<org>）1 つ分。フォルダを正とする */
 export interface OrgSummary {
   name: string;
   path: string;
-  repos: Array<{ name: string; path: string }>;
+  repos: OrgRepo[];
   /** 返事を待っているセッションの数 */
   waiting: number;
 }

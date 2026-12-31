@@ -6,8 +6,7 @@ import { getOrgConfigDir } from './hub-agents.js';
 import { listHubOrgs } from './hub.js';
 
 /**
- * 会社の画面の端末。会社のフォルダで `claude agents`（または repo で `claude`）を開くだけで、Claude への指示は渡さない。
- * repo の `claude` は、初めて使う repo で Claude Code の信頼の確認に答えるために使う。
+ * 会社の画面の端末。会社のフォルダで `claude agents` を開くだけで、Claude への指示は渡さない。
  *
  * Claude の常駐サービスは、最初に起動した端末の環境変数を全社のセッションに引き継ぐ。
  * そのため会社・repo の環境変数はここでは渡さず（tsunagi-hub-plugin がフォルダから決める）、
@@ -16,37 +15,33 @@ import { listHubOrgs } from './hub.js';
 
 const ORG_SESSION_PREFIX = 'org:';
 
-/** `org:<会社>`（claude agents）または `org:<会社>/<repo>`（その repo の claude） */
-export function orgOfSession(sessionId: string): { org: string; repo?: string } | null {
-  if (!sessionId.startsWith(ORG_SESSION_PREFIX)) return null;
-  const [org, repo] = sessionId.slice(ORG_SESSION_PREFIX.length).split('/');
-  return { org, repo };
+/** `org:<会社>` の会社名。会社の画面の端末でなければ null */
+export function orgOfSession(sessionId: string): string | null {
+  return sessionId.startsWith(ORG_SESSION_PREFIX)
+    ? sessionId.slice(ORG_SESSION_PREFIX.length)
+    : null;
 }
 
 /** 会社の Claude プロファイルを変えた後の、前のプロファイルのままの端末か */
 export async function isStaleOrgSession(session: PtySession): Promise<boolean> {
-  const target = orgOfSession(session.sessionId);
-  if (!target) return false;
+  const orgName = orgOfSession(session.sessionId);
+  if (orgName === null) return false;
   return (
-    session.appliedEnv[claudeAdapter.profile.configDirEnvKey] !==
-    (await getOrgConfigDir(target.org))
+    session.appliedEnv[claudeAdapter.profile.configDirEnvKey] !== (await getOrgConfigDir(orgName))
   );
 }
 
-export async function startOrgSession(
-  sessionId: string,
-  target: { org: string; repo?: string }
-): Promise<void> {
-  const org = (await listHubOrgs()).find(({ name }) => name === target.org);
-  const dir = target.repo ? org?.repos.find(({ name }) => name === target.repo) : org;
-  if (!dir) throw new AgentLaunchError(`${target.repo ?? target.org} not found`, 404);
+export async function startOrgSession(sessionId: string, orgName: string): Promise<void> {
+  const org = (await listHubOrgs()).find(({ name }) => name === orgName);
+  if (!org) throw new AgentLaunchError(`${orgName} not found`, 404);
 
   const { configDirEnvKey, authEnvKeys } = claudeAdapter.profile;
-  const configDir = await getOrgConfigDir(target.org);
+  const configDir = await getOrgConfigDir(orgName);
   const env: Record<string, string> = configDir ? { [configDirEnvKey]: configDir } : {};
   const pluginDir = pluginFilePath('..', 'tsunagi-hub-plugin');
   const command = [
-    ...(target.repo ? ['claude'] : ['claude agents', `--cwd ${shellQuote(dir.path)}`]),
+    'claude agents',
+    `--cwd ${shellQuote(org.path)}`,
     ...(pluginDir ? [`--plugin-dir ${shellQuote(pluginDir)}`] : []),
   ].join(' ');
 
@@ -54,7 +49,7 @@ export async function startOrgSession(
   ptyManager.deleteSession(sessionId);
   const session = ptyManager.createSession(
     sessionId,
-    dir.path,
+    org.path,
     env,
     [...(configDir ? authEnvKeys : []), 'TSUNAGI_SESSION_ID', 'TSUNAGI_OWNER_KIND'],
     { tsunagiPlugin: false }

@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-export type TaskViewMode = 'terminal' | 'split' | 'editor';
+export type TaskViewMode = 'terminal' | 'split';
 
 const VIEW_MODE_KEY = 'tsunagi:task-view-mode';
 const SUBMIT_ON_SEND_KEY = 'tsunagi:editor-submit-on-send';
@@ -44,8 +44,7 @@ function subscribeSplitQuery(listener: () => void) {
 }
 
 function readStoredMode(): TaskViewMode {
-  const stored = read(VIEW_MODE_KEY);
-  return stored === 'split' || stored === 'editor' ? stored : 'terminal';
+  return read(VIEW_MODE_KEY) === 'split' ? 'split' : 'terminal';
 }
 
 /** タスク詳細の表示モード。選択は保存し、分割を選べない幅ではターミナルのみで表示する */
@@ -63,7 +62,7 @@ export function useTaskViewMode() {
   const setMode = useCallback((mode: TaskViewMode) => write(VIEW_MODE_KEY, mode), []);
 
   return {
-    mode: storedMode === 'split' && !canSplit ? ('terminal' as const) : storedMode,
+    mode: canSplit ? storedMode : ('terminal' as const),
     canSplit,
     setMode,
   };

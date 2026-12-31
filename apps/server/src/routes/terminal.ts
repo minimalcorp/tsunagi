@@ -275,7 +275,7 @@ export async function terminalRoutes(fastify: FastifyInstance) {
       return reply.status(200).send({ sessionId, reused: true });
     }
 
-    const orgTarget = orgOfSession(sessionId);
+    const orgName = orgOfSession(sessionId);
 
     // ログイン用 PTY は作り直さない（無ければ終わっている。ログインコマンドの無いシェルを出さない）
     if (sessionId.startsWith(LOGIN_SESSION_PREFIX)) {
@@ -286,8 +286,8 @@ export async function terminalRoutes(fastify: FastifyInstance) {
     const creation =
       pending ??
       (async () => {
-        if (orgTarget) {
-          await startOrgSession(sessionId, orgTarget);
+        if (orgName !== null) {
+          await startOrgSession(sessionId, orgName);
           return;
         }
         // タブの持ち主（Task / Space）の削除と直列化する。削除後はタブが無いので起動しない

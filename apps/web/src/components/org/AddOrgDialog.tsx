@@ -2,16 +2,9 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import {
-  AlertTriangle,
-  CircleCheck,
-  CircleX,
-  FolderOpen,
-  Loader2,
-  Lock,
-  ShieldCheck,
-} from 'lucide-react';
+import { AlertTriangle, CircleCheck, CircleX, FolderOpen, Loader2, Lock } from 'lucide-react';
 import type { CloneToHubResult, RepoCandidate, RepoCandidates } from '@minimalcorp/tsunagi-shared';
+import { TRUST_DESCRIPTION } from '@/components/org/TrustReposButton';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { errorMessage, requestData } from '@/components/settings/settings-ui';
 import { shortenPath } from '@/components/space/space-ui';
@@ -29,7 +22,7 @@ type CloneState = { status: 'cloning' } | { status: 'done' } | { status: 'failed
 const keyOf = ({ owner, repo }: Pick<RepoCandidate, 'owner' | 'repo'>) => `${owner}/${repo}`;
 
 function cloneRepo(
-  body: { owner: string; repo: string } | { url: string }
+  body: ({ owner: string; repo: string } | { url: string }) & { trust: boolean }
 ): Promise<CloneToHubResult> {
   return requestData<CloneToHubResult>('/api/orgs/repos', {
     method: 'POST',
@@ -38,14 +31,31 @@ function cloneRepo(
   });
 }
 
-/** 信頼は Claude Code の確認に任せるため、答える場所だけを案内する */
-function TrustNote() {
+/** 信頼すると repo の設定が動くため、選んだときだけ信頼する */
+function TrustOption({
+  checked,
+  disabled,
+  onChange,
+}: {
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
   return (
-    <p className="flex items-start gap-2 text-xs text-muted-foreground">
-      <ShieldCheck className="size-4 shrink-0" />
-      初めて使う repo は、追加した後に会社の画面の「repo の claude を開く」から開き、Claude
-      の信頼の確認に答えてください。
-    </p>
+    <label className="flex items-start gap-2 text-xs text-muted-foreground">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        className="size-4 shrink-0 accent-primary"
+      />
+      <span>
+        <span className="text-foreground">追加する repo を Claude Code で信頼する</span>
+        <br />
+        {TRUST_DESCRIPTION}
+      </span>
+    </label>
   );
 }
 
@@ -125,6 +135,7 @@ export function AddOrgDialog({
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [states, setStates] = useState<Readonly<Record<string, CloneState>>>({});
   const [search, setSearch] = useState('');
+  const [trust, setTrust] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [isUrlMode, setIsUrlMode] = useState(false);
   const [url, setUrl] = useState('');
@@ -185,7 +196,7 @@ export function AddOrgDialog({
         const setState = (state: CloneState) => setStates((prev) => ({ ...prev, [key]: state }));
         setState({ status: 'cloning' });
         try {
-          await cloneRepo({ owner: target.owner, repo: target.repo });
+          await cloneRepo({ owner: target.owner, repo: target.repo, trust });
           setState({ status: 'done' });
         } catch (error) {
           failed = true;
@@ -203,7 +214,7 @@ export function AddOrgDialog({
     setIsRunning(true);
     setUrlError(null);
     try {
-      const result = await cloneRepo({ url });
+      const result = await cloneRepo({ url, trust });
       onAdded(result.owner);
     } catch (error) {
       setUrlError(errorMessage(error));
@@ -259,7 +270,7 @@ export function AddOrgDialog({
             autoFocus
           />
           {location('<会社>')}
-          <TrustNote />
+          <TrustOption checked={trust} disabled={isRunning} onChange={setTrust} />
           {urlError && (
             <p className="whitespace-pre-wrap break-words text-xs text-destructive">{urlError}</p>
           )}
@@ -334,7 +345,7 @@ export function AddOrgDialog({
             </div>
           </div>
           {org && location(org)}
-          <TrustNote />
+          <TrustOption checked={trust} disabled={isRunning} onChange={setTrust} />
           <div className="flex justify-end gap-2">
             <Button
               variant="ghost"
