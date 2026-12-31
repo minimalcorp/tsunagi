@@ -1,15 +1,15 @@
 {
   "name": "@minimalcorp/tsunagi",
   "version": "0.15.3",
-  "description": "Multi-repo GitHub project management with Claude AI integration, designed for visualizing and controlling AI-driven development locally.",
+  "description": "A local web UI that makes the Claude CLI more convenient: sessions across orgs and repositories, environment variables, accounts and notifications in one place.",
   "keywords": [
     "tsunagi",
     "claude",
     "claude-code",
+    "claude-cli",
     "ai",
     "agent",
-    "task-management",
-    "worktree",
+    "web-ui",
     "github",
     "developer-tools"
   ],

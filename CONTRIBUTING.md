@@ -23,9 +23,8 @@ PRを開くと [CLA Assistant](https://cla-assistant.io/) bot が自動的にコ
 
 ### 前提条件
 
-- Node.js 20+
+- Docker
 - Git
-- Claude Code CLI（`claude` コマンドが PATH 上に必要）
 - macOS または Linux
 
 ### セットアップ
@@ -33,19 +32,16 @@ PRを開くと [CLA Assistant](https://cla-assistant.io/) bot が自動的にコ
 ```bash
 git clone https://github.com/minimalcorp/tsunagi.git
 cd tsunagi
-npm ci
-cp .env.example .env.local
-# .env.local に ANTHROPIC_API_KEY を設定
-npm run dev
+make up
 ```
 
-ブラウザで `http://localhost:2791` を開きます。
+ブラウザで `http://localhost:2891` を開きます。
 
 ## Pull Request の流れ
 
 1. Issue を起票し、取り組みたい内容を共有してください（軽微な修正を除く）
 2. ブランチを切ります: `feat/your-feature` / `fix/your-bug`
-3. 変更後、ローカルで以下を全てパスさせてください:
+3. 変更後、コンテナ内（`docker exec docker-tsunagi-1 ...`）で以下を全てパスさせてください:
    ```bash
    npm run format
    npm run lint
@@ -60,7 +56,7 @@ npm run dev
 
 - **Prettier** と **ESLint** の設定に従ってください（`npm run format` / `npm run lint`）
 - **TypeScript** の型を省略せず、`any` は避けてください
-- UI 実装は [docs/design-principles.md](./docs/design-principles.md) に従ってください
+- UI 実装は [design-principles.md](./apps/web/docs/design-principles.md) に従ってください
 - コミットメッセージは `feat:` / `fix:` / `refactor:` / `docs:` 等の prefix を付けてください
 
 ## 行動規範

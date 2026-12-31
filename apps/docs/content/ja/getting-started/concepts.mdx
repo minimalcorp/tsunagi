@@ -1,86 +1,37 @@
 ---
 title: 基本概念
-description: Tsunagi のドキュメントを読むのに必要な小さな用語集。
+description: Tsunagi のドキュメントを読むための用語。
 ---
 
 # 基本概念
 
-Tsunagi の用語はそれほど多くありません。以下を押さえておくと、残りのドキュメントが格段に読みやすくなります。
+Tsunagi は、Claude CLI を便利に使うためのツールです。`claude` を手元のマシンで動かし、その画面をブラウザに出して、repo・環境変数・アカウント・通知をまとめて扱えるようにします。
 
-## タスク (Task)
+## Org（会社）
 
-作業の単位。各タスクは以下を持ちます:
+GitHub の owner（organization または個人）です。`~/hub/<会社>/<repo>` に repo を clone し、会社のフォルダで `claude agents` を開きます。詳細は [Orgs](/ja/features/orgs/) を参照してください。
 
-- **タイトル** と (任意) **説明** (Markdown)
-- **owner / repo / branch** の組 — git コンテキストを識別
-- **ステータス**: `backlog` → `planning` → `coding` → `reviewing` → `done`
-- 0個以上の **タブ** (エージェントセッション等)
-- リポジトリ列内のソート用の **order**
+## セッション
 
-タスクは Tsunagi が扱う最小単位です。タスクを作成すると、Tsunagi は worktree を自動的に作成します。タスクを削除すると worktree も削除されます。
+Claude との 1 つの会話です。Orgs のセッションは Claude Code が裏で動かすため、画面を閉じても続きます。並行して作業するときの worktree の扱いも Claude Code に任せます。
 
 ## Space
 
-git リポジトリを使わず、任意のディレクトリを作業場所にする単位です。1 つのディレクトリ = 1 つの Space で、タスクと同じようにタブでエージェントを動かせます。worktree は作らず、削除してもディレクトリは残ります。詳しくは [Spaces](/ja/features/spaces/) を参照してください。
+任意のディレクトリを作業場所にする単位です。1 つのディレクトリ = 1 つの Space で、git 管理外でも使えます。詳細は [Spaces](/ja/features/spaces/) を参照してください。
 
-## Worktree
+## Task
 
-[git worktree](https://git-scm.com/docs/git-worktree) は、ブランチを独立したディレクトリにチェックアウトしながら、元のリポジトリと同じオブジェクトデータベースを共有する仕組みです。Tsunagi はタスクごとに1つの worktree を使うことで、複数のエージェントセッションがファイルシステム上で衝突しないようにしています。
+ボードで管理する作業の単位です。作成すると専用の git worktree とブランチができ、その中でエージェントを動かします。詳細は [Tasks](/ja/features/task-management/) を参照してください。
 
-Tsunagi の worktree は以下の場所に配置されます:
+## タブ
 
-```
-~/.tsunagi/workspaces/<owner>/<repo>/<branch-dir>/
-```
+Space と Task の中で動く 1 つの端末です。Claude Code・[Codex](/ja/features/codex/)・[OpenCode](/ja/features/opencode/)・ターミナルのほか、ファイルを表示する [File Viewer](/ja/features/file-viewer/) のタブもあります。Orgs にタブはありません。
 
-リファレンス worktree (デフォルトブランチを追跡する読み取り専用ベースライン) は `.default` という名前です。
+## プロファイルと環境変数
 
-## タブ (Tab)
+- **プロファイル** — Claude / Codex のアカウント。グローバル・会社・repo ごとに選べます（[Claude プロファイル](/ja/features/claude-profiles/)）
+- **環境変数** — グローバル → 会社 → repo の順に上書きされます（[環境変数](/ja/features/environment-variables/)）
 
-**タブ** は1つのタスク (または [Space](/ja/features/spaces/)) に紐付くセッションです。Space のタブは Space のディレクトリで動きます。タスクの worktree 内で、Claude Code・[Codex](/ja/features/codex/)・[OpenCode](/ja/features/opencode/)・素のターミナルのいずれかを実行します。Markdown・画像・動画を表示する [File Viewer](/ja/features/file-viewer/) のタブもあります。1つのタスクは複数のタブを持てます——例えば「機能を実装するタブ」と「テストをデバッグするタブ」を同時に走らせることができます。
+## プラグイン
 
-ターミナルのタブは、Tsunagi がタスクの worktree 内で起動する PTY バックエンドのターミナルセッションと 1対1 でマップされます。
-
-## Hooks
-
-Tsunagi は各エージェントの hooks を受け取り、各セッションからリアルタイム情報を取得します: エージェントが追跡している todo、いつ作業を始めたか・止めたか、どのツールを呼び出したか、等。これが UI のプログレスバーやステータス表示 (running / waiting / success / idle) の元データです。
-
-- **Claude Code**: [hooks](https://docs.claude.com/en/docs/claude-code/hooks-guide)。todo は `TaskCreate` / `TaskUpdate`
-- **Codex**: 起動時に `-c` で渡す hooks。todo は `update_plan`。失敗を通知する hook がないため、Codex のタブは error 状態になりません
-
-## MCP サーバー
-
-Tsunagi はタスク管理を [MCP (Model Context Protocol) サーバー](https://docs.claude.com/en/docs/claude-code/mcp) として公開しています。これにより **エージェント自身が Tsunagi を呼び出して** タスクの作成・更新・並び替え・削除ができます。Claude Code にはバンドルの Claude Code plugin (後述) として、Codex には起動時の `-c mcp_servers.tsunagi.url` として渡されます。
-
-提供される MCP ツールには以下があります:
-
-- `tsunagi_create_task`
-- `tsunagi_update_task`
-- `tsunagi_delete_task`
-- `tsunagi_list_tasks`
-- `tsunagi_get_task`
-- `tsunagi_get_space` / `tsunagi_update_space` — Space のタブから Space を参照・更新する
-- `tsunagi_open_file` — ファイルをタスク / Space の詳細のタブで開く
-- ...他にもいくつか ([一覧](/ja/features/plugin/#mcp-server))
-
-これらを組み合わせることで、Tsunagi を「いま進行中の作業の信頼できる情報源」として扱えるようになります (人間にとってもエージェントにとっても)。
-
-## Claude Code plugin
-
-Tsunagi の内部ターミナルで起動した Claude Code は、同梱の `tsunagi-plugin` という Claude Code plugin を `CLAUDE_CODE_PLUGIN_DIRS` でセッション単位に読み込みます。この plugin が登録するもの:
-
-- 上記の MCP サーバー
-- skills (Claude が Tsunagi の中で正しく振る舞うためのヘルパー)
-- agent 定義 (`tsunagi-task-curator`) — タスク棚卸しワークフロー用
-
-Claude Code の設定には install しないので、Tsunagi の外で起動した Claude Code には影響しません。
-
-Codex には plugin の仕組みがないため、Tsunagi は起動時に MCP サーバー・skill (`developer_instructions`)・`tsunagi-task-curator` (agents 設定) を渡します。Codex の設定にも何も書き込みません ([Codex](/ja/features/codex/) 参照)。OpenCode には設定とプラグインを環境変数で渡します ([OpenCode](/ja/features/opencode/) 参照)。
-
-## 単一インスタンス
-
-Tsunagi は同時に1プロセスしか起動できません。これは `~/.tsunagi/state/tsunagi.lock` の PID lock ファイルで保証されています。worktree やデータベースの状態が race condition を起こすのを防ぐためです。
-
-## 次は
-
-これで用語が揃いました。[最初の開発サイクル チュートリアル](/ja/tutorial/create-task/) で、これらの概念がすべて実際のタスク (小さなものですが) の中でどう動くかを見てみてください。
+Tsunagi が起動した Claude Code にだけ読み込ませるプラグインです。状態の変化を画面に伝えます。Claude Code の設定には何も書き込みません（[Tsunagi プラグイン](/ja/features/plugin/)）。

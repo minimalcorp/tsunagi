@@ -35,6 +35,10 @@ Pick the profile for each scope in the **Claude Profile** selector.
 - **Global** — the default profile
 - **Owner / repository** — inherits from the parent when unset (Inherit)
 
+[Orgs](/en/features/orgs/) uses the setting for the org (owner). Repository settings
+don't apply there, because one `claude agents` covers the whole org. Reopen the org's
+screen to apply a change.
+
 Task tabs (both Claude and terminal) start with the `CLAUDE_CONFIG_DIR`
 of the profile resolved for the task's repository. Tabs using a profile
 have `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` removed from their

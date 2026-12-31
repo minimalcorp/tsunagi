@@ -1,117 +1,43 @@
 ---
 title: Tsunagi
-description: 1:1:N — task, worktree, agent sessions — managed in one place.
+description: Claude CLI を便利に使うためのローカル Web UI。
 ---
 
 import { Cards } from 'nextra/components';
-
-{/* ----------------------------------------------------------------- */}
-{/* Hero */}
-{/* ----------------------------------------------------------------- */}
 
 <div style={{ textAlign: 'center', padding: '3rem 1rem 2rem' }}>
 
 # Tsunagi
 
-### 1:1:N — task, worktree, agent sessions — managed in one place.
+### Claude CLI を、もっと便利に。
 
-複数の Claude Code / Codex セッションを並列で動かす開発を、PM の視点で統制する。
-Tsunagi は、独立した git worktree で動く複数のエージェントセッションを起動・
-監視・操作するための単一の Web UI を提供します。
+いつもの `claude` をそのままブラウザで使い、
+複数の会社・repo で動くセッションをまとめて見られるローカルツールです。
 
 [はじめる →](/ja/getting-started/installation/) &nbsp;&nbsp;
 [GitHub](https://github.com/minimalcorp/tsunagi)
 
 </div>
 
-<Screenshot src="/screenshots/hero.webp" alt="Tsunagi のメイン画面" />
+## できること
 
-{/* ----------------------------------------------------------------- */}
-{/* The Problem */}
-{/* ----------------------------------------------------------------- */}
+- **会社ごとにセッションをまとめる** — GitHub の owner ごとに `claude agents` を開き、配下のすべての repo のセッションを 1 画面で扱う
+- **返事待ちに気づく** — 返事を待っているセッションの数を会社ごとに表示し、完了・エラー・質問をデスクトップ通知で知らせる
+- **環境変数とアカウントを切り替える** — 会社・repo ごとの環境変数と、会社ごとの Claude アカウントを自動で使い分ける
+- **長い指示を書きやすく** — 端末の横のエディタで書いて送る。[音声入力](/ja/features/voice-input/) とも組み合わせられる
+- **どこからでも続ける** — 作業はすべて手元のマシンで動き、[外出先のブラウザ](/ja/features/remote-access/) からも操作できる
 
-## 課題
+## 考え方
 
-Claude Code や Codex を本格的に活用するということは、**並列で動かす**ということです。
-複数の git worktree、複数のターミナル、複数の AI セッション——それぞれが
-別々のタスクを同時にこなす。これは「複数のエンジニアを雇って各自に
-タスクを任せ、PM がその全体を管理する」という構造と本質的に同じです。
+Tsunagi は Claude CLI を置き換えません。動くのは普段と同じ `claude` で、設定・ログイン・会話履歴もそのまま使います。作業の進め方は Claude Code に任せ、Tsunagi はその周りの手間（repo の準備、環境変数、アカウント、通知、入力）を引き受けます。
 
-しかし、5つのターミナルでエージェントセッションを並列起動した瞬間、壁に
-ぶつかります:
+## 3 つの画面
 
-- **どこで何が動いているのか把握できない。** どのターミナルがどのタスクで、
-  誰が何をコーディングしているのか。
-- **エージェントの作業が見えない。** 各セッションが今何を考えていて、何を
-  実行していて、どこまで進んでいるのか分からない。
-- **タスク管理が日常を侵食する。** 複数のリポジトリにまたがるタスクの
-  作成・更新・優先順位付けが、本来の作業から人間を引き剥がす。
-
-並列化のメリットは、人間側の認知負荷で頭打ちになります。
-
-{/* ----------------------------------------------------------------- */}
-{/* Solution */}
-{/* ----------------------------------------------------------------- */}
-
-## Tsunagi の解決アプローチ
-
-Tsunagi は、各タスクに **「専用の git worktree」** を割り当て、その中で
-N 個のエージェントセッション (Claude Code / Codex) をタブ形式で実行できます——**すべて 1 つの Web UI から**。
-各エージェントの hooks がその UI に作業状況をリアルタイムに流し込むので、
-すべてのセッションの状況を一目で把握できます。
-
-ターミナルの山ではなく、PM の席から操作する感覚です。
-
-<Screenshot
-  src="/screenshots/task-detail.webp"
-  alt="複数のエージェントセッションを持つタスク詳細"
-/>
-
-さらに、Tsunagi は自身の MCP server を公開しているので、**エージェント自身が
-タスクを管理できます**。作成・更新・並び替え・棚卸しなど、PM の業務そのものを
-AI に委譲できます。
-
-{/* ----------------------------------------------------------------- */}
-{/* Features grid */}
-{/* ----------------------------------------------------------------- */}
-
-## 主要機能
-
-<Cards>
-  <Cards.Card title="リポジトリ管理" href="/ja/features/repository-management/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="タスク管理" href="/ja/features/task-management/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="Tsunagi プラグイン" href="/ja/features/plugin/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="File / Markdown Viewer" href="/ja/features/file-viewer/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="Codex" href="/ja/features/codex/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="環境変数管理" href="/ja/features/environment-variables/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="音声入力（mukuchi）" href="/ja/features/voice-input/" arrow>
-    <></>
-  </Cards.Card>
-</Cards>
-
-{/* ----------------------------------------------------------------- */}
-{/* Voice input */}
-{/* ----------------------------------------------------------------- */}
-
-## 話して指示する — mukuchi との組み合わせ
-
-PM の仕事は、書くことより伝えることです。音声入力アプリ [**mukuchi**](/ja/features/voice-input/)（無料・端末内で文字起こし）と組み合わせれば、タスクのタブを切り替えて話すだけで、各エージェントに指示を出せます。「送信」と話せばそのまま送信まで完了します。
-
-{/* ----------------------------------------------------------------- */}
-{/* Quick start */}
-{/* ----------------------------------------------------------------- */}
+| 画面                                       | 使いどころ                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| [**Orgs**](/ja/features/orgs/)             | 普段の開発。会社ごとに `claude agents` を開く                          |
+| [**Spaces**](/ja/features/spaces/)         | 任意のディレクトリで Claude Code・Codex・OpenCode・ターミナルを動かす  |
+| [**Tasks**](/ja/features/task-management/) | 作業をボードで管理し、タスクごとの git worktree でエージェントを動かす |
 
 ## クイックスタート
 
@@ -119,25 +45,25 @@ PM の仕事は、書くことより伝えることです。音声入力アプ�
 npx @minimalcorp/tsunagi
 ```
 
-これだけです。Tsunagi はローカルの Web UI を
-[http://localhost:2791](http://localhost:2791) で起動し、初期セットアップを
-案内します。
+[http://localhost:2791](http://localhost:2791) が開きます。Claude Code の導入とログインも画面から行えます。
 
-前提条件は [インストール](/ja/getting-started/installation/) を、完全な
-タスクライフサイクルのウォークスルーは
-[最初の開発サイクル チュートリアル](/ja/tutorial/create-task/) を
-参照してください。
-
-{/* ----------------------------------------------------------------- */}
-{/* Footer CTA */}
-{/* ----------------------------------------------------------------- */}
-
-## AI 開発の "PM 時代" のために
-
-「開発者」の役割は変わりつつあります。AI コーディングエージェントが実際の
-コードを書く割合が増えるほど、あなたの仕事は「複数の AI ワーカーを統制し、
-全体の進捗を見渡す」ことに変わっていきます。
-
-Tsunagi は、そのシフトのための操縦席です。
-
-[ドキュメントを読む →](/ja/getting-started/installation/)
+<Cards>
+  <Cards.Card title="インストール" href="/ja/getting-started/installation/" arrow>
+    <></>
+  </Cards.Card>
+  <Cards.Card title="チュートリアル" href="/ja/tutorial/add-org/" arrow>
+    <></>
+  </Cards.Card>
+  <Cards.Card title="Orgs" href="/ja/features/orgs/" arrow>
+    <></>
+  </Cards.Card>
+  <Cards.Card title="環境変数" href="/ja/features/environment-variables/" arrow>
+    <></>
+  </Cards.Card>
+  <Cards.Card title="Claude プロファイル" href="/ja/features/claude-profiles/" arrow>
+    <></>
+  </Cards.Card>
+  <Cards.Card title="音声入力（mukuchi）" href="/ja/features/voice-input/" arrow>
+    <></>
+  </Cards.Card>
+</Cards>

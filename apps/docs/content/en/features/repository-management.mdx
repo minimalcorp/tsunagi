@@ -1,21 +1,23 @@
 ---
-title: Repository Management
-description: Register and remove GitHub repositories that Tsunagi operates on.
+title: Repository Management (Tasks)
+description: Register and remove the GitHub repositories used by Tasks.
 ---
 
 import { Callout } from 'nextra/components';
 
-# Repository Management
+# Repository Management (Tasks)
 
-Tsunagi operates on GitHub repositories that you **register** from the
-Clone column on the top page. Each registered repository is cloned as a **bare
+This page covers the repositories used by [Tasks](/en/features/task-management/).
+For repositories in Orgs, see [Orgs](/en/features/orgs/).
+
+Each repository you register from the Clone column on the board is cloned as a **bare
 repository** under `~/.tsunagi/workspaces/<owner>/<repo>/.bare/` and
 serves as the base from which task-specific worktrees are spawned.
 
 You can register as many repositories as you like, across any number of
 GitHub organizations, and switch between them freely when creating tasks.
-
-<Screenshot src="/screenshots/settings-repos.webp" alt="Repository management settings" />
+Repositories added in Orgs also get a column on the board; their bare repository
+is created the first time you use them in Tasks.
 
 ## Cloning a repository
 
@@ -42,10 +44,7 @@ When you add a repository, Tsunagi:
    `~/.tsunagi/workspaces/<owner>/<repo>/.bare/`.
 3. Reads `origin/HEAD` to detect the default branch (e.g., `main`,
    `master`).
-4. Creates a `.default` worktree pointing at the tip of the default
-   branch. This worktree is used internally as a reference checkout and
-   as the base for new task branches.
-5. Registers the repository in its local SQLite database, which adds a
+4. Registers the repository in its local SQLite database, which adds a
    column to the top page.
 
 From that point on, creating a task against this repository is a single
@@ -81,8 +80,8 @@ Tsunagi will:
   confirming.
 </Callout>
 
-The underlying GitHub repository is **not** touched — Tsunagi only deletes
-its own local copy.
+The repository on GitHub and the Orgs clone in `~/hub/<org>/<repo>` are not
+deleted.
 
 ## Registering the same repository multiple times
 

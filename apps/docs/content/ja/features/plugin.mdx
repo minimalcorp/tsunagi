@@ -7,11 +7,14 @@ import { Callout } from 'nextra/components';
 
 # Tsunagi プラグイン
 
-Tsunagi は独自の Claude Code プラグイン——**MCP server**、**skill**、**curator agent**、**hook handler** をまとめたバンドル——を同梱しており、Tsunagi の内部ターミナルで起動した Claude Code に自動で読み込ませます。このプラグインが Tsunagi と Claude の緊密な統合を実現している中核です: Claude が Tsunagi のタスク状態を読み書きできるようにし、いつステータスを変更すべきかを Claude に教え、Claude の活動を Tsunagi UI にリアルタイムに流し込みます。
+Tsunagi が起動した Claude Code には、同梱のプラグインを自動で読み込ませます。画面によって内容が違います。
 
-<Screenshot src="/screenshots/mcp-task-create.webp" alt="Claude が Tsunagi MCP を呼び出す" />
+| 画面          | プラグイン           | 内容                                                                    |
+| ------------- | -------------------- | ----------------------------------------------------------------------- |
+| Orgs          | `tsunagi-hub-plugin` | 環境変数の読み込みと、状態の変化の通知だけ。Claude への指示は含みません |
+| Spaces・Tasks | `tsunagi-plugin`     | タスク・Space を操作する MCP server、skill、curator agent、hook handler |
 
-## 中身
+## `tsunagi-plugin` の中身
 
 プラグイン本体は Tsunagi リポジトリの
 [`tsunagi-marketplace/`](https://github.com/minimalcorp/tsunagi/tree/main/apps/cli/tsunagi-marketplace)
@@ -37,7 +40,7 @@ MCP server は Tsunagi のタスク管理を [Model Context Protocol](https://do
 | `tsunagi_open_file`               | Markdown・画像・動画をタスク / Space の [File Viewer](/ja/features/file-viewer/) タブで開く |
 | `tsunagi_open_markdown`           | `tsunagi_open_file` の旧名（互換のため残している）                                          |
 
-すべてのツールは Tsunagi が起動する任意の Claude セッション内で追加設定なく使えます。「backlog を優先度順に並び替えて」「このタスクを削除して」といった依頼を Claude にするだけで、裏でこれらのツールが呼ばれます。
+すべてのツールは Spaces・Tasks のタブで追加設定なく使えます（Orgs のセッションでは使えません）。「backlog を優先度順に並び替えて」「このタスクを削除して」といった依頼を Claude にするだけで、裏でこれらのツールが呼ばれます。
 
 ### Skill: `tsunagi-task`
 
@@ -69,11 +72,11 @@ MCP server は Tsunagi のタスク管理を [Model Context Protocol](https://do
 
 ## Lifecycle
 
-Tsunagi は内部ターミナルを起動するときに、環境変数 [`CLAUDE_CODE_PLUGIN_DIRS`](https://code.claude.com/docs/en/env-vars) へ同梱のプラグインディレクトリを追加します。そのターミナルで起動した Claude Code は、このプラグインをセッション単位で読み込みます (`--plugin-dir` と同じ扱い)。`claude plugin install` を自分で実行する必要はありません。
+Tsunagi は同梱のプラグインを `~/.tsunagi/marketplace/` に置き、Spaces・Tasks では環境変数 [`CLAUDE_CODE_PLUGIN_DIRS`](https://code.claude.com/docs/en/env-vars)、Orgs では `claude agents` の `--plugin-dir` で渡します。どちらもセッション単位の読み込みです。`claude plugin install` を自分で実行する必要はありません。
 
 - Claude Code の設定には何も install しないので、終了時の後始末はありません。crash してもプラグインの登録は残りません
 - Tsunagi の外で起動した Claude Code には読み込まれません
-- Claude Code **v2.1.280 以降** が必要です。古い場合 Tsunagi は起動時にエラーで終了します (`claude update` で更新してください)
+- Claude Code **v2.1.280 以降** が必要です (Orgs は v2.1.358 以降)。古い場合も Tsunagi は起動しますが、Claude は使えません (`claude update` で更新してください)
 
 <Callout type="info">
   旧バージョンの Tsunagi は `claude plugin install --scope user` でプラグインを install
@@ -88,4 +91,4 @@ Tsunagi は内部ターミナルを起動するときに、環境変数 [`CLAUDE
 
 ## なぜプラグインはバンドルされているのか
 
-「なぜプラグインを公開 marketplace に publish してユーザーに手動 install させないのか?」と思うかもしれません。答えはバージョン安全性です。Tsunagi のバックエンドとプラグインの MCP ツールスキーマは正確に一致している必要があります。プラグインを Tsunagi の npm パッケージに同梱し、実行中の Tsunagi のディレクトリから読み込ませることで、古いプラグインによるスキーマの不整合が発生する心配がなくなります。
+「なぜプラグインを公開 marketplace に publish してユーザーに手動 install させないのか?」と思うかもしれません。答えはバージョン安全性です。Tsunagi のバックエンドとプラグインの MCP ツールスキーマは正確に一致している必要があります。プラグインを Tsunagi の npm パッケージに同梱し、起動のたびに同じバージョンのものを読み込ませることで、古いプラグインによるスキーマの不整合が発生する心配がなくなります。

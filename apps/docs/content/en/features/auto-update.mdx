@@ -9,7 +9,7 @@ import { Callout } from 'nextra/components';
 
 When a new version is published to npm, Tsunagi installs it in the
 background. Once it's installed, an update badge appears at the top right of
-the header (top page, task detail and Settings). You choose when to restart.
+the header. You choose when to restart.
 
 ## What's changed
 
@@ -29,8 +29,9 @@ full diff.
 4. While Tsunagi restarts, a full-screen "Updating" view blocks the page. The page reloads automatically once the new version is up.
 
 <Callout type="warning">
-  You can't restart while a task is running or waiting for a permission prompt (those tasks are
-  listed). Restarting closes open terminal sessions.
+  You can't restart while a tab in Tasks or Spaces is running or waiting for a permission prompt
+  (they are listed). Restarting closes open terminals. Orgs sessions keep going, because Claude Code
+  runs them in the background.
 </Callout>
 
 ## If the new version fails to start
@@ -40,6 +41,25 @@ Before starting a new version, Tsunagi copies the DB to
 finishes starting (for example, a failed migration), Tsunagi restores the DB
 and starts the previous version again. The failed version is not selected
 again. The page closes the "Updating" view and shows "Update failed".
+
+## Removing unused data
+
+On the first launch after an update, Tsunagi removes what is no longer used from
+`~/.tsunagi/workspaces/` (data for Tasks). This happens once per version.
+
+| Target          | Kept when                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| Worktree        | Used by an existing task or a Space, locked, or has uncommitted changes or unpushed commits        |
+| Bare repository | Has an existing task, a kept worktree, unpushed commits or stashes, or its remote can't be reached |
+
+- Anything Tsunagi can't check is kept
+- Registered repositories stay registered. The bare repository is cloned again the
+  next time you use it in Tasks
+- `~/hub` (Orgs) is never touched
+
+<Callout type="warning">
+  Files ignored by git, such as `.env`, are deleted together with the worktree.
+</Callout>
 
 ## Scope and opting out
 

@@ -2,7 +2,7 @@
   "name": "tsunagi-monorepo",
   "version": "0.0.0",
   "private": true,
-  "description": "Monorepo for Tsunagi — multi-repo GitHub project management with Claude AI integration.",
+  "description": "Monorepo for Tsunagi — a local web UI that makes the Claude CLI more convenient.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/minimalcorp/tsunagi.git"

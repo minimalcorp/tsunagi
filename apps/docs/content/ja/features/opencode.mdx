@@ -1,11 +1,11 @@
 ---
 title: OpenCode（ローカルLLM）
-description: ローカルの LLM（Ollama / LM Studio）で動かす OpenCode をタスクのタブで使う。
+description: ローカルの LLM（Ollama / LM Studio）で動かす OpenCode を Spaces・Tasks のタブで使う。
 ---
 
 # OpenCode（ローカルLLM）
 
-タスクのタブで [OpenCode](https://opencode.ai)（`opencode`）を起動できます。Ollama / LM Studio で動かすローカルの LLM を、Claude Code のタブと同じようにステータス表示・進捗表示・タスク管理と連携して使えます。
+[Spaces](/ja/features/spaces/)・[Tasks](/ja/features/task-management/) のタブで [OpenCode](https://opencode.ai)（`opencode`）を起動できます。Ollama / LM Studio で動かすローカルの LLM を、Claude Code のタブと同じようにステータス表示・進捗表示・タスク管理と連携して使えます。
 
 OpenCode は Claude Code よりシステムプロンプト・ツール定義が小さく、ローカルの LLM では最初の応答までが短くなります（生成速度そのものは変わりません）。
 
@@ -13,7 +13,7 @@ OpenCode は Claude Code よりシステムプロンプト・ツール定義が�
 
 - `opencode` コマンドが `PATH` 上にあり、**v2.4.5 以降** であること（例: `brew install opencode`）
 - 推論サーバー（Ollama または LM Studio）を**ご自身で起動**し、モデルを取得しておくこと。Tsunagi は推論サーバーの起動・停止やモデルの管理を行いません
-- ログインは不要です。`claude` / `codex` が無くても、`opencode` があれば Tsunagi は起動します
+- ログインは不要です
 
 ## 準備（Ollama の例）
 

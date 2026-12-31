@@ -1,57 +1,67 @@
-# Tsunagi Monorepo
+# Tsunagi (繋ぎ)
 
-**Tsunagi (繋ぎ)** — 複数 GitHub 組織のプロジェクトをローカルで統合管理し、
-Claude AI による AI 駆動開発を可視化・制御する Web UI ツール。
+**Claude CLI を便利に使うためのローカル Web UI** です。いつもの `claude` をそのままブラウザで使い、複数の会社・repo で動くセッションをまとめて見られます。
 
-このリポジトリは npm workspaces ベースの monorepo です。
+- **Orgs** — 会社（GitHub の owner）ごとに `claude agents` を開き、返事待ちの数と通知を出す
+- **Spaces** — 任意のディレクトリで Claude Code・Codex・OpenCode・ターミナルを動かす
+- **Tasks** — 作業をボードで管理し、タスクごとの git worktree でエージェントを動かす
+- 会社・repo ごとの環境変数と Claude アカウントを自動で使い分ける
 
-## パッケージ
-
-| パッケージ                           | 場所         | npm 公開 | 説明                                                             |
-| ------------------------------------ | ------------ | -------- | ---------------------------------------------------------------- |
-| [`@minimalcorp/tsunagi`](./apps/web) | `apps/web/`  | ✅       | Tsunagi 本体 (Next.js + Fastify + Prisma)                        |
-| [`tsunagi-docs`](./apps/docs)        | `apps/docs/` | ❌       | ユーザー向けドキュメントサイト (Nextra, GitHub Pages にデプロイ) |
-
-## クイックスタート（エンドユーザー向け）
-
-Tsunagi を使いたいだけの場合は、npm から直接起動できます:
+## クイックスタート
 
 ```bash
 npx @minimalcorp/tsunagi
 ```
 
-詳細は [apps/web/README.md](./apps/web/README.md) または
-[ドキュメントサイト](https://minimalcorp.github.io/tsunagi/) を参照してください。
+[http://localhost:2791](http://localhost:2791) が開きます。使い方は [ドキュメント](https://minimalcorp.github.io/tsunagi/) を参照してください。
+
+## 動作環境
+
+- macOS / Linux（Windows は非サポート。WSL2 で動作する可能性はありますが保証しません）
+- Node.js ≥ 20、Git ≥ 2.42
+- Claude Code ≥ 2.1.358（Spaces・Tasks だけなら ≥ 2.1.280）。未導入でも起動後に画面から導入できます
+- 任意: Codex CLI ≥ 0.162.0、OpenCode ≥ 2.4.5（Spaces・Tasks で使用）
+
+## パッケージ
+
+npm workspaces の monorepo です。
+
+| 場所               | npm 公開               | 説明                                                     |
+| ------------------ | ---------------------- | -------------------------------------------------------- |
+| `apps/cli/`        | `@minimalcorp/tsunagi` | `tsunagi` コマンド。web・server・docs を同梱して起動する |
+| `apps/server/`     | -                      | API・端末・DB (Fastify + Prisma + SQLite)                |
+| `apps/web/`        | -                      | Web UI (Next.js)                                         |
+| `apps/docs/`       | -                      | ドキュメントサイト (Nextra, GitHub Pages)                |
+| `packages/shared/` | -                      | 共有の型                                                 |
 
 ## 開発セットアップ
 
+依存関係はホストに入れず、Docker 内で動かします。
+
 ```bash
-# リポジトリをクローン
 git clone https://github.com/minimalcorp/tsunagi.git
 cd tsunagi
 
-# 依存関係インストール（全ワークスペース）
-npm install
+make up     # 起動。http://localhost:2891（docs は 2893）
+make logs   # ログ
+make down   # 停止
 
-# Tsunagi 本体を開発モードで起動
-npm run dev
-
-# ドキュメントサイトを開発モードで起動
-npm run docs:dev
+# コンテナ内でコマンドを実行
+docker exec docker-tsunagi-1 npm run lint
 ```
 
-## よく使うコマンド（ルートから実行）
+## よく使うコマンド（コンテナ内のルートで実行）
 
-| コマンド               | 説明                                       |
-| ---------------------- | ------------------------------------------ |
-| `npm run dev`          | web + docs を並列起動（Ctrl+C で両方停止） |
-| `npm run web:dev`      | Tsunagi 本体のみ開発モードで起動           |
-| `npm run docs:dev`     | ドキュメントサイトのみ開発モードで起動     |
-| `npm run build`        | 全ワークスペースをビルド                   |
-| `npm run lint`         | 全ワークスペースで ESLint を実行           |
-| `npm run type-check`   | 全ワークスペースで TypeScript 型チェック   |
-| `npm run format`       | Prettier で全ファイルをフォーマット        |
-| `npm run format:check` | Prettier でフォーマット差分チェック        |
+| コマンド               | 説明                                        |
+| ---------------------- | ------------------------------------------- |
+| `npm run dev`          | 本体 + docs を並列起動（Ctrl+C で両方停止） |
+| `npm run web:dev`      | Tsunagi 本体のみ開発モードで起動            |
+| `npm run docs:dev`     | ドキュメントサイトのみ開発モードで起動      |
+| `npm run build`        | 全ワークスペースをビルド                    |
+| `npm run lint`         | 全ワークスペースで ESLint を実行            |
+| `npm run type-check`   | 全ワークスペースで TypeScript 型チェック    |
+| `npm run format`       | Prettier で全ファイルをフォーマット         |
+| `npm run format:check` | Prettier でフォーマット差分チェック         |
 
 ## リリース
 
@@ -114,8 +124,12 @@ Release workflow には以下の保護機構が組み込まれています:
 ```
 tsunagi/
 ├── apps/
-│   ├── web/                  # @minimalcorp/tsunagi (Tsunagi 本体)
-│   └── docs/                 # tsunagi-docs (Nextra ドキュメントサイト)
+│   ├── cli/                  # @minimalcorp/tsunagi (npm 公開パッケージ)
+│   ├── server/               # API・端末・DB
+│   ├── web/                  # Web UI
+│   └── docs/                 # ドキュメントサイト
+├── packages/shared/          # 共有の型
+├── docker/                   # 開発環境
 ├── .github/workflows/
 │   ├── ci.yml                # PR CI (format / lint / type-check / build)
 │   ├── release.yml           # 統合リリース (npm publish + Pages deploy)
@@ -128,18 +142,6 @@ tsunagi/
 ├── CONTRIBUTING.md           # コントリビューションガイド
 └── CLAUDE.md                 # Claude AI 向け作業ルール
 ```
-
-## 対応 OS
-
-- macOS
-- Linux
-- Windows は**非サポート**（WSL2 経由で動作する可能性はありますが保証されません）
-
-## 必須ランタイム
-
-- **Node.js ≥ 20**
-- **Git ≥ 2.42**（空リポジトリを扱うため `git worktree add --orphan` を使用）
-- **Claude Code CLI**（`claude` ≥ 2.1.280）または **Codex CLI**（`codex` ≥ 0.162.0）のどちらか（PATH 上に必要）
 
 ## ライセンス
 

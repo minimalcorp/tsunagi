@@ -7,17 +7,15 @@ import { Callout } from 'nextra/components';
 
 # Tsunagi Plugin
 
-Tsunagi ships its own Claude Code plugin — a bundle that includes an
-**MCP server**, a **skill**, a **curator agent**, and **hook handlers** —
-and loads it automatically into Claude Code started in Tsunagi's terminals. This plugin is what
-makes Tsunagi's tight integration with Claude possible: it lets Claude
-read and write Tsunagi's task state, teaches Claude when to change task
-status, and streams Claude's activity back into the Tsunagi UI in real
-time.
+Tsunagi automatically loads a bundled plugin into the Claude Code it starts. Which one
+depends on the section.
 
-<Screenshot src="/screenshots/mcp-task-create.webp" alt="Claude calling Tsunagi MCP" />
+| Section          | Plugin               | Contents                                                                               |
+| ---------------- | -------------------- | -------------------------------------------------------------------------------------- |
+| Orgs             | `tsunagi-hub-plugin` | Only loads environment variables and reports state changes. No instructions for Claude |
+| Spaces and Tasks | `tsunagi-plugin`     | An MCP server for tasks and Spaces, skills, a curator agent, and hook handlers         |
 
-## What's inside
+## What's inside `tsunagi-plugin`
 
 The plugin lives at
 [`tsunagi-marketplace/`](https://github.com/minimalcorp/tsunagi/tree/main/apps/cli/tsunagi-marketplace)
@@ -46,8 +44,8 @@ Claude can call directly through the
 | `tsunagi_open_file`               | Open a Markdown, image, or video file in a [File Viewer](/en/features/file-viewer/) tab of the task or Space |
 | `tsunagi_open_markdown`           | Former name of `tsunagi_open_file` (kept for compatibility)                                                  |
 
-Every tool is available inside any Claude session Tsunagi launches, and
-Claude can invoke them without any extra configuration on your part.
+Every tool is available in Spaces and Tasks tabs without any extra
+configuration (not in Orgs sessions).
 Asking Claude something like "reorder my backlog by priority" or "delete
 this task" is enough.
 
@@ -92,18 +90,18 @@ terminal output you see in the Tsunagi UI.
 
 ## Lifecycle
 
-When Tsunagi spawns an internal terminal, it appends the bundled plugin
-directory to the
+Tsunagi places the bundled plugins in `~/.tsunagi/marketplace/` and passes them
+through the
 [`CLAUDE_CODE_PLUGIN_DIRS`](https://code.claude.com/docs/en/env-vars)
-environment variable. Claude Code started in that terminal loads the
-plugin for the session only, the same way `--plugin-dir` does. You never
+environment variable in Spaces and Tasks, and through `--plugin-dir` of
+`claude agents` in Orgs. Both load the plugin for the session only. You never
 run `claude plugin install` yourself.
 
 - Nothing is installed into your Claude Code settings, so there is no
   shutdown cleanup, and a crash leaves no plugin registration behind.
 - Claude Code started outside Tsunagi does not load the plugin.
-- Requires Claude Code **v2.1.280 or later**. With an older version,
-  Tsunagi exits at startup with an error (run `claude update`).
+- Requires Claude Code **v2.1.280 or later** (v2.1.358 or later for Orgs). With an
+  older version Tsunagi still starts, but you can't use Claude (run `claude update`).
 
 <Callout type="info">
   Older Tsunagi versions installed the plugin with `claude plugin install --scope user`. On the
@@ -121,6 +119,6 @@ run `claude plugin install` yourself.
 You might wonder why the plugin isn't published to a public marketplace
 for users to install manually. The answer is version safety: Tsunagi's
 backend and the plugin's MCP tool schemas must match exactly. Bundling
-the plugin with the Tsunagi npm package and loading it from the running
-Tsunagi's own directory ensures you never run into schema mismatches from
+the plugin with the Tsunagi npm package and loading the matching version on
+every launch ensures you never run into schema mismatches from
 a stale plugin installation.

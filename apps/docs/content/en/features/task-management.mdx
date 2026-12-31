@@ -1,18 +1,16 @@
 ---
-title: Task Management
-description: Everything Tsunagi offers around tasks — the board, creation, sessions, progress tracking, and on-disk layout.
+title: Tasks
+description: Manage work on a board and run agents in a git worktree for each task.
 ---
 
 import { Callout } from 'nextra/components';
 
-# Task Management
+# Tasks
 
-Tasks are the unit of work in Tsunagi. Agent sessions (Claude Code / Codex),
-git worktrees, progress tracking and editor integration all hang off a task.
-Once you understand what a task is and what it owns, you understand most of
-Tsunagi.
+Tasks puts your work on a board and tracks its status and progress. Each task gets
+its own git worktree, where you run Claude Code, Codex or OpenCode.
 
-<Screenshot src="/screenshots/task-list.webp" alt="Task list panel" />
+If you don't need a board, [Orgs](/en/features/orgs/) is all you need.
 
 ## What is a task
 
@@ -27,7 +25,6 @@ A Tsunagi task is a record that bundles:
 | `order`                     | Priority within the repository column (drag to reorder)       |
 | `effort`                    | Estimated time in hours (e.g. `2.5`)                          |
 | `tabs`                      | Zero or more tabs attached to the task (agent sessions, etc.) |
-| `worktreeStatus`            | Internal state of the git worktree Tsunagi manages            |
 
 Each task **owns exactly one git worktree** on disk, and all real work
 happens inside it — through agent sessions Tsunagi launches or your own
@@ -35,7 +32,7 @@ manual work.
 
 ## The board (top page)
 
-The top page is a board with **one column per repository**. Status is shown
+Open it with **Tasks** in the header. The board has **one column per repository**. Status is shown
 as a badge on each card, not as separate columns.
 
 | Element         | Details                                                                                                           |
@@ -123,8 +120,9 @@ You can delete from two places:
   first.
 </Callout>
 
-The bare repository and the `.default` worktree are **never** affected by task
-deletion — only that task's branch directory is removed.
+The bare repository is kept. Worktrees and bare repositories that are no longer used
+are removed on the
+[first launch after an update](/en/features/auto-update/#removing-unused-data).
 
 ## Automatic status updates
 
@@ -149,13 +147,13 @@ status (Codex receives the same skill at launch).
 
 Opens when you click a task card.
 
-| Area         | Details                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------ |
-| Header       | Tasks / Spaces and Board / List switch, title, "…" menu (Detail / Edit, Open Terminal, Open VS Code, Delete) |
-| Left sidebar | List of tasks you care about (see below). Shown at 768px and wider                                           |
-| Tab bar      | Agent sessions, terminals and [File Viewer](/en/features/file-viewer/) tabs                                  |
-| Toolbar      | Tab ID, **Run Claude** / **Run Codex**, **Apply env**, todo progress, view mode toggle                       |
-| Main         | Terminal / editor / file view                                                                                |
+| Area         | Details                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Header       | Orgs / Tasks / Spaces and Board / List switch, title, "…" menu (Detail / Edit, Open Terminal, Open VS Code, Delete) |
+| Left sidebar | List of tasks you care about (see below). Shown at 768px and wider                                                  |
+| Tab bar      | Agent sessions, terminals and [File Viewer](/en/features/file-viewer/) tabs                                         |
+| Toolbar      | Tab ID, **Run Claude** / **Run Codex**, **Apply env**, todo progress, view mode toggle                              |
+| Main         | Terminal / editor / file view                                                                                       |
 
 **Open Terminal** (Terminal.app on macOS, gnome-terminal on Linux) and **Open
 VS Code** (`code`) open the worktree in an external app.
@@ -183,8 +181,6 @@ browser and shared across tabs of the same browser.
 A **tab** is one session attached to a task (Claude Code, Codex,
 plain terminal, or file). A task can have any number of tabs, each running
 independently in the same worktree.
-
-<Screenshot src="/screenshots/worktree-tabs.webp" alt="Multiple tabs in a task" />
 
 Why multiple tabs?
 
@@ -270,9 +266,7 @@ show their `update_plan` plan the same way.
 Claude keeps its task list per session and carries it over on resume, so the
 progress stays visible after the session ends.
 
-This is why the [tutorial](/en/tutorial/start-session/) asks Claude to "create
-todos first" — it's not just a prompting best practice, it's what drives the
-progress bar.
+If no progress appears, ask Claude to "create todos first".
 
 ## Editor
 
@@ -311,7 +305,7 @@ directory:
 ```
 ~/.tsunagi/workspaces/<owner>/<repo>/
 ├── .bare/                    # bare clone shared by all worktrees
-├── .default/                 # read-only reference checkout of the default branch
+├── .default/                 # default branch for reference (created only when an agent needs it)
 ├── feat-some-task/           # one directory per task branch
 └── fix-another-task/
 ```

@@ -26,6 +26,8 @@ Tsunagi は Claude Code の [`CLAUDE_CONFIG_DIR`](https://code.claude.com/docs/e
 - **Global** — 既定のプロファイル
 - **オーナー / リポジトリ** — 未指定（Inherit）なら親の設定を継承
 
+[Orgs](/ja/features/orgs/) では会社（オーナー）の設定までが効きます。`claude agents` は会社ごとに 1 つ開くため、リポジトリ単位の設定は使いません。変更は、会社の画面を開き直すと反映されます。
+
 タスクのタブ（Claude・ターミナルとも）は、そのタスクのリポジトリに対して解決したプロファイルの `CLAUDE_CONFIG_DIR` で起動します。プロファイルを選んだタブでは、`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` を環境から取り除きます（ログインより優先されてしまうため）。
 
 ## 開いているタブへの反映

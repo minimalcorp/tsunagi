@@ -1,0 +1,76 @@
+---
+title: Orgs
+description: 会社（GitHub の owner）ごとに claude agents を開き、配下の repo のセッションをまとめて扱う。
+---
+
+import { Callout } from 'nextra/components';
+
+# Orgs
+
+会社（GitHub の owner）ごとに、Claude Code の [`claude agents`](https://code.claude.com/docs/en/agent-view) を開く画面です。会社の中のすべての repo のセッションを 1 画面で始め、確認し、返事できます。
+
+- Claude Code **v2.1.358 以上** が必要です。足りない場合は画面上部の **準備する** から更新できます
+- Tsunagi から Claude への指示は渡しません。普段の `claude` と同じ設定で動きます
+
+## フォルダ構成
+
+```
+~/hub/
+└── <会社>/          # ここで claude agents が開く
+    ├── <repo>/      # 通常の git clone
+    └── <repo>/
+```
+
+一覧はフォルダの内容で決まります。自分で `~/hub/<会社>/<repo>` に clone した repo も表示されます。
+
+## 会社・repo を追加する
+
+左下の **会社を追加** を押し、会社を選んで、使う repo にチェックを入れて追加します。
+
+- 一覧の取得には GitHub CLI（`gh`）のログインを使います。一覧に無い repo は **URL で追加** から clone できます
+- 追加済みの会社に repo を足すときも同じ画面を使います
+- 1 つ失敗しても残りは続きます。失敗したものだけをやり直せます
+
+## repo を信頼する
+
+Claude Code は、信頼していない repo ではセッションを始められません。未信頼の repo があると、ヘッダーに **未信頼 n** が表示され、まとめて信頼できます。追加時に **追加する repo を Claude Code で信頼する** を選ぶこともできます（既定はオフ）。
+
+<Callout type="warning">
+  信頼すると、repo 内の hooks や権限の設定が有効になります。内容を確認できる repo
+  だけを信頼してください。
+</Callout>
+
+信頼は、その会社の [Claude プロファイル](/ja/features/claude-profiles/) の `.claude.json` に記録します。書き込む前の内容は `.claude.json.tsunagi-backup` に残します。
+
+## セッションを使う
+
+画面の中身は `claude agents` そのものです。よく使う操作:
+
+| 操作                         | キー                                          |
+| ---------------------------- | --------------------------------------------- |
+| 新しいセッションを始める     | 下の入力欄に `@<repo>` と指示を書いて `Enter` |
+| 選んだセッションを開く       | `Enter` / `→`                                 |
+| 開かずに内容を見る・返事する | `Space`                                       |
+| セッションから一覧に戻る     | 入力が空の状態で `←`                          |
+
+セッションは Claude Code が裏で動かすため、ブラウザを閉じても、Tsunagi を再起動しても続きます。すべての操作は [公式ドキュメント](https://code.claude.com/docs/en/agent-view) を参照してください。
+
+## 返事待ちと通知
+
+- 会社の横の数字は、返事を待っているセッションの数です。ヘッダーの **Orgs** には全社の合計が出ます
+- 完了・エラー・質問や確認待ちをデスクトップ通知で受け取れます。通知を押すとその会社が開きます。Settings → Global の **Notifications** で有効にします
+
+## エディタで指示を書く
+
+右上の切り替えで **Claude のみ / 左右分割** を選べます（画面幅 1024px 以上）。エディタの使い方は Tasks・Spaces と[共通](/ja/features/task-management/#ターミナルと並べて使うエディタ)です。
+
+## 環境変数とアカウント
+
+ヘッダー右端の **環境変数** ボタンから、その会社の設定を開きます。
+
+- [環境変数](/ja/features/environment-variables/#orgs-での読み込み) は、作業中のフォルダから会社と repo を判別して読み込みます
+- [Claude プロファイル](/ja/features/claude-profiles/) は会社ごとに選べます
+
+## repo を消す
+
+`~/hub/<会社>/<repo>` のフォルダを削除すると一覧から消えます。Settings の **Remove Repository** は Tasks 用のデータだけを消し、`~/hub` は残します。

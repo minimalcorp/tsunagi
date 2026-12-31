@@ -1,117 +1,51 @@
 ---
 title: Tsunagi
-description: 1:1:N — task, worktree, agent sessions — managed in one place.
+description: A local web UI that makes the Claude CLI more convenient.
 ---
 
 import { Cards } from 'nextra/components';
-
-{/* ----------------------------------------------------------------- */}
-{/* Hero */}
-{/* ----------------------------------------------------------------- */}
 
 <div style={{ textAlign: 'center', padding: '3rem 1rem 2rem' }}>
 
 # Tsunagi
 
-### 1:1:N — task, worktree, agent sessions — managed in one place.
+### The Claude CLI, made more convenient.
 
-Orchestrate parallel Claude Code / Codex development from a PM's perspective.
-Tsunagi gives you a single UI to launch, monitor, and control multiple
-agent sessions running in isolated git worktrees.
+A local tool for using your usual `claude` in the browser and keeping an eye
+on sessions across all your orgs and repositories.
 
 [Get Started →](/en/getting-started/installation/) &nbsp;&nbsp;
 [GitHub](https://github.com/minimalcorp/tsunagi)
 
 </div>
 
-<Screenshot src="/screenshots/hero.webp" alt="Tsunagi main view" />
+## What it does
 
-{/* ----------------------------------------------------------------- */}
-{/* The Problem */}
-{/* ----------------------------------------------------------------- */}
+- **Groups sessions by org** — opens `claude agents` per GitHub owner, so one
+  screen covers the sessions of every repository under it
+- **Shows who is waiting for you** — counts the sessions waiting for a reply per
+  org, and sends desktop notifications when one finishes, fails or asks
+- **Switches variables and accounts** — applies environment variables per org
+  and repository, and a Claude account per org
+- **Makes long prompts easy** — write in an editor next to the terminal and
+  send, optionally with [voice input](/en/features/voice-input/)
+- **Works from anywhere** — everything runs on your machine, and you can reach
+  it from [a browser elsewhere](/en/features/remote-access/)
 
-## The problem
+## The idea
 
-Running Claude Code or Codex seriously means running it in **parallel**. Multiple
-git worktrees, multiple terminals, multiple AI sessions — each working on a
-different task at the same time. It's the same shape as managing a team of
-human engineers as a PM.
+Tsunagi does not replace the Claude CLI. It runs the same `claude` you already
+use, with the same settings, login and history. How the work gets done is up to
+Claude Code; Tsunagi takes care of the chores around it: preparing
+repositories, environment variables, accounts, notifications and input.
 
-But the moment you spawn five agent sessions across five terminals, you
-hit a wall:
+## Three sections
 
-- **You can't tell what's running where.** Which terminal owns which task?
-  Who's coding what?
-- **The agents' work is invisible.** You don't know what each session is
-  thinking, what it's doing right now, or how far along it is.
-- **Task management bleeds into your day.** Creating, updating, prioritizing
-  tasks across multiple repos pulls you out of the work.
-
-The benefit of parallelization is capped by your own cognitive load.
-
-{/* ----------------------------------------------------------------- */}
-{/* Solution */}
-{/* ----------------------------------------------------------------- */}
-
-## How Tsunagi solves it
-
-Tsunagi treats every task as **its own git worktree** with N agent
-sessions (Claude Code / Codex) running inside it as tabs — **all from one Web UI**. Each agent's
-hooks stream the work into that UI in real time, so you can see what
-every session is doing at a glance.
-
-You operate from the seat of a PM, not a stack of terminals.
-
-<Screenshot src="/screenshots/task-detail.webp" alt="Task detail with multiple agent sessions" />
-
-And because Tsunagi exposes its own MCP server, **the agents themselves can manage
-your tasks** — create, update, reprioritize, sweep stale ones — so even the
-PM work itself can be delegated to AI.
-
-{/* ----------------------------------------------------------------- */}
-{/* Features grid */}
-{/* ----------------------------------------------------------------- */}
-
-## At a glance
-
-<Cards>
-  <Cards.Card title="Repository management" href="/en/features/repository-management/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="Task management" href="/en/features/task-management/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="Tsunagi plugin" href="/en/features/plugin/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="File / Markdown Viewer" href="/en/features/file-viewer/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="Codex" href="/en/features/codex/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="Environment variables" href="/en/features/environment-variables/" arrow>
-    <></>
-  </Cards.Card>
-  <Cards.Card title="Voice input (mukuchi)" href="/en/features/voice-input/" arrow>
-    <></>
-  </Cards.Card>
-</Cards>
-
-{/* ----------------------------------------------------------------- */}
-{/* Voice input */}
-{/* ----------------------------------------------------------------- */}
-
-## Speak your instructions — pair it with mukuchi
-
-A PM's job is telling, not typing. Pair Tsunagi with the voice-input app
-[**mukuchi**](/en/features/voice-input/) (free, on-device transcription) and
-you can direct each agent just by switching to its tab and speaking. Say
-"send" and the instruction is submitted.
-
-{/* ----------------------------------------------------------------- */}
-{/* Quick start */}
-{/* ----------------------------------------------------------------- */}
+| Section                                    | Use it for                                                                    |
+| ------------------------------------------ | ----------------------------------------------------------------------------- |
+| [**Orgs**](/en/features/orgs/)             | Everyday development. Opens `claude agents` per org                           |
+| [**Spaces**](/en/features/spaces/)         | Running Claude Code, Codex, OpenCode or a terminal in any directory           |
+| [**Tasks**](/en/features/task-management/) | Managing work on a board, with agents running in a git worktree for each task |
 
 ## Quick start
 
@@ -119,24 +53,26 @@ you can direct each agent just by switching to its tab and speaking. Say
 npx @minimalcorp/tsunagi
 ```
 
-That's it. Tsunagi will boot the local web UI on
-[http://localhost:2791](http://localhost:2791) and walk you through the
-initial setup.
+This opens [http://localhost:2791](http://localhost:2791). You can also install
+and log in to Claude Code from there.
 
-See [Installation](/en/getting-started/installation/) for prerequisites and
-the [First Development Cycle tutorial](/en/tutorial/create-task/) for a
-walkthrough of a complete task lifecycle.
-
-{/* ----------------------------------------------------------------- */}
-{/* Footer CTA */}
-{/* ----------------------------------------------------------------- */}
-
-## Built for the PM era of AI development
-
-The role of "developer" is shifting. As AI coding agents take over more of
-the actual code-writing, your job becomes orchestrating multiple AI workers
-and maintaining a clear line of sight on the whole effort.
-
-Tsunagi is the cockpit for that shift.
-
-[Read the docs →](/en/getting-started/installation/)
+<Cards>
+  <Cards.Card title="Installation" href="/en/getting-started/installation/" arrow>
+    <></>
+  </Cards.Card>
+  <Cards.Card title="Tutorial" href="/en/tutorial/add-org/" arrow>
+    <></>
+  </Cards.Card>
+  <Cards.Card title="Orgs" href="/en/features/orgs/" arrow>
+    <></>
+  </Cards.Card>
+  <Cards.Card title="Environment variables" href="/en/features/environment-variables/" arrow>
+    <></>
+  </Cards.Card>
+  <Cards.Card title="Claude profiles" href="/en/features/claude-profiles/" arrow>
+    <></>
+  </Cards.Card>
+  <Cards.Card title="Voice input (mukuchi)" href="/en/features/voice-input/" arrow>
+    <></>
+  </Cards.Card>
+</Cards>

@@ -1,11 +1,11 @@
 ---
 title: OpenCode (local LLM)
-description: Use OpenCode with a local LLM (Ollama / LM Studio) in task tabs.
+description: Use OpenCode with a local LLM (Ollama / LM Studio) in Spaces and Tasks tabs.
 ---
 
 # OpenCode (local LLM)
 
-Task tabs can start [OpenCode](https://opencode.ai) (`opencode`). It runs a local LLM served by Ollama or LM Studio, with the same status, progress, and task-management integration as Claude Code tabs.
+Tabs in [Spaces](/en/features/spaces/) and [Tasks](/en/features/task-management/) can start [OpenCode](https://opencode.ai) (`opencode`). It runs a local LLM served by Ollama or LM Studio, with the same status, progress, and task-management integration as Claude Code tabs.
 
 OpenCode's system prompt and tool definitions are smaller than Claude Code's, so the first response with a local LLM arrives sooner (generation speed itself does not change).
 
@@ -13,7 +13,7 @@ OpenCode's system prompt and tool definitions are smaller than Claude Code's, so
 
 - `opencode` on your `PATH`, **v2.4.5 or later** (e.g. `brew install opencode`)
 - An inference server (Ollama or LM Studio) **that you start yourself**, with a model already downloaded. Tsunagi does not start or stop inference servers or manage models
-- No login is needed. Tsunagi starts with `opencode` alone, even without `claude` / `codex`
+- No login is needed
 
 ## Setup (Ollama example)
 
