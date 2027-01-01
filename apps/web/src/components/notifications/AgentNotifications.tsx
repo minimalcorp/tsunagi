@@ -56,8 +56,6 @@ export function AgentNotifications() {
       const pagePath = ownerPagePath(target.owner);
       if (pathnameRef.current === pagePath) {
         requestOpenTab(target);
-      } else if (target.owner.kind === 'org') {
-        router.push(pagePath);
       } else {
         router.push(`${pagePath}?tab=${encodeURIComponent(target.tabId)}`);
       }

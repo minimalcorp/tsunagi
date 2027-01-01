@@ -72,14 +72,3 @@ export async function listHubOrgs(): Promise<HubOrg[]> {
 export function realpathOr(target: string): Promise<string> {
   return fs.realpath(target).catch(() => target);
 }
-
-/** フォルダがどの会社・repo の中か（worktree は `<repo>/.claude/worktrees/` にあるため repo の中になる） */
-export async function locateInHub(
-  cwd: string
-): Promise<{ org: string; repo: string | null } | null> {
-  const [root, dir] = await Promise.all([getHubRoot().then(realpathOr), realpathOr(cwd)]);
-  const relative = path.relative(root, dir);
-  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return null;
-  const [org, repo] = relative.split(path.sep);
-  return { org, repo: repo ?? null };
-}

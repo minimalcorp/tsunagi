@@ -2,7 +2,7 @@
 
 **Claude CLI を便利に使うためのローカル Web UI** です。いつもの `claude` をそのままブラウザで使い、複数の会社・repo で動くセッションをまとめて見られます。
 
-- **Orgs** — 会社（GitHub の owner）ごとに `claude agents` を開き、返事待ちの数と通知を出す
+- **Orgs** — 会社（GitHub の owner）ごとに `claude agents` を開き、返事待ちの数を出す
 - **Spaces** — 任意のディレクトリで Claude Code・Codex・OpenCode・ターミナルを動かす
 - **Tasks** — 作業をボードで管理し、タスクごとの git worktree でエージェントを動かす
 - 会社・repo ごとの環境変数と Claude アカウントを自動で使い分ける

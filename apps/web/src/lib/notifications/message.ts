@@ -1,7 +1,6 @@
 import type {
   AgentNotifyEvent,
   AgentNotifyKind,
-  OrgAgentNotifyEvent,
   SpaceAgentNotifyEvent,
   TaskAgentNotifyEvent,
 } from '@minimalcorp/tsunagi-shared';
@@ -35,22 +34,12 @@ function spaceMessage(event: SpaceAgentNotifyEvent) {
   };
 }
 
-function orgMessage(event: OrgAgentNotifyEvent) {
-  return {
-    title: event.org,
-    body: event.repo ?? event.org,
-    owner: { kind: 'org', id: event.org } as const,
-  };
-}
-
 function ownerMessage(event: AgentNotifyEvent) {
   switch (event.ownerKind) {
     case 'task':
       return taskMessage(event);
     case 'space':
       return spaceMessage(event);
-    case 'org':
-      return orgMessage(event);
   }
 }
 
