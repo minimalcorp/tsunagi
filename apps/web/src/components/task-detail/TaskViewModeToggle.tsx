@@ -31,7 +31,7 @@ export function TaskViewModeToggle({
 }: TaskViewModeToggleProps) {
   return (
     <div
-      className="flex shrink-0 items-center rounded-md border border-input"
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted p-0.5"
       role="group"
       aria-label="View mode"
     >
@@ -49,8 +49,10 @@ export function TaskViewModeToggle({
             aria-pressed={mode === value}
             onClick={() => onChange(value)}
             className={cn(
-              'rounded-none first:rounded-l-md last:rounded-r-md',
-              mode === value ? 'bg-accent text-foreground' : 'text-muted-foreground'
+              'rounded-sm',
+              mode === value
+                ? 'bg-background text-foreground shadow-xs hover:bg-background dark:hover:bg-background'
+                : 'text-muted-foreground hover:bg-accent dark:hover:bg-accent'
             )}
           >
             <Icon className={size === 'icon-xs' ? 'size-3.5' : 'size-4'} />
