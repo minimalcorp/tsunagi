@@ -7,7 +7,7 @@ import { getServerUrl } from '@/lib/api-url';
  * 以前は hook ごとに io() を呼んでいたが、同じ namespace への io() は毎回別の物理接続になる
  * （トップで 4 本、詳細で 4 本 + タブ数）。各接続は polling から始まるため、ページ遷移直後は
  * socket.io の XHR が API の fetch と同一オリジンの接続上限（HTTP/1.1 で 6 本）を奪い合い、
- * 初期表示を遅らせていた。購読系（task:* / status-changed / todos-updated / version:*）は
+ * 初期表示を遅らせていた。購読系（space:* / status-changed / todos-updated / version:*）は
  * この 1 本に集約する。
  *
  * TerminalView の PTY 接続（mode='terminal'）はサーバーが socket 単位で所有者やサイズを

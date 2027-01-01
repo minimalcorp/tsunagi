@@ -7,9 +7,9 @@ import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { OrgTerminal } from '@/components/org/OrgTerminal';
 import { TrustReposButton } from '@/components/org/TrustReposButton';
 import { useOrgActions } from '@/components/org/OrgsContext';
+import { HeaderActions } from '@/components/HeaderActions';
 import { SectionSwitch } from '@/components/SectionSwitch';
 import { shortenPath } from '@/components/space/space-ui';
-import { UpdateIndicator } from '@/components/UpdateIndicator';
 import { Button } from '@/components/ui/button';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useOrgs } from '@/hooks/useOrgs';
@@ -67,7 +67,7 @@ export default function OrgPage() {
             )}
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <UpdateIndicator />
+            <HeaderActions />
             {org && <TrustReposButton key={name} org={org} />}
             <Button
               variant="outline"

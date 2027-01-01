@@ -85,8 +85,7 @@ everything else.
 
 Use the toggle at the top right to switch between **Claude only / split** (at
 1024px and wider). The editor is
-[the same one](/en/features/task-management/#editor-next-to-the-terminal) as in
-Tasks and Spaces.
+[the same one](/en/features/spaces/#editor-next-to-the-terminal) as in Spaces.
 
 ## Environment variables and accounts
 
@@ -100,5 +99,6 @@ the org's settings.
 ## Removing a repository
 
 Delete the `~/hub/<org>/<repo>` folder and it disappears from the list.
-**Remove Repository** in Settings only removes data used by Tasks and leaves
-`~/hub` alone.
+**Remove Repository** in Settings removes the registration in Tsunagi, the repository's
+environment variables, and any worktrees of the removed Tasks left in
+`~/.tsunagi/workspaces/` (including uncommitted changes). It leaves `~/hub` alone.

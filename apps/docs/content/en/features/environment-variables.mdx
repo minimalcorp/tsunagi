@@ -26,8 +26,8 @@ Pick a scope in the tree on the left of **Settings** and edit it under
 **Environment Variables**. The **環境変数** (environment variables) button in
 the Orgs header opens the settings of that org.
 
-[Space](/en/features/spaces/) tabs have no repository, so only global
-variables are injected.
+Owner and repository variables are passed to [Orgs](/en/features/orgs/) sessions.
+[Spaces](/en/features/spaces/) tabs get only the global variables.
 
 ## Import by pasting text
 
@@ -73,12 +73,10 @@ Bash command, based on the org and repository of the folder being worked in
   Claude Code's own settings
 - Values are written to `~/.tsunagi/hub-env.sh` (plain text, readable only by you)
 
-## Injection into Spaces and Tasks tabs
+## Injection into Spaces tabs
 
-Every time
-you open a new tab in a task, Tsunagi computes the merged set for that
-task's `(owner, repo)` and sets them in the PTY's environment before
-launching Claude Code. From Claude's perspective, it's exactly as if you
+Every time you open a new tab in a Space, Tsunagi sets the global variables in the
+PTY's environment before launching Claude Code. From Claude's perspective, it's exactly as if you
 had exported those variables in your shell rc file.
 
 If you edit a variable while a tab is already open, the change is applied
@@ -96,11 +94,11 @@ Tsunagi or to Claude Code itself. You usually don't define these in
 Tsunagi's settings page — you set them in your login shell before
 starting Tsunagi — but knowing they exist helps.
 
-| Variable             | Purpose                                                                                                                                                                                                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `CLAUDE_CONFIG_DIR`  | Directory of the profile chosen in [Claude Profiles](/en/features/claude-profiles/). Injected by Tsunagi                                                                                                                                                                 |
-| `EDITOR`             | Tsunagi pre-sets this to its bundled editor helper inside every tab, so Claude Code's `Ctrl+G` and similar commands open the in-browser [editor modal](/en/features/task-management/#ctrlg-editor) instead of `vi`. Defining `EDITOR` in Tsunagi settings overrides this |
-| `TSUNAGI_SESSION_ID` | Injected automatically into each Claude tab's shell. Scripts and the plugin use this to identify the current task from inside the session                                                                                                                                |
+| Variable             | Purpose                                                                                                                                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE_CONFIG_DIR`  | Directory of the profile chosen in [Claude Profiles](/en/features/claude-profiles/). Injected by Tsunagi                                                                                                                                                        |
+| `EDITOR`             | Tsunagi pre-sets this to its bundled editor helper inside every tab, so Claude Code's `Ctrl+G` and similar commands open the in-browser [editor modal](/en/features/spaces/#ctrlg-editor) instead of `vi`. Defining `EDITOR` in Tsunagi settings overrides this |
+| `TSUNAGI_SESSION_ID` | Injected automatically into each Claude tab's shell. Scripts and the plugin use this to identify the current Space from inside the session                                                                                                                      |
 
 Claude / Codex authentication is configured in
 [Claude Profiles](/en/features/claude-profiles/) / [Codex](/en/features/codex/).

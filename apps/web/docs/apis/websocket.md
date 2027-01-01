@@ -130,7 +130,6 @@ ws.send(
 
 すべてのイベントは各リソースのAPIドキュメントに詳細があります：
 
-- **Tasks**: [tasks.md](./tasks.md)
 - **Sessions**: [sessions.md](./sessions.md)
 - **Repositories**: [repositories.md](./repositories.md)
 - **Environments**: [environments.md](./environments.md)
@@ -139,9 +138,6 @@ ws.send(
 
 | Event                      | 説明                 | 詳細            |
 | -------------------------- | -------------------- | --------------- |
-| task:create                | タスク作成           | tasks.md        |
-| task:update                | タスク更新           | tasks.md        |
-| task:delete                | タスク削除           | tasks.md        |
 | session:start              | セッション開始       | sessions.md     |
 | session:send_message       | 追加メッセージ送信   | sessions.md     |
 | session:interrupt          | セッション中断       | sessions.md     |
@@ -162,9 +158,6 @@ ws.send(
 | ------------------------------ | ------------------------ | --------------- |
 | connection:established         | 接続確立                 | 本ファイル      |
 | error                          | エラー発生               | 本ファイル      |
-| task:created                   | タスク作成完了           | tasks.md        |
-| task:updated                   | タスク更新完了           | tasks.md        |
-| task:deleted                   | タスク削除完了           | tasks.md        |
 | session:created                | セッション作成完了       | sessions.md     |
 | session:started                | セッション開始           | sessions.md     |
 | session:log                    | ログ追加                 | sessions.md     |

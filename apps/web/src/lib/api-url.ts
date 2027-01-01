@@ -36,8 +36,8 @@ export function getServerUrl(): string {
  * Compose a fully qualified URL for an API endpoint.
  *
  * @example
- *   apiUrl('/api/tasks')                  → <origin>/api/tasks
- *   apiUrl('/api/tasks/' + id + '/tabs')  → <origin>/api/tasks/<id>/tabs
+ *   apiUrl('/api/spaces')                  → <origin>/api/spaces
+ *   apiUrl('/api/spaces/' + id + '/tabs')  → <origin>/api/spaces/<id>/tabs
  */
 export function apiUrl(pathWithLeadingSlash: string): string {
   return `${getServerUrl()}${pathWithLeadingSlash}`;

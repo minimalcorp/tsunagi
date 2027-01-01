@@ -25,7 +25,9 @@ model Repository {
   @@map("repositories")
 }
 
-// Task
+// Task（廃止した Tasks 機能のデータ。1 task = 1 worktree）
+// 新しく作られることはない。残っている worktree を起動時の掃除から守り（workspace-cleanup.ts）、
+// Space として開けるようにする（space-path.ts）ため、テーブルは残す
 model Task {
   id             String    @id @default(uuid())
   title          String
@@ -57,13 +59,13 @@ model Task {
 }
 
 // Space: 任意のディレクトリ（git 管理外も可）を起点にエージェントを動かす作業単位。
-// Task（1 task = 1 worktree）とは別エンティティ。1 directory = 1 Space（未削除の範囲で path は一意）。
+// 1 directory = 1 Space（未削除の範囲で path は一意）。
 // 削除は論理削除のみで、ディレクトリは消さない
 model Space {
   id          String    @id @default(uuid())
   title       String
   description String    @default("")
-  status      String    // Task と同じ: 'backlog' | 'planning' | 'coding' | 'reviewing' | 'done'
+  status      String    // 'backlog' | 'planning' | 'coding' | 'reviewing' | 'done'
   // realpath で保存する
   path        String
   order       Int       @default(0)
@@ -83,7 +85,7 @@ model Space {
 // Tab
 model Tab {
   tabId        String    @id @map("tab_id")
-  // タブの持ち主。taskId と spaceId のどちらか一方だけが入る（サービス層で保証する）
+  // タブの持ち主。taskId は廃止した Tasks のタブだけに入っている（新しいタブは spaceId のみ）
   taskId       String?   @map("task_id")
   spaceId      String?   @map("space_id")
   order        Int       // タブ表示用の連番
@@ -93,7 +95,7 @@ model Tab {
   startedAt    DateTime  @map("started_at")
   completedAt  DateTime? @map("completed_at")
   todos        String?   @default("[]") // JSON: Todo[]
-  // 完了(success/error)したがタスク詳細で未確認であることを示す。詳細を開くとfalseになる
+  // 完了(success/error)したが Space の詳細で未確認であることを示す。詳細を開くとfalseになる
   unread       Boolean   @default(false)
   // エージェント側のセッションID（タブIDと別の ID を振るエージェントのみ。Codex の thread id）。resume に使う
   agentSessionId String?  @map("agent_session_id")
@@ -155,7 +157,7 @@ model AppSetting {
 // エージェント（Claude / Codex）が Write / Edit / apply_patch 等で編集したファイル。File Viewer の一覧に出す
 model EditedFile {
   id       String   @id @default(uuid())
-  // 持ち主。taskId と spaceId のどちらか一方だけが入る
+  // 持ち主。taskId は廃止した Tasks の記録だけに入っている
   taskId   String?  @map("task_id")
   spaceId  String?  @map("space_id")
   // 最後に編集したタブ（タブ削除後も記録は残す）

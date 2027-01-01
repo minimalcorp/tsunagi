@@ -51,8 +51,9 @@ export function RemoveRepositorySection({ owner, repo, onDeleted }: RemoveReposi
         <div className="space-y-1">
           <h3 className="text-sm font-semibold text-destructive">Remove Repository</h3>
           <p className="text-xs text-muted-foreground">
-            Remove this repository and all associated data including tasks, worktrees, and
-            environment variables. This action cannot be undone.
+            Remove this repository along with its environment variables and everything under{' '}
+            <code>~/.tsunagi/workspaces/{repoFullName}</code>, including worktrees with uncommitted
+            changes. Clones in Orgs are kept. This action cannot be undone.
           </p>
         </div>
         <Button variant="destructive" size="sm" onClick={() => setOpen(true)}>
@@ -66,8 +67,9 @@ export function RemoveRepositorySection({ owner, repo, onDeleted }: RemoveReposi
           <DialogHeader>
             <DialogTitle>Remove Repository</DialogTitle>
             <DialogDescription>
-              This will permanently delete <strong>{repoFullName}</strong> and all associated tasks,
-              worktrees, and environment variables.
+              This will permanently delete the environment variables and worktrees of{' '}
+              <strong>{repoFullName}</strong>, including uncommitted changes. Clones in Orgs are
+              kept.
             </DialogDescription>
           </DialogHeader>
 

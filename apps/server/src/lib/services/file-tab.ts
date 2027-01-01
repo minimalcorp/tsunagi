@@ -12,7 +12,7 @@ export interface OpenFileTabResult {
 }
 
 /**
- * 持ち主（Task / Space）に File Viewer タブを開く。同じファイル（realpath）のタブがあれば再利用する。
+ * 持ち主（Space）に File Viewer タブを開く。同じファイル（realpath）のタブがあれば再利用する。
  * パスが不正・対応外の場合は LocalFileError を投げる。持ち主が無ければ null
  */
 export async function openFileTab(
@@ -24,10 +24,8 @@ export async function openFileTab(
   const result = await withOwnerLock(ownerRef, async () => {
     const owner = await resolveOwner(ownerRef);
     // 削除済みの持ち主にはタブを作らない（HTTP のタブ作成と同じ規則）
-    if (!owner || (owner.kind === 'task' ? owner.task.deletedAt : owner.space.deletedAt)) {
-      return null;
-    }
-    return openOrReuse(ownerRef, owner.kind === 'task' ? owner.task.tabs : owner.space.tabs);
+    if (!owner || owner.space.deletedAt) return null;
+    return openOrReuse(ownerRef, owner.space.tabs);
   });
   if (!result) return null;
   await emitTabsChanged(ownerRef, options.io);

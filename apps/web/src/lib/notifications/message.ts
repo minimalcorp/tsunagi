@@ -3,7 +3,6 @@ import type {
   AgentNotifyKind,
   OrgAgentNotifyEvent,
   SpaceAgentNotifyEvent,
-  TaskAgentNotifyEvent,
 } from '@minimalcorp/tsunagi-shared';
 import type { NotificationMessage, NotificationTarget } from './types';
 
@@ -13,17 +12,9 @@ const TITLE_PREFIX: Record<AgentNotifyKind, string> = {
   question: '応答待ち',
 };
 
-/** 本文: 場所（Task: owner/repo、Space: ディレクトリ名）とタブ名 */
+/** 本文: 場所（Space のディレクトリ名）とタブ名 */
 function withTabName(location: string, tabName: string | null): string {
   return tabName ? `${location} ・ ${tabName}` : location;
-}
-
-function taskMessage(event: TaskAgentNotifyEvent) {
-  return {
-    title: event.taskTitle,
-    body: withTabName(`${event.owner}/${event.repo}`, event.tabName),
-    owner: { kind: 'task', id: event.taskId } as const,
-  };
 }
 
 function spaceMessage(event: SpaceAgentNotifyEvent) {
@@ -45,8 +36,6 @@ function orgMessage(event: OrgAgentNotifyEvent) {
 
 function ownerMessage(event: AgentNotifyEvent) {
   switch (event.ownerKind) {
-    case 'task':
-      return taskMessage(event);
     case 'space':
       return spaceMessage(event);
     case 'org':

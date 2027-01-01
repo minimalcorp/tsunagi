@@ -216,25 +216,19 @@ export function stopAutoUpdate(): void {
 }
 
 /**
- * 再起動すると止まってしまう実行中（running / waiting）のタブの持ち主（Task / Space）。
+ * 再起動すると止まってしまう実行中（running / waiting）のタブの持ち主（Space）。
  * PTY が残っていないタブは、前回終了時の status が残っているだけなので除く。
  */
 export async function findRestartBlockers(): Promise<RestartBlocker[]> {
   const tabs = await prisma.tab.findMany({
     where: { status: { in: ['running', 'waiting'] } },
-    include: { task: { select: { title: true } }, space: { select: { title: true } } },
+    include: { space: { select: { title: true } } },
   });
   const blockers = new Map<string, RestartBlocker>();
   for (const tab of tabs) {
     if (!ptyManager.getSession(tab.tabId)) continue;
-    if (tab.taskId && tab.task) {
-      blockers.set(`task:${tab.taskId}`, { kind: 'task', id: tab.taskId, title: tab.task.title });
-    } else if (tab.spaceId && tab.space) {
-      blockers.set(`space:${tab.spaceId}`, {
-        kind: 'space',
-        id: tab.spaceId,
-        title: tab.space.title,
-      });
+    if (tab.spaceId && tab.space) {
+      blockers.set(tab.spaceId, { kind: 'space', id: tab.spaceId, title: tab.space.title });
     }
   }
   return [...blockers.values()];

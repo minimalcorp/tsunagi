@@ -5,20 +5,20 @@ import { useRouter } from 'next/navigation';
 import { FolderOpen, Plus } from 'lucide-react';
 import type { Space } from '@minimalcorp/tsunagi-shared';
 import { unreadKind } from '@/lib/agent-status';
-import { sortByTitle } from '@/lib/sidebar-order';
+import { sortByTitle } from '@/lib/sort-by-title';
 import { cn } from '@/lib/utils';
 import { AGENT_TABS } from '@/components/agent-tabs';
-import { STATUS_STYLES } from '@/components/planner/TaskCard';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { SwipeToRemove } from './SwipeToRemove';
 import {
   AGENT_STATE,
   IDLE_STATE,
+  STATUS_STYLES,
   UNREAD_MARKER,
   agentState,
-} from '@/components/task-detail/ActiveTasksSidebar';
-import { SwipeToRemove } from '@/components/task-detail/SwipeToRemove';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { shortenPath } from './space-ui';
+  shortenPath,
+} from './space-ui';
 
 /** エージェントごとのタブ数（例: Claude ×2, Codex） */
 function AgentCounts({ space }: { space: Space }) {
@@ -74,7 +74,6 @@ export function SpacesSidebar({
     return (
       <li key={space.id}>
         <SwipeToRemove
-          action="delete"
           open={openId === space.id}
           onOpenChange={(open) =>
             setOpenId((prev) => (open ? space.id : prev === space.id ? null : prev))

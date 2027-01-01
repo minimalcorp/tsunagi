@@ -7,13 +7,13 @@ import { Callout } from 'nextra/components';
 
 # Markdown Viewer
 
-Renders a local Markdown file as GitHub Flavored Markdown. Clicking a `- [ ]` item rewrites `[ ]` / `[x]` in the original file. When Claude Code or Codex writes a runbook, it opens automatically as a tab in the task detail.
+Renders a local Markdown file as GitHub Flavored Markdown. Clicking a `- [ ]` item rewrites `[ ]` / `[x]` in the original file. When Claude Code or Codex writes a runbook, it opens automatically as a tab in the Space detail.
 
 ## Opening a file
 
 | Method              | Details                                                                                                                                 |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Task detail tab     | Use the <kbd>FolderOpen</kbd> button in the tab bar to pick a file or enter an absolute path ([File Viewer](/en/features/file-viewer/)) |
+| Space detail tab    | Use the <kbd>FolderOpen</kbd> button in the tab bar to pick a file or enter an absolute path ([File Viewer](/en/features/file-viewer/)) |
 | Claude Code / Codex | After writing a runbook, the agent calls the MCP tool `tsunagi_open_file` and also shares the URL                                       |
 | Standalone page     | `http://localhost:2791/markdown-viewer?path=<URL-encoded absolute path>`                                                                |
 
