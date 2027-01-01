@@ -244,7 +244,6 @@ export function ActiveTasksSidebar({ currentTaskId }: ActiveTasksSidebarProps) {
     <aside className="hidden md:flex w-64 shrink-0 flex-col border-r border-border bg-background dark:bg-card">
       {/* 詳細ページのヘッダー（p-4 + h-8 の行 + border）と高さを揃える */}
       <div className="flex h-8 shrink-0 box-content items-center gap-2 border-b border-border bg-card p-4">
-        <span className="text-sm font-medium text-foreground">Tasks</span>
         <Button
           variant="ghost"
           size="icon"
