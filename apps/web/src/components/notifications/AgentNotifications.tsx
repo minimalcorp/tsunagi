@@ -11,14 +11,14 @@ import { requestOpenTab } from '@/lib/notifications/open-tab';
 import { startNotificationLeader } from '@/lib/notifications/leader';
 import { ownerPagePath } from '@/lib/tab-owner';
 
-/** その Space・会社の画面を開いていて、ウィンドウを見ている（通知しなくても気づける） */
+/** その Space の画面を開いていて、ウィンドウを見ている（通知しなくても気づける） */
 function isWatching(pagePath: string, pathname: string): boolean {
   return document.visibilityState === 'visible' && document.hasFocus() && pathname === pagePath;
 }
 
 /**
  * エージェントの完了・エラー・応答待ちを通知する（ルートに 1 つだけ置く）。
- * 表示するかは設定（全体 / 種類ごと）と通知の許可で決め、クリックでその Space・会社のタブを開く。
+ * 表示するかは設定（全体 / 種類ごと）と通知の許可で決め、クリックでその Space のタブを開く。
  * tsunagi を複数のウィンドウで開いていても、通知するのは最後に操作したウィンドウだけ
  */
 export function AgentNotifications() {
@@ -48,8 +48,6 @@ export function AgentNotifications() {
       const pagePath = ownerPagePath(target.owner);
       if (pathnameRef.current === pagePath) {
         requestOpenTab(target);
-      } else if (target.owner.kind === 'org') {
-        router.push(pagePath);
       } else {
         router.push(`${pagePath}?tab=${encodeURIComponent(target.tabId)}`);
       }

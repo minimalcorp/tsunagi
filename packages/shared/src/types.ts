@@ -46,14 +46,6 @@ export interface SpaceAgentNotifyEvent extends AgentNotifyEventBase {
   path: string;
 }
 
-/** 会社（hub）のセッションの通知。タブを持たないため tabId は Claude の session_id */
-export interface OrgAgentNotifyEvent extends AgentNotifyEventBase {
-  ownerKind: 'org';
-  org: string;
-  /** 会社のフォルダ直下で動いているセッションは null */
-  repo: string | null;
-}
-
 /** 会社の repo 1 つ分 */
 export interface OrgRepo {
   name: string;
@@ -123,9 +115,9 @@ export interface SetupStatus {
 
 /**
  * エージェントの通知（サーバーが全クライアントへ 'agent-notify' で配信する）。
- * 持ち主（Space / 会社）ごとに中身と開く先が違うため ownerKind で分ける
+ * Space のタブだけが対象。Orgs のセッションは通知しない
  */
-export type AgentNotifyEvent = SpaceAgentNotifyEvent | OrgAgentNotifyEvent;
+export type AgentNotifyEvent = SpaceAgentNotifyEvent;
 
 /** File Viewer が扱うファイルの種類（拡張子で決まる） */
 export type FileViewerKind = 'markdown' | 'image' | 'video';

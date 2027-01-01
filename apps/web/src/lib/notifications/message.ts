@@ -1,7 +1,6 @@
 import type {
   AgentNotifyEvent,
   AgentNotifyKind,
-  OrgAgentNotifyEvent,
   SpaceAgentNotifyEvent,
 } from '@minimalcorp/tsunagi-shared';
 import type { NotificationMessage, NotificationTarget } from './types';
@@ -26,28 +25,11 @@ function spaceMessage(event: SpaceAgentNotifyEvent) {
   };
 }
 
-function orgMessage(event: OrgAgentNotifyEvent) {
-  return {
-    title: event.org,
-    body: event.repo ?? event.org,
-    owner: { kind: 'org', id: event.org } as const,
-  };
-}
-
-function ownerMessage(event: AgentNotifyEvent) {
-  switch (event.ownerKind) {
-    case 'space':
-      return spaceMessage(event);
-    case 'org':
-      return orgMessage(event);
-  }
-}
-
 /** サーバーからの通知イベントを、表示する通知の内容にする */
 export function toNotificationMessage(
   event: AgentNotifyEvent
 ): NotificationMessage & { target: NotificationTarget } {
-  const { title, body, owner } = ownerMessage(event);
+  const { title, body, owner } = spaceMessage(event);
   return {
     title: `${TITLE_PREFIX[event.kind]}: ${title}`,
     body,

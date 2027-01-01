@@ -17,7 +17,7 @@ import {
 type Step = 'intro' | 'waiting' | 'done' | 'blocked';
 
 /**
- * セットアップの最後（任意）のステップ。通知でできることを先に説明し、
+ * Space の通知の案内（任意）。通知でできることを先に説明し、
  * 「通知を有効にする」を選んだときだけブラウザの確認を出す。表示は 1 回だけ（回答をブラウザに記録）
  */
 export function NotificationOnboardingDialog() {
@@ -56,18 +56,6 @@ export function NotificationOnboardingDialog() {
   return (
     <Dialog open onOpenChange={handleOpenChange} maxWidth="md" showCloseButton={false}>
       <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-2.5">
-          <div aria-hidden="true" className="grid flex-1 grid-cols-4 gap-1">
-            {[0, 1, 2, 3].map((i) => (
-              <span
-                key={i}
-                className={cn('h-1 rounded-full', i < 3 ? 'bg-success' : 'bg-primary')}
-              />
-            ))}
-          </div>
-          <span className="text-xs text-muted-foreground">セットアップ 4 / 4（任意）</span>
-        </div>
-
         {step === 'intro' && (
           <>
             <StepIcon className="bg-primary/10 text-primary">
@@ -78,7 +66,7 @@ export function NotificationOnboardingDialog() {
                 作業の区切りを通知で受け取れます
               </DialogTitle>
               <p className="text-sm text-muted-foreground">
-                エージェントは作業に時間がかかります。tsunagi
+                エージェントは作業に時間がかかります。Space
                 の画面を開いていなくても、終わったときや質問してきたときにデスクトップ通知でお知らせします。
               </p>
             </div>

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AlertTriangle } from 'lucide-react';
 import type { SetupStatus } from '@minimalcorp/tsunagi-shared';
-import { NotificationOnboardingDialog } from '@/components/notifications/NotificationOnboardingDialog';
 import { AddOrgDialog } from '@/components/org/AddOrgDialog';
 import { OrgsContext } from '@/components/org/OrgsContext';
 import { OrgsSidebar } from '@/components/org/OrgsSidebar';
@@ -72,8 +71,6 @@ export default function OrgsLayout({ children }: { children: React.ReactNode }) 
             <div className="flex-1 min-w-0">{children}</div>
           </div>
         </div>
-        {/* 準備と会社の追加が終わったら、通知の案内（任意・1 回だけ） */}
-        {setup && !notReady && orgs.length > 0 && !adding && <NotificationOnboardingDialog />}
         {adding && (
           <AddOrgDialog
             initialOrg={adding.org}
