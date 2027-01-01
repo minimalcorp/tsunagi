@@ -12,6 +12,7 @@ import { OrgsSidebar } from '@/components/org/OrgsSidebar';
 import { SpacesAttentionContext, spacesNeedingAttention } from '@/components/SectionSwitch';
 import { requestData } from '@/components/settings/settings-ui';
 import { useLiveSpaces } from '@/hooks/useLiveSpaces';
+import { useOrgShortcuts } from '@/hooks/useOrgShortcuts';
 import { useOrgs } from '@/hooks/useOrgs';
 import { ownerPagePath } from '@/lib/tab-owner';
 
@@ -35,6 +36,10 @@ export default function OrgsLayout({ children }: { children: React.ReactNode }) 
   const [adding, setAdding] = useState<{ org?: string } | null>(null);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const notReady = setup && notReadyReason(setup);
+  const showShortcuts = useOrgShortcuts((index) => {
+    const org = orgs[index];
+    if (org && org.name !== currentOrg) router.push(ownerPagePath({ kind: 'org', id: org.name }));
+  });
 
   useEffect(() => {
     requestData<SetupStatus>('/api/setup/status')
@@ -58,7 +63,12 @@ export default function OrgsLayout({ children }: { children: React.ReactNode }) 
             </div>
           )}
           <div className="flex flex-1 min-h-0">
-            <OrgsSidebar orgs={orgs} currentOrg={currentOrg} onAdd={() => setAdding({})} />
+            <OrgsSidebar
+              orgs={orgs}
+              currentOrg={currentOrg}
+              showShortcuts={showShortcuts}
+              onAdd={() => setAdding({})}
+            />
             <div className="flex-1 min-w-0">{children}</div>
           </div>
         </div>

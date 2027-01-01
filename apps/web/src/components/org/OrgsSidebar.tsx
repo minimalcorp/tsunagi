@@ -1,22 +1,32 @@
 'use client';
 
-import type { ReactElement, ReactNode } from 'react';
+import { useRef, type ReactElement, type ReactNode } from 'react';
 import Link from 'next/link';
+import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import { PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
 import type { OrgSummary } from '@minimalcorp/tsunagi-shared';
 import { shortenPath } from '@/components/space/space-ui';
 import { OwnerAvatar } from '@/components/org/OwnerAvatar';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { orgShortcutNumber } from '@/hooks/useOrgShortcuts';
 import { useOrgsSidebarCollapsed } from '@/hooks/useOrgsSidebarCollapsed';
 import { restoreFocus } from '@/lib/focus-target';
 import { ownerPagePath } from '@/lib/tab-owner';
 import { cn } from '@/lib/utils';
 
 /** 右側に説明を出す。trigger はそのまま表示する要素 */
-function WithTooltip({ trigger, children }: { trigger: ReactElement; children: ReactNode }) {
+function WithTooltip({
+  trigger,
+  disabled,
+  children,
+}: {
+  trigger: ReactElement;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <Tooltip>
+    <Tooltip disabled={disabled}>
       <TooltipTrigger render={trigger} />
       <TooltipContent side="right" sideOffset={8}>
         {children}
@@ -25,23 +35,52 @@ function WithTooltip({ trigger, children }: { trigger: ReactElement; children: R
   );
 }
 
+/** Ctrl+Shift+C などで一瞬だけ出ないよう、少し遅らせて出す */
+const SHORTCUT_ENTER = 'animate-in fade-in-0 duration-100 delay-150 fill-mode-backwards';
+
+function ShortcutKey({ number, className }: { number: number; className?: string }) {
+  return (
+    <kbd
+      className={cn(
+        'flex size-5 shrink-0 items-center justify-center rounded border border-b-2 border-input bg-muted font-mono text-xs leading-none font-semibold text-popover-foreground',
+        className
+      )}
+    >
+      {number}
+    </kbd>
+  );
+}
+
 interface OrgItemProps {
   org: OrgSummary;
   isCurrent: boolean;
+  /** Ctrl+Shift と一緒に押すと開く番号。割り当てがなければ null */
+  shortcut: number | null;
+  /** Ctrl+Shift を押している間 true */
+  showShortcut: boolean;
 }
 
+const ariaShortcut = (shortcut: number | null) =>
+  shortcut === null ? undefined : `Control+Shift+${shortcut}`;
+
 /** 開いた状態の 1 行 */
-function OrgRow({ org, isCurrent }: OrgItemProps) {
+function OrgRow({ org, isCurrent, shortcut, showShortcut }: OrgItemProps) {
   return (
     <Link
       href={ownerPagePath({ kind: 'org', id: org.name })}
       aria-current={isCurrent ? 'page' : undefined}
+      aria-keyshortcuts={ariaShortcut(shortcut)}
       className={cn(
         'flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-accent',
         isCurrent && 'bg-accent'
       )}
     >
-      <OwnerAvatar owner={org.name} className="size-5" />
+      <span className="relative shrink-0">
+        <OwnerAvatar owner={org.name} className="size-5" />
+        {showShortcut && shortcut !== null && (
+          <ShortcutKey number={shortcut} className={cn('absolute inset-0', SHORTCUT_ENTER)} />
+        )}
+      </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm text-foreground">{org.name}</span>
         <span className="block truncate font-mono text-xs text-muted-foreground" title={org.path}>
@@ -61,37 +100,65 @@ function OrgRow({ org, isCurrent }: OrgItemProps) {
   );
 }
 
-/** 閉じた状態の 1 つ。会社名などはツールチップに出す */
-function OrgIcon({ org, isCurrent }: OrgItemProps) {
+/** 閉じた状態の 1 つ。会社名などはツールチップに、Ctrl+Shift を押している間は番号と名前を横に出す */
+function OrgIcon({ org, isCurrent, shortcut, showShortcut }: OrgItemProps) {
+  const linkRef = useRef<HTMLAnchorElement>(null);
   const waiting = org.waiting > 0 ? `返事待ち ${org.waiting} 件` : null;
   return (
-    <WithTooltip
-      trigger={
-        <Link
-          href={ownerPagePath({ kind: 'org', id: org.name })}
-          aria-current={isCurrent ? 'page' : undefined}
-          aria-label={waiting ? `${org.name}、${waiting}` : org.name}
-          className={cn(
-            'relative mx-auto flex size-10 items-center justify-center rounded-md transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
-            isCurrent && 'bg-accent'
-          )}
-        >
-          <OwnerAvatar owner={org.name} className="size-6" />
-          {waiting && (
-            <span
-              aria-hidden="true"
-              className="absolute top-0 right-0 min-w-4 rounded-full bg-primary px-1 text-center text-[0.625rem] leading-4 tabular-nums text-primary-foreground ring-2 ring-background dark:ring-card"
+    <>
+      <WithTooltip
+        disabled={showShortcut}
+        trigger={
+          <Link
+            ref={linkRef}
+            href={ownerPagePath({ kind: 'org', id: org.name })}
+            aria-current={isCurrent ? 'page' : undefined}
+            aria-keyshortcuts={ariaShortcut(shortcut)}
+            aria-label={waiting ? `${org.name}、${waiting}` : org.name}
+            className={cn(
+              'relative mx-auto flex size-10 items-center justify-center rounded-md transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
+              isCurrent && 'bg-accent'
+            )}
+          >
+            <OwnerAvatar owner={org.name} className="size-6" />
+            {waiting && (
+              <span
+                aria-hidden="true"
+                className="absolute top-0 right-0 min-w-4 rounded-full bg-primary px-1 text-center text-[0.625rem] leading-4 tabular-nums text-primary-foreground ring-2 ring-background dark:ring-card"
+              >
+                {org.waiting}
+              </span>
+            )}
+          </Link>
+        }
+      >
+        <p className="text-sm font-medium break-all">{org.name}</p>
+        <p className="font-mono break-all text-muted-foreground">{shortenPath(org.path)}</p>
+        {waiting && <p className="pt-0.5 text-primary">{waiting}</p>}
+      </WithTooltip>
+      {/* 一覧のスクロール領域で切れないよう、ツールチップと同じ仕組みで外に出す */}
+      <TooltipPrimitive.Root open={showShortcut}>
+        <TooltipPrimitive.Portal>
+          <TooltipPrimitive.Positioner
+            anchor={linkRef}
+            side="right"
+            sideOffset={14}
+            className="pointer-events-none isolate z-50 data-anchor-hidden:invisible"
+          >
+            <TooltipPrimitive.Popup
+              className={cn(
+                'flex h-8 max-w-xs items-center gap-2 rounded-lg border bg-popover pr-2.5 pl-1.5 text-sm font-medium text-popover-foreground shadow-md data-closed:hidden',
+                isCurrent ? 'border-primary font-semibold' : 'border-border',
+                SHORTCUT_ENTER
+              )}
             >
-              {org.waiting}
-            </span>
-          )}
-        </Link>
-      }
-    >
-      <p className="text-sm font-medium break-all">{org.name}</p>
-      <p className="font-mono break-all text-muted-foreground">{shortenPath(org.path)}</p>
-      {waiting && <p className="pt-0.5 text-primary">{waiting}</p>}
-    </WithTooltip>
+              {shortcut !== null && <ShortcutKey number={shortcut} />}
+              <span className={cn('truncate', shortcut === null && 'pl-1')}>{org.name}</span>
+            </TooltipPrimitive.Popup>
+          </TooltipPrimitive.Positioner>
+        </TooltipPrimitive.Portal>
+      </TooltipPrimitive.Root>
+    </>
   );
 }
 
@@ -99,10 +166,13 @@ function OrgIcon({ org, isCurrent }: OrgItemProps) {
 export function OrgsSidebar({
   orgs,
   currentOrg,
+  showShortcuts,
   onAdd,
 }: {
   orgs: OrgSummary[];
   currentOrg?: string;
+  /** 会社を開く番号を出すか（Ctrl+Shift を押している間） */
+  showShortcuts: boolean;
   onAdd: () => void;
 }) {
   const { collapsed, setCollapsed } = useOrgsSidebarCollapsed();
@@ -155,9 +225,14 @@ export function OrgsSidebar({
             collapsed ? '[scrollbar-width:none]!' : 'px-2'
           )}
         >
-          {orgs.map((org) => (
+          {orgs.map((org, index) => (
             <li key={org.name}>
-              <OrgItem org={org} isCurrent={org.name === currentOrg} />
+              <OrgItem
+                org={org}
+                isCurrent={org.name === currentOrg}
+                shortcut={orgShortcutNumber(index)}
+                showShortcut={showShortcuts}
+              />
             </li>
           ))}
         </ul>
