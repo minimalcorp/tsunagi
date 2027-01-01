@@ -12,7 +12,12 @@ import {
   setEditorState,
 } from '@/components/MarkdownEditor';
 import { useSubmitOnSend } from '@/hooks/useTaskViewMode';
-import { getFocusTarget, registerFocusTarget, setPaneFocusTarget } from '@/lib/focus-target';
+import {
+  getFocusTarget,
+  registerFocusTarget,
+  restoreFocus,
+  setPaneFocusTarget,
+} from '@/lib/focus-target';
 
 const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
@@ -72,6 +77,11 @@ export function EditorPane({ draftId, draftIds, canSend, onSend }: EditorPanePro
     if (!onSend(text, submitOnSend)) return;
     // Undo で戻せるよう編集操作で消す
     replaceDoc(view, '');
+    // 確定まで済んだら、続きの操作（応答の確認・選択肢への回答等）をする端末へ移す
+    if (submitOnSend) {
+      setPaneFocusTarget('terminal');
+      restoreFocus();
+    }
   }
 
   // エディタのキーハンドラは生成時に一度だけ登録されるため、最新の処理を ref で参照する
@@ -134,7 +144,7 @@ export function EditorPane({ draftId, draftIds, canSend, onSend }: EditorPanePro
         </span>
         <label
           className="flex items-center gap-1.5 text-xs text-foreground cursor-pointer select-none"
-          title="ON: 送信後に Enter を押して確定します。OFF: テキストを入力するだけで確定しません"
+          title="ON: 送信後に Enter を押して確定し、端末へフォーカスを移します。OFF: テキストを入力するだけで確定しません"
         >
           <input
             type="checkbox"
