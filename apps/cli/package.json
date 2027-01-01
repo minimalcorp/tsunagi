@@ -1,6 +1,6 @@
 {
   "name": "@minimalcorp/tsunagi",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "A local web UI that makes the Claude CLI more convenient: sessions across orgs and repositories, environment variables, accounts and notifications in one place.",
   "keywords": [
     "tsunagi",
