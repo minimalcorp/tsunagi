@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { OrgSummary } from '@minimalcorp/tsunagi-shared';
 import { ClaudeIcon } from '@/components/icons/BrandIcons';
-import { EditorPane } from '@/components/task-detail/EditorPane';
-import { TaskViewModeToggle } from '@/components/task-detail/TaskViewModeToggle';
+import { EditorPane } from '@/components/EditorPane';
+import { ViewModeToggle } from '@/components/ViewModeToggle';
 import {
   TerminalView,
   type TerminalStatus,
   type TerminalViewHandle,
 } from '@/components/TerminalView';
-import { useTaskViewMode } from '@/hooks/useTaskViewMode';
+import { useViewMode } from '@/hooks/useViewMode';
 import { registerFocusTarget, restoreFocus, setPaneFocusTarget } from '@/lib/focus-target';
 
 /** 会社の画面で動くのは Claude だけ */
@@ -24,9 +24,9 @@ interface OrgTerminalProps {
   orgs: OrgSummary[];
 }
 
-/** 会社の `claude agents` と、そこへ送る文章を書くエディタ（表示の切り替えは Tasks / Spaces と共通） */
+/** 会社の `claude agents` と、そこへ送る文章を書くエディタ（表示の切り替えは Spaces と共通） */
 export function OrgTerminal({ name, orgs }: OrgTerminalProps) {
-  const { mode, canSplit, setMode } = useTaskViewMode();
+  const { mode, canSplit, setMode } = useViewMode();
   const tabId = sessionIdOf(name);
   const terminalRef = useRef<TerminalViewHandle>(null);
   const [terminal, setTerminal] = useState<{ tabId: string; status: TerminalStatus } | null>(null);
@@ -47,12 +47,7 @@ export function OrgTerminal({ name, orgs }: OrgTerminalProps) {
     <div className="flex h-full flex-col bg-card">
       {canSplit && (
         <div className="flex shrink-0 items-center justify-end border-b border-border px-2 py-1">
-          <TaskViewModeToggle
-            mode={mode}
-            onChange={setMode}
-            size="icon-lg"
-            terminal={CLAUDE_VIEW}
-          />
+          <ViewModeToggle mode={mode} onChange={setMode} size="icon-lg" terminal={CLAUDE_VIEW} />
         </div>
       )}
       <div className="relative flex min-h-0 flex-1">

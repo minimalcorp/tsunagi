@@ -1,11 +1,11 @@
 ---
 title: Codex
-description: Use the Codex CLI instead of Claude Code in Spaces and Tasks tabs.
+description: Use the Codex CLI instead of Claude Code in Spaces tabs.
 ---
 
 # Codex
 
-Tabs in [Spaces](/en/features/spaces/) and [Tasks](/en/features/task-management/) can run the [Codex CLI](https://developers.openai.com/codex/cli) (`codex`) instead of Claude Code. Codex logged in with your ChatGPT plan works like a Claude Code tab: status, progress and task management are all connected to Tsunagi.
+Tabs in [Spaces](/en/features/spaces/) can run the [Codex CLI](https://developers.openai.com/codex/cli) (`codex`) instead of Claude Code. Codex logged in with your ChatGPT plan works like a Claude Code tab: status and progress are connected to Tsunagi.
 
 ## Requirements
 
@@ -31,11 +31,10 @@ Codex has no equivalent of Claude Code plugins, so Tsunagi passes the following 
 | ----------- | ----------------------------------------------------------------------------- |
 | hooks       | Report running / done / interrupted status to Tsunagi (registered as trusted) |
 | Plan tool   | Enable `update_plan` and show the plan as the tab's progress bar              |
-| MCP         | Tsunagi's task management tools (`tsunagi_*`)                                 |
-| skill       | The Codex version of `tsunagi-task`, passed as `developer_instructions`       |
-| subagent    | `tsunagi-task-curator` for reordering and triage, passed as an agent role     |
+| MCP         | Tsunagi's Space tools (`tsunagi_*`)                                           |
+| skill       | The Codex version of `tsunagi-space`, passed as `developer_instructions`      |
 
-Unlike Claude Code tabs, which start in auto mode, Codex runs with `--dangerously-bypass-approvals-and-sandbox` (no approvals, no sandbox). The task's worktree is passed as trusted, so the folder trust prompt is skipped. Because settings are passed with `-c`, Codex shows a startup warning that it runs without the shared background server; this is expected.
+Unlike Claude Code tabs, which start in auto mode, Codex runs with `--dangerously-bypass-approvals-and-sandbox` (no approvals, no sandbox). The Space's directory is passed as trusted, so the folder trust prompt is skipped. Because settings are passed with `-c`, Codex shows a startup warning that it runs without the shared background server; this is expected.
 
 ## Resuming conversations
 

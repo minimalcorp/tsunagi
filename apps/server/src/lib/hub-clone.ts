@@ -10,7 +10,7 @@ import { writeHubEnv } from './hub-env.js';
 import { CLONING_PREFIX, getHubRoot, listHubOrgs } from './hub.js';
 import { getEnv } from './repositories/environment.js';
 import { createRepo, getRepo, getRepos } from './repositories/repository.js';
-import { nonInteractiveGitEnv } from './worktree-manager.js';
+import { nonInteractiveGitEnv } from './git-env.js';
 
 const execFileAsync = promisify(execFile);
 

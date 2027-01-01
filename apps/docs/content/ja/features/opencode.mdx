@@ -1,11 +1,11 @@
 ---
 title: OpenCode（ローカルLLM）
-description: ローカルの LLM（Ollama / LM Studio）で動かす OpenCode を Spaces・Tasks のタブで使う。
+description: ローカルの LLM（Ollama / LM Studio）で動かす OpenCode を Spaces のタブで使う。
 ---
 
 # OpenCode（ローカルLLM）
 
-[Spaces](/ja/features/spaces/)・[Tasks](/ja/features/task-management/) のタブで [OpenCode](https://opencode.ai)（`opencode`）を起動できます。Ollama / LM Studio で動かすローカルの LLM を、Claude Code のタブと同じようにステータス表示・進捗表示・タスク管理と連携して使えます。
+[Spaces](/ja/features/spaces/) のタブで [OpenCode](https://opencode.ai)（`opencode`）を起動できます。Ollama / LM Studio で動かすローカルの LLM を、Claude Code のタブと同じようにステータス表示・進捗表示と連携して使えます。
 
 OpenCode は Claude Code よりシステムプロンプト・ツール定義が小さく、ローカルの LLM では最初の応答までが短くなります（生成速度そのものは変わりません）。
 
@@ -36,8 +36,8 @@ OpenCode の設定はタブの起動時に環境変数 `OPENCODE_CONFIG_CONTENT`
 | ---------- | ---------------------------------------------------------------------------------------------- |
 | プラグイン | 実行中・完了・失敗・中断・許可待ちを Tsunagi に通知する（`~/.tsunagi/state/opencode-plugin/`） |
 | 計画ツール | `todowrite` を有効にし、その計画をタブの進捗バーに表示する                                     |
-| MCP        | Tsunagi のタスク管理ツール（`tsunagi_*`）                                                      |
-| 指示       | `tsunagi-task` の OpenCode 向けの本文を `instructions` として渡す                              |
+| MCP        | Tsunagi の Space 管理ツール（`tsunagi_*`）                                                     |
+| 指示       | `tsunagi-space` の OpenCode 向けの本文を `instructions` として渡す                             |
 
 - `--auto`（明示的に拒否していない操作は許可を求めない）で起動します
 - `~/.claude` の skills は読み込みません（プロンプトが大きくなり、最初の応答が遅くなるため）。`CLAUDE.md` は読みます

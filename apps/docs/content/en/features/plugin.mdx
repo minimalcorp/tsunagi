@@ -10,52 +10,43 @@ import { Callout } from 'nextra/components';
 Tsunagi automatically loads a bundled plugin into the Claude Code it starts. Which one
 depends on the section.
 
-| Section          | Plugin               | Contents                                                                               |
-| ---------------- | -------------------- | -------------------------------------------------------------------------------------- |
-| Orgs             | `tsunagi-hub-plugin` | Only loads environment variables and reports state changes. No instructions for Claude |
-| Spaces and Tasks | `tsunagi-plugin`     | An MCP server for tasks and Spaces, skills, a curator agent, and hook handlers         |
+| Section | Plugin               | Contents                                                                               |
+| ------- | -------------------- | -------------------------------------------------------------------------------------- |
+| Orgs    | `tsunagi-hub-plugin` | Only loads environment variables and reports state changes. No instructions for Claude |
+| Spaces  | `tsunagi-plugin`     | An MCP server for Spaces, skills, and hook handlers                                    |
 
 ## What's inside `tsunagi-plugin`
 
 The plugin lives at
 [`tsunagi-marketplace/`](https://github.com/minimalcorp/tsunagi/tree/main/apps/cli/tsunagi-marketplace)
 in the Tsunagi repository and is shipped as-is inside the npm package.
-It contains four main components.
+It contains three main components.
 
 ### MCP server
 
-The MCP server exposes Tsunagi's task management as a set of tools that
+The MCP server exposes Space management and the File Viewer as a set of tools that
 Claude can call directly through the
 [Model Context Protocol](https://docs.claude.com/en/docs/claude-code/mcp).
 
-| Tool                              | Purpose                                                                                                      |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `tsunagi_list_repos`              | List registered repositories                                                                                 |
-| `tsunagi_list_tasks`              | List tasks with optional status / owner / repo filters                                                       |
-| `tsunagi_get_task`                | Fetch a task by `id`, `session_id`, or `cwd`                                                                 |
-| `tsunagi_create_task`             | Create a new task and worktree (top of the column when `order` is omitted)                                   |
-| `tsunagi_update_task`             | Update a task's title, description, status, order, effort, etc.                                              |
-| `tsunagi_delete_task`             | Delete a task and its worktree                                                                               |
-| `tsunagi_get_space`               | Fetch a [Space](/en/features/spaces/) by `id`, `session_id`, or `cwd`                                        |
-| `tsunagi_update_space`            | Update a Space's title, description, or status                                                               |
-| `tsunagi_ensure_default_worktree` | Ensure the `.default` worktree is synced with the remote                                                     |
-| `tsunagi_get_tab_todos`           | Read the todo list of a specific tab session                                                                 |
-| `tsunagi_rename_tab`              | Rename a task or Space detail tab (empty string clears it)                                                   |
-| `tsunagi_open_file`               | Open a Markdown, image, or video file in a [File Viewer](/en/features/file-viewer/) tab of the task or Space |
-| `tsunagi_open_markdown`           | Former name of `tsunagi_open_file` (kept for compatibility)                                                  |
+| Tool                    | Purpose                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `tsunagi_get_space`     | Fetch a [Space](/en/features/spaces/) by `id`, `session_id`, or `cwd`                                |
+| `tsunagi_update_space`  | Update a Space's title, description, or status                                                       |
+| `tsunagi_get_tab_todos` | Read the todo list of a specific tab session                                                         |
+| `tsunagi_rename_tab`    | Rename a Space detail tab (empty string clears it)                                                   |
+| `tsunagi_open_file`     | Open a Markdown, image, or video file in a [File Viewer](/en/features/file-viewer/) tab of the Space |
+| `tsunagi_open_markdown` | Former name of `tsunagi_open_file` (kept for compatibility)                                          |
 
-Every tool is available in Spaces and Tasks tabs without any extra
+Every tool is available in Spaces tabs without any extra
 configuration (not in Orgs sessions).
-Asking Claude something like "reorder my backlog by priority" or "delete
-this task" is enough.
 
-### Skill: `tsunagi-task`
+### Skill: `tsunagi-space`
 
 The plugin bundles a **skill** that documents how Claude should use the
-MCP tools — status transition rules, how to identify the current task,
-branch naming conventions, when to update `description`, and so on. The
+MCP tools — status transition rules, how to identify the current Space,
+when to update `description`, and so on. The
 full text of the skill is in
-[`skills/tsunagi-task/SKILL.md`](https://github.com/minimalcorp/tsunagi/blob/main/apps/cli/tsunagi-marketplace/plugins/tsunagi-plugin/skills/tsunagi-task/SKILL.md).
+[`skills/tsunagi-space/SKILL.md`](https://github.com/minimalcorp/tsunagi/blob/main/apps/cli/tsunagi-marketplace/plugins/tsunagi-plugin/skills/tsunagi-space/SKILL.md).
 
 You don't need to read the skill yourself — Claude reads it before
 calling any Tsunagi tool.
@@ -67,17 +58,6 @@ Teaches Claude to write runbooks and checklists as GFM task lists and open them 
 ### Skill: `file-viewer`
 
 Teaches Claude to open generated or converted images and videos in the [File Viewer](/en/features/file-viewer/) with `tsunagi_open_file`.
-
-### Curator agent: `tsunagi-task-curator`
-
-A specialized **sub-agent** for triage workflows like "reorder this
-backlog by priority" or "sweep stale tasks." It reads task descriptions
-(which can be heavy) inside the sub-agent's own context so that the main
-conversation stays compact.
-
-See
-[`agents/tsunagi-task-curator.md`](https://github.com/minimalcorp/tsunagi/blob/main/apps/cli/tsunagi-marketplace/plugins/tsunagi-plugin/agents/tsunagi-task-curator.md)
-for the full agent definition.
 
 ### Hook handlers
 
@@ -93,7 +73,7 @@ terminal output you see in the Tsunagi UI.
 Tsunagi places the bundled plugins in `~/.tsunagi/marketplace/` and passes them
 through the
 [`CLAUDE_CODE_PLUGIN_DIRS`](https://code.claude.com/docs/en/env-vars)
-environment variable in Spaces and Tasks, and through `--plugin-dir` of
+environment variable in Spaces, and through `--plugin-dir` of
 `claude agents` in Orgs. Both load the plugin for the session only. You never
 run `claude plugin install` yourself.
 
@@ -110,8 +90,8 @@ run `claude plugin install` yourself.
 </Callout>
 
 <Callout type="info">
-  Codex tabs get the same MCP server, skill, curator agent and hooks as launch arguments instead of
-  a plugin (see [Codex](/en/features/codex/)).
+  Codex tabs get the same MCP server, skill and hooks as launch arguments instead of a plugin (see
+  [Codex](/en/features/codex/)).
 </Callout>
 
 ## Why the plugin is bundled

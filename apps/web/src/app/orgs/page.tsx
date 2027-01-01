@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Building2, Plus } from 'lucide-react';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { useOrgActions } from '@/components/org/OrgsContext';
+import { HeaderActions } from '@/components/HeaderActions';
 import { SectionSwitch } from '@/components/SectionSwitch';
-import { UpdateIndicator } from '@/components/UpdateIndicator';
 import { Button } from '@/components/ui/button';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useOrgs } from '@/hooks/useOrgs';
@@ -33,7 +33,7 @@ export default function OrgsIndexPage() {
       <div className="p-4 border-b border-border bg-card">
         <div className="flex h-8 items-center justify-between">
           <SectionSwitch current="orgs" />
-          <UpdateIndicator />
+          <HeaderActions />
         </div>
       </div>
       <div className="flex-1 flex flex-col items-center justify-center gap-4 p-6 text-center">

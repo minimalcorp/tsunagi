@@ -51,7 +51,7 @@ export async function startOrgSession(sessionId: string, orgName: string): Promi
     sessionId,
     org.path,
     env,
-    [...(configDir ? authEnvKeys : []), 'TSUNAGI_SESSION_ID', 'TSUNAGI_OWNER_KIND'],
+    [...(configDir ? authEnvKeys : []), 'TSUNAGI_SESSION_ID'],
     { tsunagiPlugin: false }
   );
   // 正常に閉じたら端末も終える（画面は「開き直す」になる）。失敗したときは理由が読めるようシェルを残す。

@@ -148,11 +148,11 @@ function pluginDir(): string {
 }
 
 /**
- * tsunagi のタスク管理の手順（skill の本文。計画のツールを todowrite に置き換えた OpenCode 向け）。プラグイン（TSUNAGI_PLUGIN_DIR）が無い
+ * tsunagi の Space 管理の手順（skill の本文。計画のツールを todowrite に置き換えた OpenCode 向け）。プラグイン（TSUNAGI_PLUGIN_DIR）が無い
  * 開発環境などでは undefined
  */
 async function findInstructionsFile(): Promise<string | undefined> {
-  const file = pluginFilePath('..', '..', 'opencode', 'tsunagi-task.md');
+  const file = pluginFilePath('..', '..', 'opencode', 'tsunagi-space.md');
   if (!file) return undefined;
   try {
     await access(file);

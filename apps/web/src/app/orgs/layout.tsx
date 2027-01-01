@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AlertTriangle } from 'lucide-react';
 import type { SetupStatus } from '@minimalcorp/tsunagi-shared';
+import { NotificationOnboardingDialog } from '@/components/notifications/NotificationOnboardingDialog';
 import { AddOrgDialog } from '@/components/org/AddOrgDialog';
 import { OrgsContext } from '@/components/org/OrgsContext';
 import { OrgsSidebar } from '@/components/org/OrgsSidebar';
@@ -33,7 +34,8 @@ export default function OrgsLayout({ children }: { children: React.ReactNode }) 
   const { orgs, hubRoot } = useOrgs();
   const { spaces } = useLiveSpaces();
   const [adding, setAdding] = useState<{ org?: string } | null>(null);
-  const [notReady, setNotReady] = useState<string | null>(null);
+  const [setup, setSetup] = useState<SetupStatus | null>(null);
+  const notReady = setup && notReadyReason(setup);
   const showShortcuts = useOrgShortcuts((index) => {
     const org = orgs[index];
     if (org && org.name !== currentOrg) router.push(ownerPagePath({ kind: 'org', id: org.name }));
@@ -41,7 +43,7 @@ export default function OrgsLayout({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     requestData<SetupStatus>('/api/setup/status')
-      .then((status) => setNotReady(notReadyReason(status)))
+      .then(setSetup)
       .catch((error: unknown) => console.error('Failed to load setup status:', error));
   }, []);
 
@@ -70,6 +72,8 @@ export default function OrgsLayout({ children }: { children: React.ReactNode }) 
             <div className="flex-1 min-w-0">{children}</div>
           </div>
         </div>
+        {/* 準備と会社の追加が終わったら、通知の案内（任意・1 回だけ） */}
+        {setup && !notReady && orgs.length > 0 && !adding && <NotificationOnboardingDialog />}
         {adding && (
           <AddOrgDialog
             initialOrg={adding.org}

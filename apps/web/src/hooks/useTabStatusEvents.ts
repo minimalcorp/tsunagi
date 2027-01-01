@@ -25,7 +25,7 @@ function toTabStatus(agentStatus: string): Tab['status'] | null {
 
 /**
  * 指定したタブIDのSocket.IO roomを購読し、status-changedイベントを受信するhook。
- * タスク一覧 / プランナーのリアルタイムステータス更新に使用。
+ * Space 一覧・詳細のリアルタイムステータス更新に使用。
  *
  * 共有 socket を使うため、他の hook が購読している room のイベントも届く。
  * 呼び出し側はタブIDで自分の対象かを判定すること。

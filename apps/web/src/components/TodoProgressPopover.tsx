@@ -17,7 +17,7 @@ const STATUS_ICON: Record<
   blocked: { icon: Ban, className: 'text-warning', label: 'Blocked' },
 };
 
-/** タブヘッダーの進捗表示。クリックでタスク一覧を開く */
+/** タブヘッダーの進捗表示。クリックで TODO の一覧を開く */
 export function TodoProgressPopover({ todos, className }: { todos: Todo[]; className?: string }) {
   const progress = computeTodoProgress(todos);
   if (progress.total === 0) return null;
@@ -29,7 +29,7 @@ export function TodoProgressPopover({ todos, className }: { todos: Todo[]; class
           'flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-accent cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
           className
         )}
-        title="Show tasks"
+        title="Show todos"
       >
         {progress.current && (
           <span className="min-w-0 max-w-48 truncate text-[10px] text-muted-foreground">

@@ -30,7 +30,7 @@ export interface PtyLaunchRequest {
 export interface PtyLaunch {
   workingDir: string;
   mode: TabMode | undefined;
-  /** タブ（Task / Space）に紐づくか。紐づくタブは作業ディレクトリが必須 */
+  /** タブ（Space）に紐づくか。紐づくタブは作業ディレクトリが必須 */
   hasTab: boolean;
   env: Record<string, string>;
   unsetKeys: string[];
@@ -41,24 +41,20 @@ export { PtyLaunchError };
 /**
  * sessionId(=tab_id) から PTY の作業ディレクトリと環境変数を解決する。
  * 環境変数の優先順位: リクエストで渡されたenv > エージェント固有のenv >
- * DB env(global/owner/repo、エージェントのプロファイルを設定ディレクトリに変換) >
+ * DB env(global、エージェントのプロファイルを設定ディレクトリに変換) >
  * tsunagi独自の既定値（EDITOR・Claude の TUI レンダラ等）
  */
 export async function resolvePtyLaunch(
   sessionId: string,
   request: PtyLaunchRequest
 ): Promise<PtyLaunch> {
-  // タブの持ち主（Task / Space）。持ち主に紐づかない PTY（ログイン等）は Tab レコードが無いため null。
+  // タブの持ち主（Space）。持ち主に紐づかない PTY（ログイン等）は Tab レコードが無いため null。
   const tab = await prisma.tab.findUnique({ where: { tabId: sessionId } });
   const owner = tab ? await resolveTabOwner(sessionId) : null;
   if (tab && !owner) throw new PtyLaunchError('Tab owner not found', 404);
-  // 削除済みの持ち主（Task は論理削除でタブが残る）のタブでは起動しない
-  if (owner && (owner.kind === 'task' ? owner.task.deletedAt : owner.space.deletedAt)) {
-    throw new PtyLaunchError(`${owner.kind === 'task' ? 'Task' : 'Space'} has been deleted`, 404);
-  }
+  if (owner?.space.deletedAt) throw new PtyLaunchError('Space has been deleted', 404);
 
-  // cwd は持ち主からサーバー側で導出する（クライアントの state に依存しない）。
-  //   Task: worktree パス / Space: Space のディレクトリ。
+  // cwd は持ち主（Space のディレクトリ）からサーバー側で導出する（クライアントの state に依存しない）。
   // クライアント指定の cwd は持ち主の無い PTY のフォールバックとしてのみ使う。
   const defaultDir = path.join(os.homedir(), '.tsunagi', 'workspaces');
   let workingDir = owner ? owner.cwd : (request.cwd ?? defaultDir);
@@ -69,19 +65,14 @@ export async function resolvePtyLaunch(
     await fs.access(workingDir);
   } catch {
     if (owner) {
-      const what = owner.kind === 'task' ? 'Worktree' : 'Directory';
-      throw new PtyLaunchError(`${what} not found at ${workingDir}`, 409);
+      throw new PtyLaunchError(`Directory not found at ${workingDir}`, 409);
     }
     workingDir = defaultDir;
   }
 
-  // 環境変数: Task は repo スコープまで階層マージ（global → owner → repo、後勝ちで上書き）。
-  // Space と持ち主の無い PTY は global のみ。
+  // 環境変数は global のみ（会社・repo ごとの値は Orgs のセッションに渡す。hub-env.ts）。
   // 読み込みに失敗したら起動しない（空の環境変数で起動・作り直しすると設定が抜け落ちるため）
-  const dbEnv =
-    owner?.kind === 'task'
-      ? await getEnv('repo', owner.task.owner, owner.task.repo)
-      : await getEnv('global');
+  const dbEnv = await getEnv('global');
   const profile = resolveAgentProfileEnv(dbEnv);
 
   // エージェント固有の環境変数は DB の環境変数より後に適用する
@@ -100,8 +91,6 @@ export async function resolvePtyLaunch(
     ...claudeTuiEnv,
     EDITOR: TSUNAGI_EDITOR_PATH,
     TSUNAGI_SESSION_ID: sessionId,
-    // タブの持ち主の種類（task / space）。エージェントへの指示・スキルが task / space のツールを選ぶのに使う
-    ...(owner && { TSUNAGI_OWNER_KIND: owner.kind }),
     // monaco-editor.sh・エージェントの hook が API(Fastify) を叩くためのベース URL
     TSUNAGI_API_BASE: SERVER_URL,
   };

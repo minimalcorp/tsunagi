@@ -11,7 +11,7 @@ import {
   replaceDoc,
   setEditorState,
 } from '@/components/MarkdownEditor';
-import { useSubmitOnSend } from '@/hooks/useTaskViewMode';
+import { useSubmitOnSend } from '@/hooks/useViewMode';
 import { getFocusTarget, registerFocusTarget, setPaneFocusTarget } from '@/lib/focus-target';
 
 const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);

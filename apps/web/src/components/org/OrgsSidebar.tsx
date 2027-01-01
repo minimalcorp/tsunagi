@@ -6,7 +6,7 @@ import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import { PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
 import type { OrgSummary } from '@minimalcorp/tsunagi-shared';
 import { shortenPath } from '@/components/space/space-ui';
-import { OwnerAvatar } from '@/components/task-detail/OwnerAvatar';
+import { OwnerAvatar } from '@/components/org/OwnerAvatar';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { orgShortcutNumber } from '@/hooks/useOrgShortcuts';

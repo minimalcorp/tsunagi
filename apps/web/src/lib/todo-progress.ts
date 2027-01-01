@@ -39,17 +39,3 @@ export function computeTodoProgress(todos: Todo[]): TodoProgress {
     current: inProgress ? inProgress.activeForm || inProgress.content : undefined,
   };
 }
-
-/**
- * 複数タブ（セッション）の進捗を合算する。
- * Task の ID はセッションごとの採番で重複しうるため、blocked 判定はタブ単位で行ってから合算する
- */
-export function sumTodoProgress(todosPerTab: Todo[][]): TodoProgress {
-  const perTab = todosPerTab.map(computeTodoProgress);
-  return {
-    items: perTab.flatMap((p) => p.items),
-    completed: perTab.reduce((sum, p) => sum + p.completed, 0),
-    total: perTab.reduce((sum, p) => sum + p.total, 0),
-    current: perTab.find((p) => p.current)?.current,
-  };
-}

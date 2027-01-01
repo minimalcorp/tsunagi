@@ -8,10 +8,8 @@ import fastifyMultipart from '@fastify/multipart';
 import httpProxy from '@fastify/http-proxy';
 import { Server as SocketIOServer } from 'socket.io';
 
-import { tasksRoutes } from './routes/tasks.js';
 import { reposRoutes } from './routes/repos.js';
 import { envRoutes } from './routes/env.js';
-import { worktreesRoutes } from './routes/worktrees.js';
 import { spacesRoutes } from './routes/spaces.js';
 import { commandsRoutes } from './routes/commands.js';
 import { onboardingRoutes } from './routes/onboarding.js';
@@ -127,11 +125,9 @@ async function start() {
 
   fastify.get('/health', async () => ({ status: 'ok' }));
 
-  await fastify.register(tasksRoutes, { prefix: '/api' });
   await fastify.register(spacesRoutes, { prefix: '/api' });
   await fastify.register(reposRoutes, { prefix: '/api' });
   await fastify.register(envRoutes, { prefix: '/api' });
-  await fastify.register(worktreesRoutes, { prefix: '/api' });
   await fastify.register(commandsRoutes, { prefix: '/api' });
   await fastify.register(onboardingRoutes, { prefix: '/api' });
   await fastify.register(agentProfilesRoutes, { prefix: '/api' });
@@ -194,7 +190,7 @@ async function start() {
     });
   }
 
-  // Task / Space の作成と競合しないよう、リクエストを受け付ける前に行う
+  // Space の作成と競合しないよう、リクエストを受け付ける前に行う
   await cleanupWorkspacesAfterUpdate().catch((err: unknown) =>
     console.warn('[server] Failed to clean up workspaces:', err)
   );

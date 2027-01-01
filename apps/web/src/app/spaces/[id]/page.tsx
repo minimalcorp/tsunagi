@@ -16,15 +16,15 @@ import {
 import type { Space } from '@minimalcorp/tsunagi-shared';
 import { apiUrl } from '@/lib/api-url';
 import { cn } from '@/lib/utils';
+import { HeaderActions } from '@/components/HeaderActions';
 import { SectionSwitch } from '@/components/SectionSwitch';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { TerminalPanel } from '@/components/TerminalPanel';
 import type { AgentStatus } from '@/components/TerminalView';
-import { UpdateIndicator } from '@/components/UpdateIndicator';
-import { STATUS_STYLES } from '@/components/planner/TaskCard';
 import { ChangePathDialog, EditSpaceDialog, SPACE_STATUSES } from '@/components/space/SpaceDialogs';
 import { useSpaces } from '@/components/space/SpacesContext';
 import { ChildSpacesButton, SpacePathBreadcrumb } from '@/components/space/SpaceNesting';
+import { STATUS_STYLES } from '@/components/space/space-ui';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -172,7 +172,7 @@ export default function SpaceDetailPage({ params, searchParams }: SpaceDetailPag
   const openWith = async (commandType: 'terminal' | 'vscode') => {
     const label = commandType === 'terminal' ? 'terminal' : 'VS Code';
     try {
-      await openExternally(commandType, { spaceId: id });
+      await openExternally(commandType, id);
     } catch (error) {
       toast.error(
         undefined,
@@ -247,7 +247,7 @@ export default function SpaceDetailPage({ params, searchParams }: SpaceDetailPag
           </div>
 
           <div className="flex items-center gap-1">
-            <UpdateIndicator />
+            <HeaderActions />
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={

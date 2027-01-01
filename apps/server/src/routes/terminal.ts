@@ -290,7 +290,7 @@ export async function terminalRoutes(fastify: FastifyInstance) {
           await startOrgSession(sessionId, orgName);
           return;
         }
-        // タブの持ち主（Task / Space）の削除と直列化する。削除後はタブが無いので起動しない
+        // タブの持ち主（Space）の削除と直列化する。削除後はタブが無いので起動しない
         // （持ち主の無いシェルを作ると、削除した Space の PTY が残るのと同じことになる）
         const ownerRef = await getTabOwner(sessionId);
         if (!ownerRef) throw new PtyLaunchError('Tab not found', 404);

@@ -45,7 +45,7 @@ export async function versionRoutes(fastify: FastifyInstance) {
     }
     const blockers = await findRestartBlockers();
     if (blockers.length > 0) {
-      return reply.status(409).send({ error: 'Tasks are running', data: { blockers } });
+      return reply.status(409).send({ error: 'Agents are running', data: { blockers } });
     }
     // 応答を返してから終了処理に入る
     reply.raw.once('finish', requestRestart);

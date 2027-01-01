@@ -108,9 +108,9 @@ function hookTrustHash(label: string, timeout: number, matcher?: string): string
  * - hooks: 状態遷移・todos の通知。`-c` で渡した hook の trust は `<session-flags>` のキーで照合される。
  *   キーにドットを含むため、`hooks.state` はインラインテーブルで丸ごと渡す
  * - tools.update_plan: 計画ツール（todos の元）を有効にする
- * - mcp_servers.tsunagi: タスク管理の MCP
+ * - mcp_servers.tsunagi: Space の管理と File Viewer の MCP
  */
-function tsunagiConfigArgs(extra: { developerInstructions?: string; agentRoleFile?: string }) {
+function tsunagiConfigArgs(developerInstructions: string | undefined) {
   const args: string[] = ['--dangerously-bypass-approvals-and-sandbox'];
   const state: string[] = [];
   for (const { event, label, timeout, matcher } of HOOK_EVENTS) {
@@ -126,26 +126,15 @@ function tsunagiConfigArgs(extra: { developerInstructions?: string; agentRoleFil
   args.push('-c', `hooks.state={${state.join(',')}}`);
   args.push('-c', 'tools.update_plan.enabled=true');
   args.push('-c', `mcp_servers.tsunagi.url=${tomlString(`${SERVER_URL}/api/mcp`)}`);
-  if (extra.developerInstructions) {
-    args.push('-c', `developer_instructions=${tomlString(extra.developerInstructions)}`);
-  }
-  if (extra.agentRoleFile) {
-    args.push(
-      '-c',
-      `agents.tsunagi-task-curator={description=${tomlString(CURATOR_DESCRIPTION)},config_file=${tomlString(extra.agentRoleFile)}}`
-    );
+  if (developerInstructions) {
+    args.push('-c', `developer_instructions=${tomlString(developerInstructions)}`);
   }
   return args;
 }
 
-const CURATOR_DESCRIPTION =
-  'tsunagiタスクの並び替え（優先度変更）・棚卸し（backlog整理）を専門に行うエージェント。' +
-  '「優先度を並び替えて」「棚卸しして」「backlogを整理して」等の要望があった時に使用する。';
-
 /**
  * Claude Code 用のプラグイン（TSUNAGI_PLUGIN_DIR = <marketplace>/plugins/tsunagi-plugin）からの相対パスで
- * Codex 向けの本文を読む。skill は Codex 向けに書き直したもの（<marketplace>/codex）、
- * subagent は vendor 中立のためプラグインのものを共用する
+ * Codex 向けに書き直した skill の本文（<marketplace>/codex）を読む
  */
 async function readPluginFile(...segments: string[]): Promise<string | undefined> {
   const file = pluginFilePath(...segments);
@@ -157,23 +146,6 @@ async function readPluginFile(...segments: string[]): Promise<string | undefined
   }
 }
 
-/** Markdown 先頭の YAML frontmatter を外す */
-function stripFrontmatter(markdown: string): string {
-  return markdown.replace(/^---\n[\s\S]*?\n---\n/, '').trimStart();
-}
-
-/** subagent の role ファイル（Codex の設定レイヤー）を state ディレクトリに書き出す */
-async function writeCuratorRole(): Promise<string | undefined> {
-  const markdown = await readPluginFile('agents', 'tsunagi-task-curator.md');
-  if (!markdown) return undefined;
-  const file = path.join(getStateDir(), 'codex', 'tsunagi-task-curator.toml');
-  await writeFileAtomic(
-    file,
-    `developer_instructions = ${tomlString(stripFrontmatter(markdown))}\n`
-  );
-  return file;
-}
-
 /**
  * codex の起動スクリプトを書き出し、そのパスを返す。`sh <script> [<codex-session-id>]` で起動する。
  * Codex にはセッションIDを指定して新規作成する手段がないため、タブには前回の Codex のセッションIDを
@@ -181,11 +153,8 @@ async function writeCuratorRole(): Promise<string | undefined> {
  * 引数は長く、PTY の1行上限（MAX_CANON）で切り捨てられるためスクリプトに閉じ込める
  */
 async function writeLauncher(): Promise<string> {
-  const [developerInstructions, agentRoleFile] = await Promise.all([
-    readPluginFile('..', '..', 'codex', 'tsunagi-task.md'),
-    writeCuratorRole(),
-  ]);
-  const args = tsunagiConfigArgs({ developerInstructions, agentRoleFile }).map(shellQuote);
+  const developerInstructions = await readPluginFile('..', '..', 'codex', 'tsunagi-space.md');
+  const args = tsunagiConfigArgs(developerInstructions).map(shellQuote);
   const script = `#!/bin/sh
 # usage: launch-codex.sh [<codex-session-id>]
 session_id=$1
