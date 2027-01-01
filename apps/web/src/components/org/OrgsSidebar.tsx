@@ -128,10 +128,9 @@ export function OrgsSidebar({
         <div
           className={cn(
             'flex h-8 shrink-0 box-content items-center border-b border-border bg-card py-4',
-            collapsed ? 'justify-center' : 'justify-between pr-3 pl-4'
+            collapsed ? 'justify-center' : 'justify-end pr-3'
           )}
         >
-          {!collapsed && <span className="text-sm font-medium text-foreground">Orgs</span>}
           <WithTooltip
             trigger={
               <Button
