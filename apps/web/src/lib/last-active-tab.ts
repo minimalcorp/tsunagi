@@ -1,8 +1,8 @@
 import type { TabOwner } from '@/lib/tab-owner';
 
 /**
- * Task / Space の詳細で最後に選択していたタブ。
- * 他の Task / Space から戻ってきた時・再読み込みした時に同じタブを開くため、sessionStorage（ブラウザのタブ単位）に保持する。
+ * Space の詳細で最後に選択していたタブ。
+ * 他の Space から戻ってきた時・再読み込みした時に同じタブを開くため、sessionStorage（ブラウザのタブ単位）に保持する。
  */
 type Owner = Pick<TabOwner, 'kind' | 'id'>;
 

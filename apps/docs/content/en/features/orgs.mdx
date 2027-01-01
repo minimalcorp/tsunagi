@@ -32,6 +32,9 @@ The list follows what is on disk, so repositories you clone into
 Use the button at the top left to collapse the list to icons. Hover over an icon
 to see the org name.
 
+Press `Ctrl+Shift+1` to `9` to switch to the first through ninth org in the list.
+Hold `Ctrl+Shift` to see which number opens which org.
+
 ## Adding an org or repository
 
 Click **会社を追加** (add org) at the bottom left, pick an org, and check the
@@ -85,8 +88,7 @@ everything else.
 
 Use the toggle at the top right to switch between **Claude only / split** (at
 1024px and wider). The editor is
-[the same one](/en/features/task-management/#editor-next-to-the-terminal) as in
-Tasks and Spaces.
+[the same one](/en/features/spaces/#editor-next-to-the-terminal) as in Spaces.
 
 ## Environment variables and accounts
 
@@ -100,5 +102,6 @@ the org's settings.
 ## Removing a repository
 
 Delete the `~/hub/<org>/<repo>` folder and it disappears from the list.
-**Remove Repository** in Settings only removes data used by Tasks and leaves
-`~/hub` alone.
+**Remove Repository** in Settings removes the registration in Tsunagi, the repository's
+environment variables, and any worktrees of the removed Tasks left in
+`~/.tsunagi/workspaces/` (including uncommitted changes). It leaves `~/hub` alone.

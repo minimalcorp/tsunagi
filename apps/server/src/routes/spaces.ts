@@ -19,7 +19,7 @@ import {
   suggestTemporaryPath,
   validateSpacePath,
 } from '../lib/space-path.js';
-import { registerOwnerTabRoutes } from './owner-tabs.js';
+import { registerSpaceTabRoutes } from './space-tabs.js';
 
 interface FastifyWithIO extends FastifyInstance {
   io: SocketIOServer;
@@ -35,7 +35,6 @@ const ERROR_STATUS: Record<SpaceServiceError['code'], number> = {
   DIRECTORY_NOT_REMOVABLE: 409,
   DIRECTORY_REMOVE_FAILED: 500,
   IDENTIFIER_REQUIRED: 400,
-  TASK_SESSION: 400,
 };
 
 export async function spacesRoutes(fastify: FastifyInstance) {
@@ -196,6 +195,5 @@ export async function spacesRoutes(fastify: FastifyInstance) {
     }
   });
 
-  // タブの CRUD（Task と共通の実装）
-  registerOwnerTabRoutes(fastify, { kind: 'space', collection: 'spaces', io });
+  registerSpaceTabRoutes(fastify, io);
 }

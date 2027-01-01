@@ -61,8 +61,6 @@ interface TerminalViewProps {
   initialTodos?: Todo[];
   /** DBから読み込んだ初期Claudeステータス（ページ再訪時にsuccess等を維持するため） */
   initialAgentStatus?: AgentStatus;
-  /** Todoリスト更新時のコールバック（タスクカードの Progress Bar 用） */
-  onTodosUpdated?: (tabId: string, todos: Todo[]) => void;
   /** タブがアクティブかどうか（フォーカス制御用） */
   isActive?: boolean;
   /** terminal/claudeステータス変化時のコールバック（タブ表示用） */
@@ -75,8 +73,6 @@ interface TerminalViewProps {
 
 /** TerminalViewの外部からアクセス可能なハンドル */
 export interface TerminalViewHandle {
-  /** PTYにテキストを書き込む（末尾改行は自動付加しない） */
-  sendInput: (data: string) => void;
   /**
    * テキストを貼り付けとして送る。submit なら続けて Enter を送って確定する。
    * 未接続で送れないときは false を返す。
@@ -98,7 +94,6 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
     initialTodos,
     initialAgentStatus,
     isActive,
-    onTodosUpdated,
     onStatusChange,
   },
   ref
@@ -499,7 +494,7 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
     };
   }, []);
 
-  // 同一タスクを複数ウィンドウで開いた場合、PTY のサイズと入力の所有権はフォアグラウンドの
+  // 同じタブを複数ウィンドウで開いた場合、PTY のサイズと入力の所有権はフォアグラウンドの
   // ウィンドウを優先する。フォアグラウンドに戻ったら claim し、PTY をこの xterm のサイズに合わせる
   // （他のウィンドウのサイズで描かれた Claude の表示が、SIGWINCH で描き直される）。
   useEffect(() => {
@@ -547,13 +542,6 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
 
   // 外部からPTYに書き込むためのハンドル
   useImperativeHandle(ref, () => ({
-    sendInput: (data: string) => {
-      const socket = socketRef.current;
-      const sid = sessionIdRef.current;
-      if (socket?.connected && sid) {
-        socket.emit('input', { sessionId: sid, data });
-      }
-    },
     sendText: (text: string, submit: boolean) => {
       const socket = socketRef.current;
       const term = termRef.current;
@@ -742,7 +730,6 @@ export const TerminalView = forwardRef<TerminalViewHandle, TerminalViewProps>(fu
     // claude hooksからのTodo更新
     socket.on('todos-updated', ({ todos: newTodos }: { sessionId: string; todos: Todo[] }) => {
       setTodos(newTodos);
-      onTodosUpdated?.(tabId, newTodos);
     });
 
     // editor:open イベント（tabルーム経由で受信）→ カスタムイベントでEditorSessionProviderに通知

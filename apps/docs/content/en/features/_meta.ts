@@ -1,8 +1,6 @@
 export default {
   orgs: 'Orgs',
   spaces: 'Spaces (any directory)',
-  'task-management': 'Tasks',
-  'repository-management': 'Repository Management (Tasks)',
   'environment-variables': 'Environment Variables',
   'claude-profiles': 'Claude Profiles',
   'voice-input': 'Voice Input (mukuchi)',

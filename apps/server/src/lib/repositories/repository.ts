@@ -86,19 +86,6 @@ export async function updateRepo(
   return mapRepo(updatedRepo);
 }
 
-/**
- * 表示順を一括更新する。
- * 渡された id の並びをそのまま order 0..n-1 に割り当てるため、
- * タスクの order のような玉突き処理は不要。
- */
-export async function reorderRepos(repoIds: string[]): Promise<Repository[]> {
-  await prisma.$transaction(
-    repoIds.map((id, index) => prisma.repository.update({ where: { id }, data: { order: index } }))
-  );
-
-  return getRepos();
-}
-
 // リポジトリ削除
 export async function deleteRepo(id: string): Promise<boolean> {
   try {

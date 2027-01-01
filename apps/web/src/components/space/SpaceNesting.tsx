@@ -6,9 +6,8 @@ import { ChevronDown, FolderTree } from 'lucide-react';
 import type { Space } from '@minimalcorp/tsunagi-shared';
 import { cn } from '@/lib/utils';
 import { descendantTree, relativeFrom, type SpaceTreeNode } from '@/lib/space-nesting';
-import { STATUS_STYLES } from '@/components/planner/TaskCard';
-import { AGENT_STATE, IDLE_STATE, agentState } from '@/components/task-detail/ActiveTasksSidebar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { AGENT_STATE, IDLE_STATE, STATUS_STYLES, agentState } from './space-ui';
 
 /** ホームディレクトリの推定（shortenPath と同じ規則） */
 const HOME_PATTERN = /^(\/home\/[^/]+|\/Users\/[^/]+|\/root)(?=\/|$)/;
