@@ -1,9 +1,9 @@
 'use client';
 
 import { FolderOpen, Plus } from 'lucide-react';
+import { HeaderActions } from '@/components/HeaderActions';
 import { SectionSwitch } from '@/components/SectionSwitch';
 import { useSpaces } from '@/components/space/SpacesContext';
-import { UpdateIndicator } from '@/components/UpdateIndicator';
 import { Button } from '@/components/ui/button';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
@@ -17,7 +17,7 @@ export default function SpacesIndexPage() {
       <div className="sticky top-0 z-50 p-4 border-b border-border bg-card">
         <div className="flex h-8 items-center justify-between">
           <SectionSwitch current="spaces" attentionCount={attentionCount} />
-          <UpdateIndicator />
+          <HeaderActions />
         </div>
       </div>
 

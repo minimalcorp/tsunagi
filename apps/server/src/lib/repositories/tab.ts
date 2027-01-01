@@ -1,36 +1,27 @@
 import type { Tab, TabOwnerKind } from '@minimalcorp/tsunagi-shared';
 import { prisma } from '../db.js';
 
-/**
- * タブの持ち主（Task か Space）。
- * Tab は taskId / spaceId のどちらか一方だけを持つ。Task / Space で振る舞いが違う処理は、
- * この参照の kind で分岐する
- */
+/** タブの持ち主（Space） */
 export interface TabOwnerRef {
   kind: TabOwnerKind;
   id: string;
 }
 
 /** Prisma の where 句（持ち主で絞り込む） */
-export function ownerWhere(owner: TabOwnerRef): { taskId: string } | { spaceId: string } {
-  return owner.kind === 'task' ? { taskId: owner.id } : { spaceId: owner.id };
+export function ownerWhere(owner: TabOwnerRef): { spaceId: string } {
+  return { spaceId: owner.id };
 }
 
-/** DB の Tab 行から持ち主を取り出す（どちらも無い不正な行は null） */
-export function ownerOfTabRow(row: {
-  taskId: string | null;
-  spaceId: string | null;
-}): TabOwnerRef | null {
-  if (row.taskId) return { kind: 'task', id: row.taskId };
-  if (row.spaceId) return { kind: 'space', id: row.spaceId };
-  return null;
+/** DB の Tab 行から持ち主を取り出す（廃止した Tasks のタブなど、Space に紐づかない行は null） */
+export function ownerOfTabRow(row: { spaceId: string | null }): TabOwnerRef | null {
+  return row.spaceId ? { kind: 'space', id: row.spaceId } : null;
 }
 
 /** タブ ID から持ち主を引く（タブが無ければ null） */
 export async function getTabOwner(tabId: string): Promise<TabOwnerRef | null> {
   const row = await prisma.tab.findUnique({
     where: { tabId },
-    select: { taskId: true, spaceId: true },
+    select: { spaceId: true },
   });
   return row ? ownerOfTabRow(row) : null;
 }

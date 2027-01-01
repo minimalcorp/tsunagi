@@ -6,17 +6,18 @@ import { promisify } from 'util';
 import { readAppSetting, writeAppSetting } from './app-settings.js';
 import { normalizeBranchName } from './branch-utils.js';
 import { prisma } from './db.js';
-import { nonInteractiveGitEnv } from './worktree-manager.js';
+import { nonInteractiveGitEnv } from './git-env.js';
 
 /**
  * アップデート後の初回起動時に、使われていない workspaces/<owner>/<repo> の中身を消す。
+ * workspaces は廃止した Tasks（1 task = 1 worktree）の置き場所で、新しく作られることはない。
  *
  * 失うと戻せないものは残す:
  * - 未削除の Task の worktree と、Space として開いているディレクトリ
  * - 未 commit の変更・push していない commit がある worktree
  * - push していない commit・stash がある、またはリモートに接続できない .bare
  *
- * repositories の登録は残す。.bare は次に Tasks で使うときに clone し直される（ensureBareRepository）。
+ * repositories の登録は残す（環境変数の設定先・Orgs の候補に使う）。
  */
 
 const execFileAsync = promisify(execFile);
@@ -169,7 +170,7 @@ async function cleanupRepo(repoDir: string, usage: Usage): Promise<void> {
 
 /**
  * このバージョンで初めて起動したときだけ、使われていないものを切り離す。
- * Task / Space の作成と競合しないよう、リクエストを受け付ける前に呼ぶ。
+ * Space の作成と競合しないよう、リクエストを受け付ける前に呼ぶ。
  */
 export async function cleanupWorkspacesAfterUpdate(): Promise<void> {
   // dev 起動では未設定

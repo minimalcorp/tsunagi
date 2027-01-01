@@ -3,27 +3,20 @@ title: Spaces (any directory)
 description: Run Claude Code, Codex, and OpenCode in any directory, without cloning a git repository.
 ---
 
-import { Callout } from 'nextra/components';
-
 # Spaces (any directory)
 
 A **Space** uses any directory as its working place. Even outside git, you can
-run Claude Code, Codex, OpenCode, or a terminal in tabs, just like a task.
+run Claude Code, Codex, OpenCode, or a terminal in tabs.
 
 - One directory = one Space. To work in parallel, add tabs inside the Space
 - Open it with **Spaces** in the header
 - The badge on Spaces counts Spaces with unread results or waiting for input
 
-## How Spaces differ from tasks
+## Characteristics
 
-|                         | Task                                                     | Space                                                  |
-| ----------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
-| Working place           | A git worktree created for the task                      | The directory you choose (existing, new, or temporary) |
-| git                     | Required (a cloned repository)                           | Optional. The branch is shown in the header if any     |
-| Delete                  | Also deletes the worktree and branch                     | Tabs and history. **You choose** about the directory   |
-| Status                  | `backlog` → `planning` → `coding` → `reviewing` → `done` | Same. Agents update it the same way as for tasks       |
-| Environment / profiles  | Global → owner → repository                              | Global only                                            |
-| Rebase, PRs, reordering | Yes                                                      | No                                                     |
+- git is optional. If the directory is under git, the header shows the branch
+- Only the global environment variables and profiles apply
+- When deleting a Space, you choose whether to delete the directory too
 
 ## Creating a Space
 
@@ -39,22 +32,20 @@ Click <kbd>+</kbd> (**New Space**) on `/spaces` and enter a directory.
 
 The server checks the path before creating the Space.
 
-| Result                          | Behavior                                                                              |
-| ------------------------------- | ------------------------------------------------------------------------------------- |
-| Existing directory              | **Create Space**                                                                      |
-| Path does not exist             | **Create directory & Space** creates the directory too                                |
-| A task's worktree               | Allowed with a warning                                                                |
-| A repository managed by tsunagi | Not allowed (bare repo, worktrees without a task, etc.). A link to the board is shown |
-| tsunagi data directory          | Not allowed (under `~/.tsunagi`)                                                      |
-| A Space already uses the path   | Opens that Space instead of creating one                                              |
-| Nested with another Space       | Allowed with a warning, with links to parent and child Spaces                         |
-| Contains `~/.tsunagi`           | Allowed with a warning (for example, your home directory)                             |
+| Result                          | Behavior                                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| Existing directory              | **Create Space**                                                                    |
+| Path does not exist             | **Create directory & Space** creates the directory too                              |
+| A repository managed by tsunagi | Not allowed (bare repos left by Tasks, etc. Worktrees that were in use are allowed) |
+| tsunagi data directory          | Not allowed (under `~/.tsunagi`)                                                    |
+| A Space already uses the path   | Opens that Space instead of creating one                                            |
+| Nested with another Space       | Allowed with a warning, with links to parent and child Spaces                       |
+| Contains `~/.tsunagi`           | Allowed with a warning (for example, your home directory)                           |
 
 ## Space detail
 
-The Space list is on the left and tabs on the right. Tabs, the
-[File Viewer](/en/features/file-viewer/), and the editor work as in the task
-detail.
+The Space list is on the left and tabs on the right. Files can be opened in the
+[File Viewer](/en/features/file-viewer/) from the tab bar.
 
 - Header: title, path, branch (if under git), and status. You can change the
   status in place
@@ -69,9 +60,147 @@ detail.
 
 ### Left list
 
-All Spaces are listed in this order: waiting for input → running → unread
-(failed) → unread (finished) → read. Within a group, the most recently updated
-comes first. Unlike tasks, Spaces cannot be removed from the list.
+All Spaces are listed by title. Spaces with finished work you have not opened yet,
+or waiting for input, get a colored marker on the left edge.
+
+## Status
+
+A Space has one of these statuses:
+
+`backlog` → `planning` → `coding` → `reviewing` → `done`
+
+You can change the status in the header at any time, but Tsunagi **updates it
+automatically as the agent works**. The bundled Tsunagi plugin includes a small
+skill that tells the agent when to call `tsunagi_update_space` to advance the
+status (Codex and OpenCode receive the same instructions at launch).
+
+| Status      | Meaning                                       |
+| ----------- | --------------------------------------------- |
+| `backlog`   | Nobody is working on it yet                   |
+| `planning`  | Human and agent are discussing the approach   |
+| `coding`    | The agent is implementing                     |
+| `reviewing` | Implementation done, waiting for human review |
+| `done`      | Work complete                                 |
+
+## Tabs
+
+A **tab** is one session in a Space (Claude Code, Codex, OpenCode,
+plain terminal, or file). A Space can have any number of tabs, each running
+independently in the same directory.
+
+Why multiple tabs?
+
+- Run one tab implementing a feature while another debugs tests
+- Spin up a throwaway exploratory session without losing the main conversation
+- Compare two approaches side by side
+
+All tabs share the same directory, so files written in one tab are immediately
+visible to the others. Agent tabs are full Claude Code / Codex sessions — the
+same as running `claude` / `codex` in your terminal — so every feature works
+inside them.
+
+### Starting a tab
+
+Create a tab from the buttons on the right of the tab bar (or in the center of
+the screen when there are no tabs):
+
+- **Claude icon**: start Anthropic's Claude Code
+- **Codex icon** (OpenAI logo): start the Codex CLI (see [Codex](/en/features/codex/))
+- **OpenCode icon**: start OpenCode with a local LLM (see [OpenCode](/en/features/opencode/))
+- **Terminal icon**: a shell without an agent
+- **<kbd>FolderOpen</kbd>**: open a file in the [File Viewer](/en/features/file-viewer/)
+
+If a CLI is missing or too old, its button is disabled and the tooltip says why.
+
+When you create a Claude tab, Tsunagi:
+
+1. Starts a PTY-backed shell in the Space's directory using `node-pty`
+2. Injects the global environment variables defined in settings (see
+   [Environment Variables](/en/features/environment-variables/))
+3. Starts Claude Code in that shell with the global
+   [Claude profile](/en/features/claude-profiles/)
+4. Connects Claude's hooks to the Tsunagi backend so the UI can follow the
+   session in real time
+
+Codex tabs start Codex instead of steps 3–4 and pass hooks, the MCP server,
+etc. via `-c` at launch (see [Codex](/en/features/codex/)).
+
+### Tab names
+
+Each tab shows a name, and its state (running, finished, waiting, …) as an
+icon (hover for the state name). The name is chosen in this order:
+
+1. A name you set: double-click the tab, or right-click → "Rename" (Enter to
+   confirm, Esc to cancel, empty to clear, up to 50 characters). Claude can
+   also change it with `tsunagi_rename_tab`
+2. The agent's session title (the title Claude Code assigns, the `/rename`
+   name, or the Codex thread name). Updated at the end of every turn
+3. Default: a per-type counter such as `claude 1` / `codex 1` /
+   `terminal 1` (file tabs show the file name)
+
+### Persistence across reloads
+
+Tab sessions are persisted on the server. If you reload the browser or lose
+the connection, the PTY keeps running in the Tsunagi backend, and reconnecting
+restores the terminal including output produced while you were away. You can
+also open the same tab from several browsers and devices at once.
+
+To close a tab for good, use its close button — this kills the PTY and removes
+the tab record.
+
+### Claude Code rendering
+
+Settings → Global → **Claude Code の画面描画** chooses whether Claude Code uses
+its fullscreen renderer (`CLAUDE_CODE_NO_FLICKER=1`, on by default). When off,
+Claude Code follows its own `/tui` setting. Running tabs pick up the change
+after their current response finishes.
+
+## Progress bar — real-time todo tracking
+
+The toolbar shows a **progress bar** that reflects the agent's work in real time.
+
+How it works: when Claude records or updates work steps with its built-in task
+tools (`TaskCreate` / `TaskUpdate`, or `TodoWrite` in older setups), a Claude
+Code hook fires. The bundled Tsunagi plugin POSTs the tool call to the Tsunagi
+backend, which stores the updated list and broadcasts it to the browser over
+Socket.IO. The bar is drawn from completed vs. total, along with
+the current step. Click it to see every step and its state (pending, in progress, completed, blocked). Codex tabs
+show their `update_plan` plan the same way.
+
+Claude keeps its todos per session and carries it over on resume, so the
+progress stays visible after the session ends.
+
+If no progress appears, ask Claude to "create todos first".
+
+## Editor
+
+### Editor next to the terminal
+
+Use the toolbar to switch between **terminal only / split**.
+When the window is narrower than 1024px, only the terminal is shown.
+
+Markdown written in the editor ([CodeMirror 6](https://codemirror.net/)) is
+typed into the active tab's terminal with `Cmd+Enter` (`Ctrl+Enter` on
+Windows / Linux) or the **送信** (send) button. Turn on **送信後にEnter**
+(Enter after send) to also press Enter afterwards and move the focus to the
+terminal.
+
+- Drafts and undo history are kept per tab (lost on page reload)
+- Continues lists and quotes, highlights code blocks, indents with Tab
+- Works with Japanese IME input
+
+For long prompts, we recommend speaking into the editor with
+[mukuchi](/en/features/voice-input/), tidying up, and then sending.
+
+### Ctrl+G editor
+
+Tsunagi sets `EDITOR` to a helper script in every tab's shell. When a tool
+opens `$EDITOR` — for example `Ctrl+G` in Claude Code — an editor modal opens
+in the browser instead of `vi`.
+
+- `Cmd+Enter` / `Ctrl+Enter` confirms and hands control back to the agent
+- **Cancel** returns the original text unchanged
+- An `EDITOR` you define in environment variables takes precedence
 
 ## Deleting
 
@@ -105,12 +234,18 @@ If the directory is gone, the detail shows **Directory not found**.
 
 ## From agents
 
-Agents started in a Space tab get `TSUNAGI_OWNER_KIND=space`. Instead of the
-task tools, they update the status and plan (description) with
+Agents started in a Space tab update the status and plan (description) with
 `tsunagi_get_space` / `tsunagi_update_space`
-([MCP server](/en/features/plugin/#mcp-server)).
+([MCP server](/en/features/plugin/#mcp-server)). Spaces are created and deleted
+only from the UI.
 
-<Callout type="info">
-  Calling a task tool such as `tsunagi_get_task` from a Space tab returns an error pointing to the
-  Space tools. Spaces are created and deleted only from the UI.
-</Callout>
+## If you used Tasks
+
+**Tasks**, which managed work on a board with git worktrees, has been removed.
+Existing worktrees and data are not deleted. To continue, open the worktree's path
+(`~/.tsunagi/workspaces/<owner>/<repo>/<branch>`) as a Space.
+
+- Worktrees of tasks you hadn't deleted are never removed by the
+  [cleanup after an update](/en/features/auto-update/#removing-unused-data)
+- When you no longer need them, push anything you want to keep, then use
+  **Remove Repository** in Settings to delete all worktrees of that repository

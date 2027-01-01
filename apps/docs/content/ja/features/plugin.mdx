@@ -9,43 +9,36 @@ import { Callout } from 'nextra/components';
 
 Tsunagi が起動した Claude Code には、同梱のプラグインを自動で読み込ませます。画面によって内容が違います。
 
-| 画面          | プラグイン           | 内容                                                                    |
-| ------------- | -------------------- | ----------------------------------------------------------------------- |
-| Orgs          | `tsunagi-hub-plugin` | 環境変数の読み込みと、状態の変化の通知だけ。Claude への指示は含みません |
-| Spaces・Tasks | `tsunagi-plugin`     | タスク・Space を操作する MCP server、skill、curator agent、hook handler |
+| 画面   | プラグイン           | 内容                                                                    |
+| ------ | -------------------- | ----------------------------------------------------------------------- |
+| Orgs   | `tsunagi-hub-plugin` | 環境変数の読み込みと、状態の変化の通知だけ。Claude への指示は含みません |
+| Spaces | `tsunagi-plugin`     | Space を操作する MCP server、skill、hook handler                        |
 
 ## `tsunagi-plugin` の中身
 
 プラグイン本体は Tsunagi リポジトリの
 [`tsunagi-marketplace/`](https://github.com/minimalcorp/tsunagi/tree/main/apps/cli/tsunagi-marketplace)
-にあり、npm パッケージに同梱されて配布されます。主要な構成要素は 4 つです。
+にあり、npm パッケージに同梱されて配布されます。主要な構成要素は 3 つです。
 
 ### MCP server
 
-MCP server は Tsunagi のタスク管理を [Model Context Protocol](https://docs.claude.com/en/docs/claude-code/mcp) 経由で Claude が直接呼べるツール群として公開しています。
+MCP server は Space の管理と File Viewer を [Model Context Protocol](https://docs.claude.com/en/docs/claude-code/mcp) 経由で Claude が直接呼べるツール群として公開しています。
 
-| ツール                            | 用途                                                                                        |
-| --------------------------------- | ------------------------------------------------------------------------------------------- |
-| `tsunagi_list_repos`              | 登録済みリポジトリを一覧                                                                    |
-| `tsunagi_list_tasks`              | タスクを一覧 (status / owner / repo 等でフィルタ可)                                         |
-| `tsunagi_get_task`                | `id` / `session_id` / `cwd` でタスクを取得                                                  |
-| `tsunagi_create_task`             | 新しいタスクと worktree を作成（`order` 省略時は列の最上部）                                |
-| `tsunagi_update_task`             | タスクの title / description / status / order / effort 等を更新                             |
-| `tsunagi_delete_task`             | タスクと worktree を削除                                                                    |
-| `tsunagi_get_space`               | `id` / `session_id` / `cwd` で [Space](/ja/features/spaces/) を取得                         |
-| `tsunagi_update_space`            | Space の title / description / status を更新                                                |
-| `tsunagi_ensure_default_worktree` | `.default` worktree をリモートと同期                                                        |
-| `tsunagi_get_tab_todos`           | 指定タブセッションの todo リストを読む                                                      |
-| `tsunagi_rename_tab`              | タスク / Space の詳細のタブ名を変更（空文字で解除）                                         |
-| `tsunagi_open_file`               | Markdown・画像・動画をタスク / Space の [File Viewer](/ja/features/file-viewer/) タブで開く |
-| `tsunagi_open_markdown`           | `tsunagi_open_file` の旧名（互換のため残している）                                          |
+| ツール                  | 用途                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `tsunagi_get_space`     | `id` / `session_id` / `cwd` で [Space](/ja/features/spaces/) を取得                 |
+| `tsunagi_update_space`  | Space の title / description / status を更新                                        |
+| `tsunagi_get_tab_todos` | 指定タブセッションの todo リストを読む                                              |
+| `tsunagi_rename_tab`    | Space の詳細のタブ名を変更（空文字で解除）                                          |
+| `tsunagi_open_file`     | Markdown・画像・動画を Space の [File Viewer](/ja/features/file-viewer/) タブで開く |
+| `tsunagi_open_markdown` | `tsunagi_open_file` の旧名（互換のため残している）                                  |
 
-すべてのツールは Spaces・Tasks のタブで追加設定なく使えます（Orgs のセッションでは使えません）。「backlog を優先度順に並び替えて」「このタスクを削除して」といった依頼を Claude にするだけで、裏でこれらのツールが呼ばれます。
+すべてのツールは Spaces のタブで追加設定なく使えます（Orgs のセッションでは使えません）。
 
-### Skill: `tsunagi-task`
+### Skill: `tsunagi-space`
 
-プラグインには Claude に MCP ツールの正しい使い方を教える **skill** が含まれています——ステータス遷移ルール、現在のタスクの特定方法、ブランチ命名規則、いつ `description` を更新するか等。skill の全文は
-[`skills/tsunagi-task/SKILL.md`](https://github.com/minimalcorp/tsunagi/blob/main/apps/cli/tsunagi-marketplace/plugins/tsunagi-plugin/skills/tsunagi-task/SKILL.md)
+プラグインには Claude に MCP ツールの正しい使い方を教える **skill** が含まれています——ステータス遷移ルール、現在の Space の特定方法、いつ `description` を更新するか等。skill の全文は
+[`skills/tsunagi-space/SKILL.md`](https://github.com/minimalcorp/tsunagi/blob/main/apps/cli/tsunagi-marketplace/plugins/tsunagi-plugin/skills/tsunagi-space/SKILL.md)
 にあります。
 
 あなた自身が skill を読む必要はありません——Claude は Tsunagi のツールを呼ぶ前に自動的にこれを読みます。
@@ -58,21 +51,13 @@ MCP server は Tsunagi のタスク管理を [Model Context Protocol](https://do
 
 画像・動画を生成・変換した時に、`tsunagi_open_file` で [File Viewer](/ja/features/file-viewer/) に開くよう Claude に教える skill です。
 
-### Curator agent: `tsunagi-task-curator`
-
-「backlog を優先度順に並び替えて」「stale なタスクを棚卸しして」のような triage workflow 専用の **サブエージェント** です。重いタスク description の読み込みをサブエージェント自身のコンテキストに閉じ込めることで、メインの会話がコンパクトに保たれます。
-
-完全な agent 定義は
-[`agents/tsunagi-task-curator.md`](https://github.com/minimalcorp/tsunagi/blob/main/apps/cli/tsunagi-marketplace/plugins/tsunagi-plugin/agents/tsunagi-task-curator.md)
-を参照してください。
-
 ### Hook handlers
 
 プラグインは Claude Code の [hooks](https://docs.claude.com/en/docs/claude-code/hooks-guide) を subscribe しています——特に `TaskCreate` / `TaskUpdate`、セッション開始/終了、ツール呼び出しのあたり——そしてそれらのイベントを Tsunagi バックエンドに POST します。これが Tsunagi UI のリアルタイムプログレスバー、ステータスインジケーター、ライブターミナル出力を駆動しています。
 
 ## Lifecycle
 
-Tsunagi は同梱のプラグインを `~/.tsunagi/marketplace/` に置き、Spaces・Tasks では環境変数 [`CLAUDE_CODE_PLUGIN_DIRS`](https://code.claude.com/docs/en/env-vars)、Orgs では `claude agents` の `--plugin-dir` で渡します。どちらもセッション単位の読み込みです。`claude plugin install` を自分で実行する必要はありません。
+Tsunagi は同梱のプラグインを `~/.tsunagi/marketplace/` に置き、Spaces では環境変数 [`CLAUDE_CODE_PLUGIN_DIRS`](https://code.claude.com/docs/en/env-vars)、Orgs では `claude agents` の `--plugin-dir` で渡します。どちらもセッション単位の読み込みです。`claude plugin install` を自分で実行する必要はありません。
 
 - Claude Code の設定には何も install しないので、終了時の後始末はありません。crash してもプラグインの登録は残りません
 - Tsunagi の外で起動した Claude Code には読み込まれません
@@ -85,8 +70,8 @@ Tsunagi は同梱のプラグインを `~/.tsunagi/marketplace/` に置き、Spa
 </Callout>
 
 <Callout type="info">
-  Codex のタブにはプラグインの代わりに、同じ MCP server・skill・curator agent・hook
-  を起動時の引数で渡します （[Codex](/ja/features/codex/) 参照）。
+  Codex のタブにはプラグインの代わりに、同じ MCP server・skill・hook を起動時の引数で渡します
+  （[Codex](/ja/features/codex/) 参照）。
 </Callout>
 
 ## なぜプラグインはバンドルされているのか

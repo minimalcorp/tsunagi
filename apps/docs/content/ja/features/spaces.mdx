@@ -3,26 +3,19 @@ title: Spaces（任意のディレクトリ）
 description: git リポジトリを clone しなくても、任意のディレクトリで Claude Code・Codex・OpenCode を動かす。
 ---
 
-import { Callout } from 'nextra/components';
-
 # Spaces（任意のディレクトリ）
 
-**Space** は、任意のディレクトリを作業場所にする単位です。git 管理外のディレクトリでも、タスクと同じようにタブで Claude Code・Codex・OpenCode・ターミナルを動かせます。
+**Space** は、任意のディレクトリを作業場所にする単位です。git 管理外のディレクトリでも、タブで Claude Code・Codex・OpenCode・ターミナルを動かせます。
 
 - 1 つのディレクトリ = 1 つの Space。並行して作業する場合は、Space の中でタブを増やします
 - ヘッダーの **Spaces** から開きます
 - Spaces タブのバッジは、未確認の結果か入力待ちのある Space の数です
 
-## タスクとの違い
+## 特徴
 
-|                        | タスク                                                   | Space                                                |
-| ---------------------- | -------------------------------------------------------- | ---------------------------------------------------- |
-| 作業場所               | タスク専用の git worktree（自動で作成）                  | 指定したディレクトリ（既存・新規・一時のいずれか）   |
-| git                    | 必須（clone したリポジトリ）                             | 不要。git 管理下ならブランチをヘッダーに表示         |
-| 削除                   | worktree とブランチも削除                                | タブと編集履歴を削除。**ディレクトリも消すかは選ぶ** |
-| ステータス             | `backlog` → `planning` → `coding` → `reviewing` → `done` | 同じ。エージェントもタスクと同じ手順で更新する       |
-| 環境変数・プロファイル | グローバル → オーナー → リポジトリ                       | グローバルのみ                                       |
-| rebase・PR・並び替え   | あり                                                     | なし                                                 |
+- git は不要です。git 管理下ならブランチをヘッダーに表示します
+- 環境変数・プロファイルはグローバルの設定だけを使います
+- 削除するときは、ディレクトリも消すかを選べます
 
 ## Space の作成
 
@@ -39,8 +32,7 @@ import { Callout } from 'nextra/components';
 | ---------------------------- | ------------------------------------------------------------------------------ |
 | 既存のディレクトリ           | **Create Space**                                                               |
 | 存在しないパス               | **Create directory & Space** で、ディレクトリごと作成                          |
-| タスクの worktree            | 作成できるが警告を表示                                                         |
-| tsunagi が管理するリポジトリ | 選べない（bare repo・タスクの無い worktree 等）。ボードへのリンクを表示        |
+| tsunagi が管理するリポジトリ | 選べない（廃止した Tasks の bare repo 等。使用中だった worktree は選べる）     |
 | tsunagi のデータディレクトリ | 選べない（`~/.tsunagi` 配下）                                                  |
 | 同じパスの Space がある      | 作らずに、その Space を開く                                                    |
 | 他の Space と入れ子          | 作成できるが警告を表示。親・子の Space へのリンクも出す（子は直下の 5 件まで） |
@@ -48,7 +40,7 @@ import { Callout } from 'nextra/components';
 
 ## Space 詳細
 
-左に Space の一覧、右にタブが並びます。タブの操作・[File Viewer](/ja/features/file-viewer/)・エディタはタスク詳細と同じです。
+左に Space の一覧、右にタブが並びます。タブ列からファイルを [File Viewer](/ja/features/file-viewer/) で開けます。
 
 - ヘッダー: タイトル・パス・（git 管理下なら）ブランチ・ステータス。ステータスはその場で変更できます
 - 入れ子の Space: パスのうち親の Space になっているディレクトリはリンクになります（ホバーで Space 名）。中に Space があれば <kbd>FolderTree</kbd> **子 n** ボタンが出て、子（孫は字下げ）を状態・ステータス付きで一覧します
@@ -59,7 +51,106 @@ import { Callout } from 'nextra/components';
 
 ### 左の一覧
 
-すべての Space を、入力待ち → 実行中 → 未読（失敗）→ 未読（完了）→ 既読 の順に並べます。同じグループ内は更新が新しい順です。タスクと違い、一覧から外す機能はありません。
+すべての Space をタイトル順に並べます。エージェントの作業が終わった後にまだ開いていない Space と、入力待ちの Space には、左端に色付きのマーカーが付きます。
+
+## ステータス
+
+Space は以下のステータスを持ちます:
+
+`backlog` → `planning` → `coding` → `reviewing` → `done`
+
+ヘッダーからいつでも手動で変更できますが、Tsunagi は **エージェントの作業に応じてステータスを自動更新** します。バンドルされた Tsunagi plugin には、いつ `tsunagi_update_space` を呼んでステータスを進めるべきかを教える小さな skill が含まれています (Codex・OpenCode には同じ内容を起動時に渡します)。
+
+| ステータス  | 状態                                         |
+| ----------- | -------------------------------------------- |
+| `backlog`   | まだ誰も作業していない                       |
+| `planning`  | アプローチについて人間とエージェントが対話中 |
+| `coding`    | エージェントが実装中                         |
+| `reviewing` | 実装完了、人間のレビュー待ち                 |
+| `done`      | 作業完了                                     |
+
+## タブ
+
+**タブ** は Space の中の 1 つのセッション (Claude Code・Codex・OpenCode・素のターミナル・ファイル) です。1 つの Space は任意の数のタブを持てて、それぞれが同じディレクトリで独立に動作します。
+
+なぜ複数タブか?
+
+- 機能を実装するタブとテストをデバッグするタブを同時に動かす
+- メインの会話を失わずに使い捨ての探索的セッションを起動する
+- 2 つの異なるアプローチを横並びに比較する
+
+すべてのタブが同じディレクトリを共有するので、1 つのタブで書いたファイルは他のタブからも即座に見えます。エージェントのタブはフル機能の Claude Code / Codex セッションです——ターミナルで `claude` / `codex` を起動した時と同じもの——なので、それぞれのあらゆる機能をタブの中で使えます。
+
+### タブの起動方法
+
+タブバー右側（タブが無い場合は画面中央）のボタンから、起動先を選んでタブを作成します:
+
+- **Claude アイコン**: Anthropic の Claude Code を起動
+- **Codex アイコン**（OpenAI のロゴ）: Codex CLI を起動（[Codex](/ja/features/codex/) 参照）
+- **OpenCode アイコン**: ローカルの LLM で OpenCode を起動（[OpenCode](/ja/features/opencode/) 参照）
+- **Terminal アイコン**: エージェントを起動しないシェルのみ
+- **<kbd>FolderOpen</kbd>**: ファイルを [File Viewer](/ja/features/file-viewer/) で開く
+
+CLI が見つからない・古い場合、ボタンは無効になり、理由をツールチップで表示します。
+
+Claude のタブを作成すると、Tsunagi は以下を実行します:
+
+1. `node-pty` を使って、Space のディレクトリで PTY バックエンドのシェルを起動
+2. Tsunagi 設定画面で定義されたグローバルの環境変数を注入 ([環境変数管理](/ja/features/environment-variables/) 参照)
+3. グローバルの [Claude プロファイル](/ja/features/claude-profiles/) でそのシェルで Claude Code を起動
+4. Claude の hooks を Tsunagi バックエンドに接続し、UI からセッションの動作をリアルタイムに読めるようにする
+
+Codex のタブでは 3・4 の代わりに Codex を起動し、hooks・MCP サーバー等を起動時の `-c` で渡します（[Codex](/ja/features/codex/) 参照）。
+
+### タブ名
+
+タブには名前が表示され、状態（実行中・完了・入力待ち等）はアイコンで表します（ホバーで状態名）。名前は次の順で決まります:
+
+1. 自分で付けた名前: タブをダブルクリック、または右クリック →「Rename」で編集（Enter で確定、Esc で取消、空にすると解除。最大 50 文字）。Claude から `tsunagi_rename_tab` でも変更できます
+2. エージェントのセッションタイトル（Claude Code が自動で付けるタイトル・`/rename` の名前、Codex のスレッド名）。ターンが終わるたびに更新されます
+3. 既定表示: `claude 1` / `codex 1` / `terminal 1` のような起動先ごとの連番（ファイルのタブはファイル名）
+
+### リロードを跨いだ永続化
+
+タブセッションはサーバー側で永続化されています。ブラウザをリロードしたりネットワーク接続が切れたりしても、PTY プロセスは Tsunagi バックエンドで動き続け、再接続すると不在中の出力も含めてターミナルが復元されます。複数のブラウザ・端末から同じタブを同時に開くこともできます。
+
+タブを完全に閉じたい場合はタブの閉じるボタンを使います——これが PTY プロセスを kill し、タブレコードを削除します。
+
+### Claude Code の画面描画
+
+Settings → Global の **Claude Code の画面描画** で、Claude Code の fullscreen レンダラ（`CLAUDE_CODE_NO_FLICKER=1`）を使うか選べます（既定はオン）。オフにすると Claude Code の `/tui` 設定に従います。変更は実行中のタブにも、応答が終わった時点で反映されます。
+
+## プログレスバー — リアルタイム todo 追跡
+
+ツールバーには、エージェントの作業状況をリアルタイムに反映する **プログレスバー** が表示されます。
+
+仕組み: Claude が組み込みのタスクツール (`TaskCreate` / `TaskUpdate`。古い環境では `TodoWrite`) で作業ステップを記録・更新すると、Claude Code の hook が発火します。バンドルされた Tsunagi plugin がツール呼び出しを Tsunagi バックエンドに POST し、バックエンドが更新後の一覧を保存して Socket.IO 経由でブラウザにブロードキャストします。プログレスバーは完了数と総数から描画され、実行中のステップも表示されます。クリックすると全ステップと状態 (未着手・実行中・完了・ブロック中) を確認できます。Codex のタブでは `update_plan` の計画を同様に表示します。
+
+Claude は todo をセッションごとに保持し、再開時に引き継ぐため、進捗はセッション終了後も表示されたままです。
+
+進捗が出ない場合は、「todo を作成してから進めて」と指示してください。
+
+## エディタ
+
+### ターミナルと並べて使うエディタ
+
+ツールバーで **ターミナルのみ / 左右分割** を切り替えられます。画面幅が 1024px 未満のときはターミナルのみになります。
+
+エディタ ([CodeMirror 6](https://codemirror.net/)) に書いた Markdown は、`Cmd+Enter` (Windows / Linux は `Ctrl+Enter`) または **送信** ボタンでアクティブなタブのターミナルに入力されます。**送信後にEnter** をオンにすると、入力後に Enter を押して確定し、ターミナルへフォーカスを移します。
+
+- 下書きと Undo 履歴はタブごとに保持されます (ページを再読み込みすると消えます)
+- リスト・引用の継続入力、コードブロックの色付け、Tab でのインデントに対応
+- 日本語 IME での入力に対応
+
+長いプロンプトを書くときは、[mukuchi](/ja/features/voice-input/) で話した内容をエディタに入力し、整えてから送信するのがおすすめです。
+
+### Ctrl+G で開くエディタ
+
+Tsunagi は各タブのシェル環境で `EDITOR` をヘルパースクリプトに設定します。Claude Code で `Ctrl+G` を押す等、ツールが `$EDITOR` を開くと、`vi` の代わりにブラウザ上のエディタモーダルが開きます。
+
+- `Cmd+Enter` / `Ctrl+Enter` で確定し、エージェントに制御が戻ります
+- **Cancel** で元のテキストのまま戻ります
+- 環境変数で `EDITOR` を設定した場合はそちらが優先されます
 
 ## 削除
 
@@ -88,9 +179,11 @@ import { Callout } from 'nextra/components';
 
 ## エージェントからの操作
 
-Space のタブで起動したエージェントには環境変数 `TSUNAGI_OWNER_KIND=space` が渡ります。エージェントはタスクの代わりに `tsunagi_get_space` / `tsunagi_update_space` でステータスと計画（説明）を更新します（[MCP server](/ja/features/plugin/#mcp-server)）。
+Space のタブで起動したエージェントは、`tsunagi_get_space` / `tsunagi_update_space` でステータスと計画（説明）を更新します（[MCP server](/ja/features/plugin/#mcp-server)）。Space の作成・削除は UI からのみ行えます。
 
-<Callout type="info">
-  Space のタブから `tsunagi_get_task` 等のタスク用ツールを呼ぶと、Space
-  用のツールを使うよう案内するエラーになります。Space の作成・削除は UI からのみ行えます。
-</Callout>
+## Tasks を使っていた場合
+
+ボードと git worktree で作業を管理する **Tasks** は廃止しました。作成済みの worktree とデータは消していません。続きは、worktree のパス（`~/.tsunagi/workspaces/<owner>/<repo>/<branch>`）を Space として開いて作業できます。
+
+- 未削除のタスクの worktree は、[アップデート後の掃除](/ja/features/auto-update/#使われていないデータの削除) の対象になりません
+- 不要になったら、残したい変更を push してから Settings の **Remove Repository** で、そのリポジトリの worktree をまとめて削除できます

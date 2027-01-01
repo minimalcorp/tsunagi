@@ -3,7 +3,7 @@ import type { PageOwner } from '@/lib/tab-owner';
 /** 通知の許可状態。unsupported: この環境では通知を出せない（非対応・secure context でない等） */
 export type NotifyPermission = 'granted' | 'default' | 'denied' | 'unsupported';
 
-/** 通知をクリックしたときに開く先（Task / Space の詳細のタブ、または会社の画面） */
+/** 通知をクリックしたときに開く先（Space の詳細のタブ、または会社の画面） */
 export interface NotificationTarget {
   owner: PageOwner;
   tabId: string;

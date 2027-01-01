@@ -10,8 +10,7 @@ import { subscribeOpenTab } from '@/lib/notifications/open-tab';
 import { useToast } from '@/hooks/useToast';
 
 /**
- * タスク / Space の詳細のタブ操作（作成・削除・名前変更・File タブの差し替えと既読化）。
- * タブ自体の操作は持ち主によらず同じで、API のパスだけが変わる。
+ * Space の詳細のタブ操作（作成・削除・名前変更・File タブの差し替えと既読化）。
  * requestedTabId: 開いたときに選ぶタブ（URL の ?tab=。通知のクリックから開いたとき）
  */
 export function useOwnerTabs(owner: Pick<TabOwner, 'kind' | 'id'>, requestedTabId?: string) {
@@ -40,12 +39,12 @@ export function useOwnerTabs(owner: Pick<TabOwner, 'kind' | 'id'>, requestedTabI
     [requestedTabId, kind, id]
   );
 
-  // 他の Task / Space から戻ってきた時に同じタブを開けるよう、選択中のタブを覚えておく
+  // 他の Space から戻ってきた時に同じタブを開けるよう、選択中のタブを覚えておく
   useEffect(() => {
     if (activeTabId) saveLastActiveTab({ kind, id }, activeTabId);
   }, [kind, id, activeTabId]);
 
-  // 通知のクリック: この Task / Space を開いたままなら、URL を変えずにタブだけ切り替える。
+  // 通知のクリック: この Space を開いたままなら、URL を変えずにタブだけ切り替える。
   // 通知の後に閉じたタブなら、今のタブのままにする
   useEffect(
     () =>
@@ -197,15 +196,15 @@ export function useOwnerTabs(owner: Pick<TabOwner, 'kind' | 'id'>, requestedTabI
   };
 }
 
-/** 作業ディレクトリを外部の Terminal / VS Code で開く（Task は owner/repo/branch、Space は spaceId） */
+/** 作業ディレクトリを外部の Terminal / VS Code で開く */
 export async function openExternally(
   commandType: 'terminal' | 'vscode',
-  target: { owner: string; repo: string; branch: string } | { spaceId: string }
+  spaceId: string
 ): Promise<void> {
   const res = await fetch(apiUrl('/api/commands/open'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ commandType, ...target }),
+    body: JSON.stringify({ commandType, spaceId }),
   });
   if (!res.ok) throw new Error('Command execution failed');
 }

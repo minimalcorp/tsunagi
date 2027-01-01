@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { EyeOff, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /** 少しスワイプして止めた時に出る削除アクションの幅 */
@@ -11,27 +11,12 @@ const FULL_SWIPE_RATIO = 0.6;
 /** 横スワイプと判定するまでの移動量（これ未満はタップ扱い） */
 const DRAG_THRESHOLD = 8;
 
-/** スワイプで実行する操作。hide はリストから外すだけ、delete は実体を削除する */
-export type SwipeAction = 'hide' | 'delete';
-
-const ACTION_DISPLAY: Record<SwipeAction, { icon: typeof Trash2; label: string }> = {
-  hide: { icon: EyeOff, label: 'Hide from list' },
-  delete: { icon: Trash2, label: 'Delete' },
-};
-
 interface SwipeToRemoveProps {
   children: ReactNode;
   /** 削除アクションを出したまま止まっているか */
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRemove: () => void;
-  /** アクションの種類（アイコンとラベルが変わる）。既定は hide */
-  action?: SwipeAction;
-  /** 操作ヒント（少しだけ左に動かして戻す）を再生するか */
-  hint?: boolean;
-  onHintEnd?: () => void;
-  /** マウスでホバーした時 */
-  onMouseEnter?: () => void;
 }
 
 interface DragState {
@@ -47,16 +32,7 @@ interface DragState {
  * iOS メール風の、右から左へのスワイプで行を外す操作。
  * タッチ・マウスとも Pointer Events で扱う。
  */
-export function SwipeToRemove({
-  children,
-  open,
-  onOpenChange,
-  onRemove,
-  action = 'hide',
-  hint = false,
-  onHintEnd,
-  onMouseEnter,
-}: SwipeToRemoveProps) {
+export function SwipeToRemove({ children, open, onOpenChange, onRemove }: SwipeToRemoveProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -65,10 +41,7 @@ export function SwipeToRemove({
   const [dragOffset, setDragOffset] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
 
-  const { icon: ActionIcon, label: actionLabel } = ACTION_DISPLAY[action];
   const offset = dragOffset ?? (open ? -ACTION_WIDTH : 0);
-  // 操作中・開いている間はヒントを出さない（transform をアニメーションが上書きしてしまうため）
-  const showHint = hint && dragOffset === null && !open && !removing;
 
   // 開いている間は、行の外を触ったら閉じる
   useEffect(() => {
@@ -120,8 +93,6 @@ export function SwipeToRemove({
         return;
       }
       drag.dragging = true;
-      // ヒントの再生中にスワイプしたら、操作方法は伝わったのでヒントを終える
-      if (hint) onHintEnd?.();
       e.currentTarget.setPointerCapture(e.pointerId);
     }
     setDragOffset(Math.min(0, Math.max(-e.currentTarget.offsetWidth, drag.base + dx)));
@@ -172,17 +143,16 @@ export function SwipeToRemove({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && onMouseEnter?.()}
       onClickCapture={handleClickCapture}
     >
-      {(offset !== 0 || showHint || removing) && (
+      {(offset !== 0 || removing) && (
         <div className="absolute inset-0 flex justify-end bg-destructive">
           <button
             type="button"
             data-swipe-action
             tabIndex={open ? 0 : -1}
-            aria-label={actionLabel}
-            title={actionLabel}
+            aria-label="Delete"
+            title="Delete"
             onClick={() => remove(offset)}
             style={{ width: removing ? '100%' : Math.max(ACTION_WIDTH, -offset) }}
             className={cn(
@@ -190,19 +160,17 @@ export function SwipeToRemove({
               dragOffset === null && 'transition-[width] duration-200 ease-out'
             )}
           >
-            <ActionIcon className="size-3.5" />
+            <Trash2 className="size-3.5" />
           </button>
         </div>
       )}
       <div
         ref={contentRef}
-        style={{ transform: showHint ? undefined : `translateX(${offset}px)` }}
+        style={{ transform: `translateX(${offset}px)` }}
         className={cn(
           'relative bg-background dark:bg-card',
-          dragOffset === null && 'transition-transform duration-200 ease-out',
-          showHint && 'animate-swipe-hint'
+          dragOffset === null && 'transition-transform duration-200 ease-out'
         )}
-        onAnimationEnd={(e) => e.target === e.currentTarget && onHintEnd?.()}
       >
         {children}
       </div>

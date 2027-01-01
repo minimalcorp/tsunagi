@@ -21,8 +21,7 @@ import { withOwnerLock } from '../owner-lock.js';
 
 /**
  * Space（任意のディレクトリを起点にした作業単位）の操作。
- * Task と違い worktree を持たない。ディレクトリは、削除時に指定された時だけ消す。
- * Socket.IO の通知は space:* イベント（ボードの task:* と混ぜない）
+ * ディレクトリは、削除時に指定された時だけ消す。Socket.IO の通知は space:* イベント
  */
 
 export interface SpaceServiceOptions {
@@ -30,8 +29,6 @@ export interface SpaceServiceOptions {
 }
 
 export type SpaceIdentifier = { id?: string; session_id?: string; cwd?: string };
-
-/** worktree の置き場所（worktree-manager.ts と同じ） */
 
 const SPACE_STATUSES: Space['status'][] = ['backlog', 'planning', 'coding', 'reviewing', 'done'];
 
@@ -47,8 +44,7 @@ export class SpaceServiceError extends Error {
       | 'HAS_CHILD_SPACES'
       | 'DIRECTORY_NOT_REMOVABLE'
       | 'DIRECTORY_REMOVE_FAILED'
-      | 'IDENTIFIER_REQUIRED'
-      | 'TASK_SESSION',
+      | 'IDENTIFIER_REQUIRED',
     /** INVALID_PATH の時の判定結果 */
     public validation?: SpacePathValidation,
     /** AGENT_RUNNING の時の実行中タブ */
@@ -57,15 +53,6 @@ export class SpaceServiceError extends Error {
     super(message);
     this.name = 'SpaceServiceError';
   }
-}
-
-/** Task のセッションから space 系の操作が呼ばれた時のエラー */
-function taskSessionError(): SpaceServiceError {
-  return new SpaceServiceError(
-    'This session belongs to a tsunagi Task, not a Space. ' +
-      'Use tsunagi_get_task / tsunagi_update_task instead of the space tools.',
-    'TASK_SESSION'
-  );
 }
 
 /** id / session_id / cwd から未削除の Space を解決する */
@@ -83,13 +70,9 @@ export async function resolveSpace(identifier: SpaceIdentifier): Promise<Space |
   if (identifier.session_id) {
     const tab = await prisma.tab.findUnique({
       where: { tabId: identifier.session_id },
-      select: { taskId: true, spaceId: true },
+      select: { spaceId: true },
     });
-    if (!tab) return null;
-    if (!tab.spaceId) {
-      if (tab.taskId) throw taskSessionError();
-      return null;
-    }
+    if (!tab?.spaceId) return null;
     return alive(await spaceRepo.getSpace(tab.spaceId));
   }
 

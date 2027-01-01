@@ -1,6 +1,6 @@
 ---
 title: File Viewer
-description: Check Markdown, images, and videos created by Claude in a task detail tab without opening an editor.
+description: Check Markdown, images, and videos created by Claude in a Space detail tab without opening an editor.
 ---
 
 import { Callout } from 'nextra/components';
@@ -21,7 +21,7 @@ The view updates automatically when the file changes.
 
 | Method              | Details                                                                                                        |
 | ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Task detail tab     | Use the <kbd>FolderOpen</kbd> button in the tab bar to pick a file or enter an absolute path                   |
+| Space detail tab    | Use the <kbd>FolderOpen</kbd> button in the tab bar to pick a file or enter an absolute path                   |
 | Claude Code / Codex | After writing an image, video, or runbook, the agent calls the MCP tool `tsunagi_open_file` and shares the URL |
 
 <Callout type="info">
@@ -33,15 +33,15 @@ The view updates automatically when the file changes.
 
 The list under the <kbd>FolderOpen</kbd> button can be filtered by kind (All / Markdown / Image / Video).
 
-| Section             | Details                                                                                                                                                           |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Edited files        | Files the task's agents wrote with edit tools (Claude Code Write / Edit etc., Codex apply_patch), including files outside the worktree or ignored by `.gitignore` |
-| Uncommitted changes | Supported files git reports as uncommitted in the worktree (modified, added, untracked; newest first, excluding `.gitignore` targets). Spaces: only under git     |
+| Section             | Details                                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edited files        | Files the Space's agents wrote with edit tools (Claude Code Write / Edit etc., Codex apply_patch), including files outside the directory or ignored by `.gitignore` |
+| Uncommitted changes | Supported files git reports as uncommitted in the directory (modified, added, untracked; newest first, excluding `.gitignore` targets). Only under git              |
 
 <Callout type="warning">
   Files created through Bash (script output, `cp`, etc.) are not listed under "Edited files".
-  Uncommitted files inside the worktree appear under "Uncommitted changes"; otherwise have the agent
-  open them with `tsunagi_open_file` or enter the path.
+  Uncommitted files inside the directory appear under "Uncommitted changes"; otherwise have the
+  agent open them with `tsunagi_open_file` or enter the path.
 </Callout>
 
 ## Limitations

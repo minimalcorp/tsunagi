@@ -15,7 +15,7 @@ interface SpaceEventCallbacks {
   onSpaceTabsChanged?: (space: Space) => void;
 }
 
-/** 共有 socket で space:* イベントを購読する（ボードの task:* とは別のイベント） */
+/** 共有 socket で space:* イベントを購読する */
 export function useSpaceEvents(callbacks: SpaceEventCallbacks) {
   const callbacksRef = useRef(callbacks);
   useLayoutEffect(() => {
@@ -47,7 +47,7 @@ export function useSpaceEvents(callbacks: SpaceEventCallbacks) {
 /** ページ遷移を跨いで保持する直近の全 Space（stale-while-revalidate） */
 let spacesCache: Space[] | null = null;
 
-/** 全 Space を取得し、Space・タブの変化をリアルタイムに反映し続ける（useLiveTasks の Space 版） */
+/** 全 Space を取得し、Space・タブの変化をリアルタイムに反映し続ける */
 export function useLiveSpaces(callbacks: SpaceEventCallbacks = {}) {
   const [spaces, setSpaces] = useState<Space[]>(() => spacesCache ?? []);
   const [hasLoaded, setHasLoaded] = useState(spacesCache !== null);

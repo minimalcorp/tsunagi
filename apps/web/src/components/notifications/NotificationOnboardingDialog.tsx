@@ -16,16 +16,11 @@ import {
 
 type Step = 'intro' | 'waiting' | 'done' | 'blocked';
 
-interface NotificationOnboardingDialogProps {
-  /** スキップしたとき（あとから Settings で有効にできることを案内する） */
-  onSkip: () => void;
-}
-
 /**
  * セットアップの最後（任意）のステップ。通知でできることを先に説明し、
  * 「通知を有効にする」を選んだときだけブラウザの確認を出す。表示は 1 回だけ（回答をブラウザに記録）
  */
-export function NotificationOnboardingDialog({ onSkip }: NotificationOnboardingDialogProps) {
+export function NotificationOnboardingDialog() {
   const settings = useNotificationSettings();
   const permission = useNotificationPermission();
   const [step, setStep] = useState<Step>('intro');
@@ -36,11 +31,6 @@ export function NotificationOnboardingDialog({ onSkip }: NotificationOnboardingD
   if (!visible) return null;
 
   const finish = () => updateNotificationSettings((s) => ({ ...s, onboarded: true }));
-
-  const skip = () => {
-    finish();
-    onSkip();
-  };
 
   const enable = async () => {
     setStep('waiting');
@@ -60,8 +50,7 @@ export function NotificationOnboardingDialog({ onSkip }: NotificationOnboardingD
   const handleOpenChange = ({ open }: { open: boolean }) => {
     if (open) return;
     // ブラウザの確認を待っている間は閉じない。案内の途中で閉じたらスキップと同じ
-    if (step === 'intro') skip();
-    else if (step !== 'waiting') finish();
+    if (step !== 'waiting') finish();
   };
 
   return (
@@ -110,7 +99,7 @@ export function NotificationOnboardingDialog({ onSkip }: NotificationOnboardingD
               スキップしても、あとから Settings › Notifications でいつでも有効にできます。
             </p>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" onClick={skip}>
+              <Button variant="outline" onClick={finish}>
                 スキップ
               </Button>
               <Button onClick={() => void enable()}>通知を有効にする</Button>

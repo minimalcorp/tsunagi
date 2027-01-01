@@ -25,6 +25,8 @@ import { Callout } from 'nextra/components';
 
 一覧は左上のボタンで閉じられます。閉じるとアイコンだけになり、カーソルを合わせると会社名が出ます。
 
+`Ctrl+Shift+1`〜`9` で、一覧の上から 1〜9 番目の会社に切り替えられます。`Ctrl+Shift` を押している間、どの会社が何番かを表示します。
+
 ## 会社・repo を追加する
 
 左下の **会社を追加** を押し、会社を選んで、使う repo にチェックを入れて追加します。
@@ -64,7 +66,7 @@ Claude Code は、信頼していない repo ではセッションを始めら�
 
 ## エディタで指示を書く
 
-右上の切り替えで **Claude のみ / 左右分割** を選べます（画面幅 1024px 以上）。エディタの使い方は Tasks・Spaces と[共通](/ja/features/task-management/#ターミナルと並べて使うエディタ)です。
+右上の切り替えで **Claude のみ / 左右分割** を選べます（画面幅 1024px 以上）。エディタの使い方は Spaces と[共通](/ja/features/spaces/#ターミナルと並べて使うエディタ)です。
 
 ## 環境変数とアカウント
 
@@ -75,4 +77,4 @@ Claude Code は、信頼していない repo ではセッションを始めら�
 
 ## repo を消す
 
-`~/hub/<会社>/<repo>` のフォルダを削除すると一覧から消えます。Settings の **Remove Repository** は Tasks 用のデータだけを消し、`~/hub` は残します。
+`~/hub/<会社>/<repo>` のフォルダを削除すると一覧から消えます。Settings の **Remove Repository** は、Tsunagi への登録・そのリポジトリの環境変数・`~/.tsunagi/workspaces/` に残っている廃止した Tasks の worktree（未コミットの変更を含む）を消し、`~/hub` は残します。

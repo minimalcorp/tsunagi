@@ -11,7 +11,7 @@ import {
   replaceDoc,
   setEditorState,
 } from '@/components/MarkdownEditor';
-import { useSubmitOnSend } from '@/hooks/useTaskViewMode';
+import { useSubmitOnSend } from '@/hooks/useViewMode';
 import {
   getFocusTarget,
   registerFocusTarget,

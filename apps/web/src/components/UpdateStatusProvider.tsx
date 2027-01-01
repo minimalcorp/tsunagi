@@ -6,7 +6,7 @@ import { apiUrl } from '@/lib/api-url';
 import { getSharedSocket } from '@/lib/socket';
 import { toaster } from '@/lib/toaster';
 
-/** 再起動の要求結果。実行中のタスクがあれば blockers を返し、再起動しない */
+/** 再起動の要求結果。実行中の Space があれば blockers を返し、再起動しない */
 export type RestartResult = { ok: true } | { ok: false; blockers: RestartBlocker[] };
 
 /**

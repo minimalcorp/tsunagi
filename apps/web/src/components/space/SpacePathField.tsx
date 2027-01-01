@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
-import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowRight,
@@ -302,7 +301,7 @@ function NestedSpaceLinks({
   );
 }
 
-/** 判定結果の説明（ガードの場合は対応する Task・リポジトリ・Space への導線） */
+/** 判定結果の説明（既に Space がある場合はその Space への導線） */
 function PathCheckMessage({
   check,
   onOpenSpace,
@@ -321,21 +320,7 @@ function PathCheckMessage({
   const { validation } = check;
 
   const warnings = validation.warnings.map((warning) =>
-    warning.kind === 'managed-task' ? (
-      <Message key="managed-task" icon={AlertTriangle} tone="warning">
-        <p>
-          Task「{warning.task.title}」の worktree です。Task を Delete すると、この Space
-          のディレクトリも消えます。
-        </p>
-        <Link
-          href={`/tasks/${warning.task.id}`}
-          className="inline-flex items-center gap-1 text-primary hover:underline"
-        >
-          Open task
-          <ArrowRight className="size-3" />
-        </Link>
-      </Message>
-    ) : warning.kind === 'nested' ? (
+    warning.kind === 'nested' ? (
       <Message key="nested" icon={AlertTriangle} tone="warning">
         <p>
           他の Space と入れ子になります。同じファイルを複数の agent が編集する可能性があります。
@@ -389,13 +374,8 @@ function PathCheckMessage({
         <Message icon={Ban} tone="error">
           <p>
             {validation.repo ? `${validation.repo.owner}/${validation.repo.repo}` : 'この領域'} は
-            tsunagi が管理するリポジトリなので、この中は選べません。作業する場合は Task
-            を作成してください。
+            tsunagi が管理するリポジトリなので、この中は選べません。
           </p>
-          <Link href="/" className="inline-flex items-center gap-1 text-primary hover:underline">
-            Open on board
-            <ArrowRight className="size-3" />
-          </Link>
         </Message>
       );
     case 'space-exists':

@@ -10,17 +10,17 @@ description: How to install and start Tsunagi.
 You will need:
 
 - **Node.js ≥ 20**
-- **Git ≥ 2.42** (Tsunagi uses `git worktree add --orphan`, which requires Git 2.42 or later)
+- **Git**
 - **macOS or Linux**. Windows is not supported (WSL2 may work but is unsupported).
 - **A Claude account** — if you are already logged in with `claude`, Tsunagi uses it as is.
 
 You can install and update Claude Code from the UI after launch. Required versions:
 
-| CLI                                                     | Version                                                                                  |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [Claude Code](https://code.claude.com/docs/en/overview) | v2.1.358 or later for [Orgs](/en/features/orgs/), v2.1.280 or later for Spaces and Tasks |
-| [Codex](/en/features/codex/) (optional)                 | v0.162.0 or later                                                                        |
-| [OpenCode](/en/features/opencode/) (optional)           | v2.4.5 or later                                                                          |
+| CLI                                                     | Version                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [Claude Code](https://code.claude.com/docs/en/overview) | v2.1.358 or later for [Orgs](/en/features/orgs/), v2.1.280 or later for Spaces |
+| [Codex](/en/features/codex/) (optional)                 | v0.162.0 or later                                                              |
+| [OpenCode](/en/features/opencode/) (optional)           | v2.4.5 or later                                                                |
 
 ## Run with `npx` (recommended)
 
@@ -80,7 +80,7 @@ Orgs repositories live in `~/hub/<org>/<repo>`. Tsunagi's own data is stored her
 ├── codex-profiles/           # Codex profiles you added
 ├── hub-env.sh                # variables for Orgs (plain text, readable only by you)
 ├── cache/                    # cached icons, etc.
-└── workspaces/               # git worktrees for Tasks
+└── workspaces/               # git worktrees of the removed Tasks (only if any remain)
 ```
 
 ## Environment variables at startup
