@@ -23,7 +23,7 @@ type ListState =
 type KindFilter = FileViewerKind | 'all';
 
 /**
- * タスク / Space の詳細のタブ列からファイルを開く
+ * Space の詳細のタブ列からファイルを開く
  * （エージェントが編集したファイル + 作業ディレクトリの git の未コミットの変更 + パス指定）。
  * git 管理外の Space では未コミットの変更は空になる
  */
@@ -42,8 +42,7 @@ export function FileOpenPopover({
   const fetchList = async () => {
     setList({ status: 'loading' });
     try {
-      const ownerParam = owner.kind === 'task' ? 'taskId' : 'spaceId';
-      const query = `root=${encodeURIComponent(owner.cwd)}&${ownerParam}=${encodeURIComponent(owner.id)}`;
+      const query = `root=${encodeURIComponent(owner.cwd)}&spaceId=${encodeURIComponent(owner.id)}`;
       const res = await fetch(apiUrl(`/api/files/list?${query}`), { cache: 'no-store' });
       if (!res.ok) throw new Error(res.statusText);
       const body = await res.json();

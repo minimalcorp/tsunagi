@@ -15,12 +15,10 @@ Tsunagi API仕様の全体像を説明します。
 docs/apis/
 ├── overview.md         # 本ファイル: API全体像、設計思想、基本フロー
 ├── common.md           # 共通仕様（レスポンス形式、エラー、認証）
-├── tasks.md            # Tasks API詳細
 ├── sessions.md         # Claude Sessions API詳細
 ├── repositories.md     # Repositories/Owners API詳細
 ├── environments.md     # Environment Variables API詳細
-├── websocket.md        # WebSocket API詳細
-└── estimation.md       # Order/Effort Estimation API詳細
+└── websocket.md        # WebSocket API詳細
 ```
 
 ---
@@ -47,11 +45,9 @@ docs/apis/
 
 必要なリソースのドキュメントを読んでください：
 
-- **タスク管理**: [tasks.md](./tasks.md)
 - **Claude実行**: [sessions.md](./sessions.md)
 - **リポジトリ管理**: [repositories.md](./repositories.md)
 - **環境変数**: [environments.md](./environments.md)
-- **見積もり**: [estimation.md](./estimation.md)
 
 ### 4. WebSocket実装を理解する
 
@@ -157,16 +153,6 @@ Socket.IOは自動的に以下の順序でtransportを試行します:
 
 > **注**: すべての変更操作（POST/PUT/DELETE）はSocket.IO接続不可時のfallback用として必須実装です。
 
-### Tasks
-
-| Method | Endpoint        | 説明                         | Fallback | 備考                                      |
-| ------ | --------------- | ---------------------------- | -------- | ----------------------------------------- |
-| GET    | /api/tasks      | タスク一覧取得（フィルタ可） | -        | `?includeDeleted=true` で削除済みも取得可 |
-| GET    | /api/tasks/[id] | タスク詳細取得               | -        | -                                         |
-| POST   | /api/tasks      | タスク作成                   | ✓        | -                                         |
-| PUT    | /api/tasks/[id] | タスク更新                   | ✓        | -                                         |
-| DELETE | /api/tasks/[id] | タスク論理削除               | ✓        | Worktree/ブランチは物理削除               |
-
 ### Claude Sessions
 
 | Method | Endpoint                      | 説明                             | Fallback |
@@ -207,15 +193,6 @@ Socket.IOは自動的に以下の順序でtransportを試行します:
 | DELETE | /api/owners/[owner]/env/[key]                     | Owner環境変数削除      | ✓        |
 | DELETE | /api/owners/[owner]/repositories/[repo]/env/[key] | Repository環境変数削除 | ✓        |
 
-### Estimation
-
-| Method | Endpoint                 | 説明                           | Fallback |
-| ------ | ------------------------ | ------------------------------ | -------- |
-| GET    | /api/tasks/estimate      | 全todoタスクの見積もり状態取得 | -        |
-| GET    | /api/tasks/[id]/estimate | 単一タスクの見積もり状態取得   | -        |
-| POST   | /api/tasks/estimate      | 全todoタスク見積もり実行       | ✓        |
-| POST   | /api/tasks/[id]/estimate | 単一タスク見積もり実行         | ✓        |
-
 ---
 
 ## WebSocket Events
@@ -227,14 +204,6 @@ ws://localhost:3000/api/ws
 ```
 
 ### クライアント → サーバー（変更操作）
-
-#### Tasks
-
-| Event       | 説明       |
-| ----------- | ---------- |
-| task:create | タスク作成 |
-| task:update | タスク更新 |
-| task:delete | タスク削除 |
 
 #### Claude Sessions
 
@@ -264,24 +233,9 @@ ws://localhost:3000/api/ws
 | env:set    | 環境変数設定（3つのスコープ: global/owner/repo） |
 | env:delete | 環境変数削除                                     |
 
-#### Estimation
-
-| Event         | 説明                   |
-| ------------- | ---------------------- |
-| estimate:all  | 全todoタスクを見積もり |
-| estimate:task | 単一タスクを見積もり   |
-
 ### サーバー → クライアント（リアルタイム更新）
 
 すべての変更操作に対して、対応するイベントが全クライアントにブロードキャストされます。
-
-#### Tasks
-
-| Event        | 説明           |
-| ------------ | -------------- |
-| task:created | タスク作成完了 |
-| task:updated | タスク更新完了 |
-| task:deleted | タスク削除完了 |
 
 #### Claude Sessions
 
@@ -315,17 +269,6 @@ ws://localhost:3000/api/ws
 | ----------- | ---------------- |
 | env:updated | 環境変数設定完了 |
 | env:deleted | 環境変数削除完了 |
-
-#### Estimation
-
-| Event              | 説明         |
-| ------------------ | ------------ |
-| estimate:completed | 見積もり完了 |
-| estimate:failed    | 見積もり失敗 |
-
----
-
-## 基本フロー
 
 ### リポジトリ登録からタスク作成まで
 
@@ -405,17 +348,6 @@ ws://localhost:3000/api/ws
 - WebSocketメッセージ形式
 - タイムスタンプ形式
 
-### [tasks.md](./tasks.md)
-
-**対象**: タスク管理機能の実装者
-
-**内容**:
-
-- GET /api/tasks, GET /api/tasks/[id]
-- WebSocketイベント: task:create, task:update, task:delete
-- 自動worktree/branch管理
-- UI実装例
-
 ### [sessions.md](./sessions.md)
 
 **対象**: Claude実行機能の実装者（最も複雑）
@@ -464,18 +396,6 @@ ws://localhost:3000/api/ws
 - Heartbeat / Ping-Pong
 - UI実装パターン（React Hooks例）
 
-### [estimation.md](./estimation.md)
-
-**対象**: 見積もり機能の実装者
-
-**内容**:
-
-- GET /api/tasks/estimate, GET /api/tasks/[id]/estimate
-- WebSocketイベント: estimate:all, estimate:task
-- 見積もりアルゴリズム
-- プログレス表示
-- UI実装例
-
 ---
 
 ## 実装の優先順位
@@ -487,62 +407,10 @@ ws://localhost:3000/api/ws
 2. **リポジトリ管理** ([repositories.md](./repositories.md))
    - clone:start でbare repositoryをセットアップ
 
-3. **タスク管理** ([tasks.md](./tasks.md))
-   - task:create, task:update, task:delete
-   - 自動worktree/branch作成
-
-4. **Claude実行** ([sessions.md](./sessions.md))
+3. **Claude実行** ([sessions.md](./sessions.md))
    - session:start, session:send_message, session:interrupt
    - リアルタイムログ配信
    - 許可プロンプト
 
-5. **環境変数** ([environments.md](./environments.md))
+4. **環境変数** ([environments.md](./environments.md))
    - env:set, env:delete
-
-6. **見積もり** ([estimation.md](./estimation.md))
-   - estimate:all, estimate:task
-
----
-
-## Quick Actions（コマンドコピー方式）
-
-Tsunagi UIは、ターミナルやVS Codeを直接起動する代わりに、**コマンドのクリップボードコピー**方式を採用しています。
-
-### 設計思想
-
-- **シンプル**: APIエンドポイント不要、フロントエンドのみで完結
-- **柔軟**: ユーザーが任意のターミナル・エディタを使用可能
-- **セキュア**: サーバー側からホストマシンのプロセス起動が不要
-
-### 提供されるコマンド
-
-#### VS Code起動
-
-```bash
-code ~/.tsunagi/workspaces/{owner}/{repo}/{branch}
-# bare repository: ~/.tsunagi/workspaces/{owner}/{repo}/.bare
-```
-
-**UI実装**: タスク詳細画面の「📝 Open in VS Code」ボタンをクリック
-
-#### ターミナルで開く
-
-```bash
-cd ~/.tsunagi/workspaces/{owner}/{repo}/{branch}
-# bare repository: ~/.tsunagi/workspaces/{owner}/{repo}/.bare
-```
-
-**UI実装**: タスク詳細画面の「💻 Open in Terminal」ボタンをクリック
-
-#### パスコピー
-
-```bash
-~/.tsunagi/workspaces/{owner}/{repo}/{branch}
-# bare repository: ~/.tsunagi/workspaces/{owner}/{repo}/.bare
-```
-
-**UI実装**: タスク詳細画面の「📋 Copy Path」ボタンをクリック
-
-### 詳細仕様
-
-実装の詳細は [pages/task-detail.md](../pages/task-detail.md#4-quick-actions) を参照してください。

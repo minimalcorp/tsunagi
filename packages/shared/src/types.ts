@@ -1,28 +1,3 @@
-// Task型
-export interface Task {
-  id: string; // UUID
-  title: string;
-  description: string;
-  status: 'backlog' | 'planning' | 'coding' | 'reviewing' | 'done';
-  owner: string;
-  repo: string;
-  branch: string;
-  baseBranch: string; // rebase/merge判定用のベースブランチ
-  repoId: string; // Repository IDへの参照
-
-  // Pull Request情報
-  pullRequestUrl?: string;
-
-  effort?: number;
-  order: number;
-  deletedAt?: string;
-  createdAt: string;
-  updatedAt: string;
-  tabs: Tab[]; // タブ管理（Phase 1で追加）
-  needsRebase?: boolean; // base branchが進んでいてrebaseが必要か
-  worktreePath?: string; // worktreeのフルパス（APIから返される）
-}
-
 // Todo型（Claude TodoWrite / TaskCreate / TaskUpdate hook由来）
 // 'deleted' はデータ層で保持し、表示層（progress bar等）で除外する
 export interface Todo {
@@ -62,15 +37,6 @@ interface AgentNotifyEventBase {
   tabName: string | null;
 }
 
-/** Task のタブの通知 */
-export interface TaskAgentNotifyEvent extends AgentNotifyEventBase {
-  ownerKind: 'task';
-  taskId: string;
-  taskTitle: string;
-  owner: string;
-  repo: string;
-}
-
 /** Space のタブの通知 */
 export interface SpaceAgentNotifyEvent extends AgentNotifyEventBase {
   ownerKind: 'space';
@@ -107,7 +73,7 @@ export interface RepoCandidate {
   owner: string;
   repo: string;
   private: boolean;
-  /** tsunagi に登録済み（Tasks・環境変数で使っている） */
+  /** tsunagi に登録済み（環境変数の設定先） */
   registered: boolean;
   /** hub に clone 済み */
   cloned: boolean;
@@ -149,9 +115,9 @@ export interface SetupStatus {
 
 /**
  * エージェントの通知（サーバーが全クライアントへ 'agent-notify' で配信する）。
- * タブの持ち主（Task / Space）ごとに中身と開く先が違うため ownerKind で分ける
+ * Space のタブだけが対象。Orgs のセッションは通知しない
  */
-export type AgentNotifyEvent = TaskAgentNotifyEvent | SpaceAgentNotifyEvent;
+export type AgentNotifyEvent = SpaceAgentNotifyEvent;
 
 /** File Viewer が扱うファイルの種類（拡張子で決まる） */
 export type FileViewerKind = 'markdown' | 'image' | 'video';
@@ -173,7 +139,7 @@ export interface Tab {
   status: 'idle' | 'running' | 'waiting' | 'success' | 'error';
   // タブの起動モード（terminal: claude自動起動なし）
   mode: TabMode;
-  /** success/error で完了したがタスク詳細でまだ確認していない（未読）か */
+  /** success/error で完了したが Space の詳細でまだ確認していない（未読）か */
   unread: boolean;
   todos?: Todo[];
   /** エージェント側のセッションID（タブIDと別の ID を振るエージェントのみ。Codex の thread id） */
@@ -189,16 +155,18 @@ export interface Tab {
   updatedAt: string;
 }
 
-// ---- Space（任意のディレクトリを起点にした作業単位。Task とは別エンティティ） ----
+// ---- Space（任意のディレクトリを起点にした作業単位） ----
 
-/** タブの持ち主の種類。Task（1 task = 1 worktree）か Space（1 directory = 1 Space） */
-export type TabOwnerKind = 'task' | 'space';
+/** タブの持ち主の種類。Space（1 directory = 1 Space）のみ */
+export type TabOwnerKind = 'space';
+
+export type SpaceStatus = 'backlog' | 'planning' | 'coding' | 'reviewing' | 'done';
 
 export interface Space {
   id: string;
   title: string;
   description: string;
-  status: Task['status'];
+  status: SpaceStatus;
   /** 作業ディレクトリの絶対パス（realpath） */
   path: string;
   order: number;
@@ -212,7 +180,7 @@ export interface Space {
  * Space に使うパスの判定結果（POST /api/spaces/validate）。
  * - ok: 既存のディレクトリ
  * - create: 存在しない（親をたどって作成できる）。作成の確認が必要
- * - managed-repo: tsunagi が管理するリポジトリ領域（bare / .default / Task の無い worktree）。選べない
+ * - managed-repo: tsunagi が管理するリポジトリ領域（廃止した Tasks の bare / .default / 使われていない worktree）。選べない
  * - tsunagi-data: その他の tsunagi のデータディレクトリ配下。選べない
  * - space-exists: 同じパスの Space がある（spaceId あり）。作らずにその Space を開く
  * - not-dir: ファイルなど、ディレクトリでないものがある
@@ -231,8 +199,6 @@ export type SpacePathStatus =
 export type SpacePathWarning =
   /** 他の Space の祖先・子孫（同じファイルを複数の agent が編集しうる） */
   | { kind: 'nested'; spaces: { id: string; title: string; path: string }[] }
-  /** Task の worktree（Task と同じファイルを編集することになる） */
-  | { kind: 'managed-task'; task: { id: string; title: string } }
   /** tsunagi のデータディレクトリを含む（例: ホームディレクトリ） */
   | { kind: 'contains-tsunagi' };
 
@@ -257,7 +223,7 @@ export interface Repository {
   owner: string;
   repo: string;
   cloneUrl: string;
-  /** トップページでの列の表示順（昇順） */
+  /** 一覧での表示順（昇順） */
   order: number;
   createdAt: string;
 }
@@ -398,7 +364,7 @@ export interface AutoUpdateStatus {
 /** 再起動を妨げている実行中（running / waiting）のタブの持ち主（POST /api/version/restart の 409） */
 export interface RestartBlocker {
   kind: TabOwnerKind;
-  /** Task または Space の id */
+  /** Space の id */
   id: string;
   title: string;
 }

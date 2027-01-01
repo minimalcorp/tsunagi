@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { NotificationOnboardingDialog } from '@/components/notifications/NotificationOnboardingDialog';
 import { spacesNeedingAttention } from '@/components/SectionSwitch';
 import { NewSpaceDialog } from '@/components/space/NewSpaceDialog';
 import { SpacesContext } from '@/components/space/SpacesContext';
@@ -50,6 +51,8 @@ export default function SpacesLayout({ children }: { children: React.ReactNode }
         onOpenSpace={(spaceId) => router.push(`/spaces/${spaceId}`)}
       />
       {deleteDialog}
+      {/* Space を作ったら、通知の案内（任意・1 回だけ）。通知するのは Space だけのため、ここで出す */}
+      {spaces.length > 0 && !isNewOpen && <NotificationOnboardingDialog />}
     </SpacesContext.Provider>
   );
 }

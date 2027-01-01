@@ -10,17 +10,17 @@ description: Tsunagi のインストールと起動方法。
 以下が必要です:
 
 - **Node.js ≥ 20**
-- **Git ≥ 2.42** (Tsunagi は `git worktree add --orphan` を使うため Git 2.42 以降が必要です)
+- **Git**
 - **macOS または Linux**。Windows は非サポート (WSL2 経由で動作する可能性はありますが保証されません)
 - **Claude のアカウント** — `claude` でログイン済みならそのまま使えます
 
 エージェントの CLI は、起動後に画面から導入・更新できます（Claude Code）。必要なバージョン:
 
-| CLI                                                     | バージョン                                                                  |
-| ------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [Claude Code](https://code.claude.com/docs/en/overview) | [Orgs](/ja/features/orgs/) は v2.1.358 以上、Spaces・Tasks は v2.1.280 以上 |
-| [Codex](/ja/features/codex/)（任意）                    | v0.162.0 以上                                                               |
-| [OpenCode](/ja/features/opencode/)（任意）              | v2.4.5 以上                                                                 |
+| CLI                                                     | バージョン                                                           |
+| ------------------------------------------------------- | -------------------------------------------------------------------- |
+| [Claude Code](https://code.claude.com/docs/en/overview) | [Orgs](/ja/features/orgs/) は v2.1.358 以上、Spaces は v2.1.280 以上 |
+| [Codex](/ja/features/codex/)（任意）                    | v0.162.0 以上                                                        |
+| [OpenCode](/ja/features/opencode/)（任意）              | v2.4.5 以上                                                          |
 
 ## `npx` で起動 (推奨)
 
@@ -76,7 +76,7 @@ Orgs の repo は `~/hub/<会社>/<repo>` に置きます。Tsunagi 自身のデ
 ├── codex-profiles/           # 追加した Codex プロファイル
 ├── hub-env.sh                # Orgs に渡す環境変数（平文。本人のみ読み取り可）
 ├── cache/                    # アイコン等のキャッシュ
-└── workspaces/               # Tasks の git worktree
+└── workspaces/               # 廃止した Tasks の git worktree（残っている場合のみ）
 ```
 
 ## 起動時の環境変数

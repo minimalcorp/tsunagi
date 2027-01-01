@@ -15,7 +15,7 @@ import { formatBytes } from './useFileStat';
 interface FileTabViewProps {
   tab: Tab;
   isActive: boolean;
-  /** タスク詳細の共通ツールバー（アクティブなタブが内容を描画する先） */
+  /** Space の詳細の共通ツールバー（アクティブなタブが内容を描画する先） */
   toolbarContainer: HTMLDivElement | null;
   /** 相対リンクで別のファイルを開く（タブの表示ファイルを差し替える） */
   onNavigate: (tabId: string, filePath: string) => void;
@@ -23,7 +23,7 @@ interface FileTabViewProps {
   onOutlineChange?: (tabId: string, outline: MarkdownOutline | null) => void;
 }
 
-/** タスク詳細の File Viewer タブ（PTY を持たない）。拡張子で viewer を出し分ける */
+/** Space の詳細の File Viewer タブ（PTY を持たない）。拡張子で viewer を出し分ける */
 export function FileTabView(props: FileTabViewProps) {
   const { tab, isActive, toolbarContainer } = props;
   const filePath = tab.filePath;

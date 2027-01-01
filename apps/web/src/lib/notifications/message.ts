@@ -2,7 +2,6 @@ import type {
   AgentNotifyEvent,
   AgentNotifyKind,
   SpaceAgentNotifyEvent,
-  TaskAgentNotifyEvent,
 } from '@minimalcorp/tsunagi-shared';
 import type { NotificationMessage, NotificationTarget } from './types';
 
@@ -12,17 +11,9 @@ const TITLE_PREFIX: Record<AgentNotifyKind, string> = {
   question: '応答待ち',
 };
 
-/** 本文: 場所（Task: owner/repo、Space: ディレクトリ名）とタブ名 */
+/** 本文: 場所（Space のディレクトリ名）とタブ名 */
 function withTabName(location: string, tabName: string | null): string {
   return tabName ? `${location} ・ ${tabName}` : location;
-}
-
-function taskMessage(event: TaskAgentNotifyEvent) {
-  return {
-    title: event.taskTitle,
-    body: withTabName(`${event.owner}/${event.repo}`, event.tabName),
-    owner: { kind: 'task', id: event.taskId } as const,
-  };
 }
 
 function spaceMessage(event: SpaceAgentNotifyEvent) {
@@ -34,20 +25,11 @@ function spaceMessage(event: SpaceAgentNotifyEvent) {
   };
 }
 
-function ownerMessage(event: AgentNotifyEvent) {
-  switch (event.ownerKind) {
-    case 'task':
-      return taskMessage(event);
-    case 'space':
-      return spaceMessage(event);
-  }
-}
-
 /** サーバーからの通知イベントを、表示する通知の内容にする */
 export function toNotificationMessage(
   event: AgentNotifyEvent
 ): NotificationMessage & { target: NotificationTarget } {
-  const { title, body, owner } = ownerMessage(event);
+  const { title, body, owner } = spaceMessage(event);
   return {
     title: `${TITLE_PREFIX[event.kind]}: ${title}`,
     body,

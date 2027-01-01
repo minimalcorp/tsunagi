@@ -46,13 +46,13 @@ export default function SettingsPage() {
 
   const [selectedNode, setSelectedNode] = useState<SelectedNode | null>(null);
   const [treeRefreshKey, setTreeRefreshKey] = useState(0);
-  // 会社の画面（Orgs）から開いたときは、その画面に戻る（/settings?from=/orgs/<org>）
+  // 開いた元の画面に戻る（/settings?from=/orgs/<org>）
   const from = useSyncExternalStore(
     () => () => {},
     () => new URLSearchParams(window.location.search).get('from'),
     () => null
   );
-  const returnPath = from?.startsWith('/orgs') ? from : null;
+  const returnPath = from && /^\/(orgs|spaces)(\/|$)/.test(from) ? from : '/orgs';
 
   // Initialize on mount (one-time initialization from localStorage)
   useEffect(() => {
@@ -95,11 +95,11 @@ export default function SettingsPage() {
         <div className="flex items-center justify-between">
           <Button
             variant="ghost"
-            onClick={() => router.push(returnPath ?? '/')}
+            onClick={() => router.push(returnPath)}
             className="text-primary font-medium hover:bg-primary/10 hover:text-foreground"
           >
             <ArrowLeft className="w-4 h-4" />
-            {returnPath ? 'Back' : 'Back to Board'}
+            Back
           </Button>
 
           <h1 className="text-xl font-bold text-foreground absolute left-1/2 -translate-x-1/2">
@@ -128,8 +128,13 @@ export default function SettingsPage() {
         <div className="flex-1 bg-card p-4 overflow-y-auto">
           {selectedNode ? (
             <div className="space-y-6">
-              {/* エージェントのプロファイル (All scopes。Global ではプロファイルの追加・ログインも行う) */}
-              {AGENT_IDS.map((agent) => (
+              {/* エージェントのプロファイル。Global ではプロファイルの追加・ログインも行う。
+                  会社ごとに選べるのは Orgs で動く Claude だけで、repo ごとには選べない */}
+              {AGENT_IDS.filter(
+                (agent) =>
+                  selectedNode.scope === 'global' ||
+                  (selectedNode.scope === 'owner' && agent === 'claude')
+              ).map((agent) => (
                 <AgentProfileSection
                   key={agent}
                   agent={agent}

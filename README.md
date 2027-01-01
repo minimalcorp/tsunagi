@@ -4,7 +4,6 @@
 
 - **Orgs** — 会社（GitHub の owner）ごとに `claude agents` を開き、返事待ちの数を出す
 - **Spaces** — 任意のディレクトリで Claude Code・Codex・OpenCode・ターミナルを動かす
-- **Tasks** — 作業をボードで管理し、タスクごとの git worktree でエージェントを動かす
 - 会社・repo ごとの環境変数と Claude アカウントを自動で使い分ける
 
 ## クイックスタート
@@ -18,9 +17,9 @@ npx @minimalcorp/tsunagi
 ## 動作環境
 
 - macOS / Linux（Windows は非サポート。WSL2 で動作する可能性はありますが保証しません）
-- Node.js ≥ 20、Git ≥ 2.42
-- Claude Code ≥ 2.1.358（Spaces・Tasks だけなら ≥ 2.1.280）。未導入でも起動後に画面から導入できます
-- 任意: Codex CLI ≥ 0.162.0、OpenCode ≥ 2.4.5（Spaces・Tasks で使用）
+- Node.js ≥ 20、Git
+- Claude Code ≥ 2.1.358（Spaces だけなら ≥ 2.1.280）。未導入でも起動後に画面から導入できます
+- 任意: Codex CLI ≥ 0.162.0、OpenCode ≥ 2.4.5（Spaces で使用）
 
 ## パッケージ
 

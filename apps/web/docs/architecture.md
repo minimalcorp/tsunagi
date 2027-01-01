@@ -193,20 +193,16 @@ tsunagi/
 │   ├── architecture.md
 │   ├── data-models.md
 │   ├── local-data.md
-│   ├── git-worktree.md
 │   ├── design-principles.md
 │   ├── environment-variables.md
 │   ├── apis/                   # API仕様
 │   │   ├── overview.md         # API全体像
 │   │   ├── common.md
-│   │   ├── tasks.md
 │   │   ├── sessions.md
 │   │   ├── repositories.md
 │   │   ├── environments.md
-│   │   ├── websocket.md
-│   │   └── estimation.md
+│   │   └── websocket.md
 │   └── pages/                  # UI仕様
-│       ├── task-detail.md
 │       └── environment-settings.md
 │
 ├── src/

@@ -9,23 +9,16 @@ import { toNotificationMessage } from '@/lib/notifications/message';
 import { readNotificationSettings } from '@/lib/notifications/settings';
 import { requestOpenTab } from '@/lib/notifications/open-tab';
 import { startNotificationLeader } from '@/lib/notifications/leader';
-import { readSidebarTaskList } from '@/hooks/useSidebarTaskList';
 import { ownerPagePath } from '@/lib/tab-owner';
 
-/** その Task / Space の画面を開いていて、ウィンドウを見ている（通知しなくても気づける） */
+/** その Space の画面を開いていて、ウィンドウを見ている（通知しなくても気づける） */
 function isWatching(pagePath: string, pathname: string): boolean {
   return document.visibilityState === 'visible' && document.hasFocus() && pathname === pagePath;
 }
 
-/** 持ち主ごとの通知しない条件。Task: サイドバーから外した（非表示にした）タスク */
-function isMuted(event: AgentNotifyEvent): boolean {
-  if (event.ownerKind === 'task') return readSidebarTaskList().hidden.includes(event.taskId);
-  return false;
-}
-
 /**
  * エージェントの完了・エラー・応答待ちを通知する（ルートに 1 つだけ置く）。
- * 表示するかは設定（全体 / 種類ごと）と通知の許可で決め、クリックでその Task / Space のタブを開く。
+ * 表示するかは設定（全体 / 種類ごと）と通知の許可で決め、クリックでその Space のタブを開く。
  * tsunagi を複数のウィンドウで開いていても、通知するのは最後に操作したウィンドウだけ
  */
 export function AgentNotifications() {
@@ -45,14 +38,13 @@ export function AgentNotifications() {
       if (!leader.isLeader()) return;
       const settings = readNotificationSettings();
       if (!settings.enabled || !settings.kinds[event.kind]) return;
-      if (isMuted(event)) return;
       const message = toNotificationMessage(event);
       if (isWatching(ownerPagePath(message.target.owner), pathnameRef.current)) return;
       notifier.notify(message);
     };
     socket.on('agent-notify', handleNotify);
     const unsubscribeActivate = notifier.onActivate((target) => {
-      // 同じ Task / Space を開いていればタブだけ切り替える（URL が変わらず読み込み直されないため）
+      // 同じ Space を開いていればタブだけ切り替える（URL が変わらず読み込み直されないため）
       const pagePath = ownerPagePath(target.owner);
       if (pathnameRef.current === pagePath) {
         requestOpenTab(target);

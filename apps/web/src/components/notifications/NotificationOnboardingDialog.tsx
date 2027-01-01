@@ -16,16 +16,11 @@ import {
 
 type Step = 'intro' | 'waiting' | 'done' | 'blocked';
 
-interface NotificationOnboardingDialogProps {
-  /** スキップしたとき（あとから Settings で有効にできることを案内する） */
-  onSkip: () => void;
-}
-
 /**
- * セットアップの最後（任意）のステップ。通知でできることを先に説明し、
+ * Space の通知の案内（任意）。通知でできることを先に説明し、
  * 「通知を有効にする」を選んだときだけブラウザの確認を出す。表示は 1 回だけ（回答をブラウザに記録）
  */
-export function NotificationOnboardingDialog({ onSkip }: NotificationOnboardingDialogProps) {
+export function NotificationOnboardingDialog() {
   const settings = useNotificationSettings();
   const permission = useNotificationPermission();
   const [step, setStep] = useState<Step>('intro');
@@ -36,11 +31,6 @@ export function NotificationOnboardingDialog({ onSkip }: NotificationOnboardingD
   if (!visible) return null;
 
   const finish = () => updateNotificationSettings((s) => ({ ...s, onboarded: true }));
-
-  const skip = () => {
-    finish();
-    onSkip();
-  };
 
   const enable = async () => {
     setStep('waiting');
@@ -60,25 +50,12 @@ export function NotificationOnboardingDialog({ onSkip }: NotificationOnboardingD
   const handleOpenChange = ({ open }: { open: boolean }) => {
     if (open) return;
     // ブラウザの確認を待っている間は閉じない。案内の途中で閉じたらスキップと同じ
-    if (step === 'intro') skip();
-    else if (step !== 'waiting') finish();
+    if (step !== 'waiting') finish();
   };
 
   return (
     <Dialog open onOpenChange={handleOpenChange} maxWidth="md" showCloseButton={false}>
       <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-2.5">
-          <div aria-hidden="true" className="grid flex-1 grid-cols-4 gap-1">
-            {[0, 1, 2, 3].map((i) => (
-              <span
-                key={i}
-                className={cn('h-1 rounded-full', i < 3 ? 'bg-success' : 'bg-primary')}
-              />
-            ))}
-          </div>
-          <span className="text-xs text-muted-foreground">セットアップ 4 / 4（任意）</span>
-        </div>
-
         {step === 'intro' && (
           <>
             <StepIcon className="bg-primary/10 text-primary">
@@ -89,7 +66,7 @@ export function NotificationOnboardingDialog({ onSkip }: NotificationOnboardingD
                 作業の区切りを通知で受け取れます
               </DialogTitle>
               <p className="text-sm text-muted-foreground">
-                エージェントは作業に時間がかかります。tsunagi
+                エージェントは作業に時間がかかります。Space
                 の画面を開いていなくても、終わったときや質問してきたときにデスクトップ通知でお知らせします。
               </p>
             </div>
@@ -110,7 +87,7 @@ export function NotificationOnboardingDialog({ onSkip }: NotificationOnboardingD
               スキップしても、あとから Settings › Notifications でいつでも有効にできます。
             </p>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" onClick={skip}>
+              <Button variant="outline" onClick={finish}>
                 スキップ
               </Button>
               <Button onClick={() => void enable()}>通知を有効にする</Button>

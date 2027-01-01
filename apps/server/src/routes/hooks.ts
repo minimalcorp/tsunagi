@@ -132,25 +132,21 @@ async function emitAgentNotify(
     select: {
       name: true,
       autoName: true,
-      task: { select: { id: true, title: true, owner: true, repo: true, deletedAt: true } },
       space: { select: { id: true, title: true, path: true, deletedAt: true } },
     },
   });
-  if (!tab) return;
-  const base = { kind, tabId, tabName: tab.name ?? tab.autoName };
-  // タブの持ち主は Task / Space のどちらか一方。削除済みの持ち主のタブは通知しない
-  let payload: AgentNotifyEvent;
-  if (tab.task) {
-    if (tab.task.deletedAt) return;
-    const { id, title, owner, repo } = tab.task;
-    payload = { ...base, ownerKind: 'task', taskId: id, taskTitle: title, owner, repo };
-  } else if (tab.space) {
-    if (tab.space.deletedAt) return;
-    const { id, title, path } = tab.space;
-    payload = { ...base, ownerKind: 'space', spaceId: id, spaceTitle: title, path };
-  } else {
-    return;
-  }
+  // 削除済みの Space のタブは通知しない
+  if (!tab?.space || tab.space.deletedAt) return;
+  const { id, title, path } = tab.space;
+  const payload: AgentNotifyEvent = {
+    kind,
+    tabId,
+    tabName: tab.name ?? tab.autoName,
+    ownerKind: 'space',
+    spaceId: id,
+    spaceTitle: title,
+    path,
+  };
   io.emit('agent-notify', payload);
 }
 
@@ -266,7 +262,7 @@ async function refreshTabAutoName(
   try {
     const title = await adapter.readSessionTitle?.(request);
     if (!title) return;
-    // 名前の変化はタブの持ち主（Task / Space）の画面へ通知する（task:* / space:* を分ける）
+    // 名前の変化はタブの持ち主（Space）の画面へ通知する
     const owner = await setTabAutoName(
       tabId,
       Array.from(title).slice(0, TAB_NAME_MAX_LENGTH).join('')

@@ -93,8 +93,8 @@ export function NotificationSection() {
       <p className="text-sm text-muted-foreground">
         AI
         エージェントの作業が完了したとき、エラーで止まったとき、質問してきたときにデスクトップ通知を送ります（Orgs
-        は対象外）。 クリックするとそのタスク・Space
-        を開きます（サイドバーから外したタスクは通知しません）。設定はすべてのエージェントに共通で、このブラウザだけに保存されます。
+        は対象外）。クリックするとその Space
+        を開きます。設定はすべてのエージェントに共通で、このブラウザだけに保存されます。
       </p>
 
       <div className="flex items-center justify-between gap-4 rounded-md bg-muted/50 p-3">

@@ -286,7 +286,7 @@ export function AgentProfileSection({
       >
         <Field
           label={isGlobal ? 'Default profile' : 'Profile for this scope'}
-          hint={`このスコープのタスクのターミナル・${meta.label} で使うアカウント。変更は開いているタブにも自動で反映されます`}
+          hint={`${isGlobal ? '' : 'この会社の Orgs で動かす '}${meta.label} で使うアカウント。変更は開いているタブにも自動で反映されます`}
         >
           <select
             value={assignment.assigned ?? ''}

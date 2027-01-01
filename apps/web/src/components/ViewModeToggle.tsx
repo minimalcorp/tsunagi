@@ -3,19 +3,19 @@
 import type { ComponentType } from 'react';
 import { Columns2, SquareTerminal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { TaskViewMode } from '@/hooks/useTaskViewMode';
+import type { ViewMode } from '@/hooks/useViewMode';
 import { cn } from '@/lib/utils';
 
 type ToggleIcon = ComponentType<{ className?: string }>;
 
-const OPTIONS: { mode: TaskViewMode; label: string; icon: ToggleIcon }[] = [
+const OPTIONS: { mode: ViewMode; label: string; icon: ToggleIcon }[] = [
   { mode: 'terminal', label: 'Terminal only', icon: SquareTerminal },
   { mode: 'split', label: 'Terminal and editor', icon: Columns2 },
 ];
 
-interface TaskViewModeToggleProps {
-  mode: TaskViewMode;
-  onChange: (mode: TaskViewMode) => void;
+interface ViewModeToggleProps {
+  mode: ViewMode;
+  onChange: (mode: ViewMode) => void;
   /** ボタンの大きさ。他の小さいボタンと並べるときは icon-xs */
   size?: 'icon-xs' | 'icon-lg';
   /** 端末で動くものが決まっている画面では、そのアイコンと名前を出す */
@@ -23,12 +23,12 @@ interface TaskViewModeToggleProps {
 }
 
 /** 左右分割を選べない幅では選択肢が 1 つになるため、呼び出し側で表示しない */
-export function TaskViewModeToggle({
+export function ViewModeToggle({
   mode,
   onChange,
   size = 'icon-xs',
   terminal,
-}: TaskViewModeToggleProps) {
+}: ViewModeToggleProps) {
   return (
     <div
       className="flex shrink-0 items-center rounded-md border border-input"

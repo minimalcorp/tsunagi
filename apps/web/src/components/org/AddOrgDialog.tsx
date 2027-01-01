@@ -8,7 +8,7 @@ import { TRUST_DESCRIPTION } from '@/components/org/TrustReposButton';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { errorMessage, requestData } from '@/components/settings/settings-ui';
 import { shortenPath } from '@/components/space/space-ui';
-import { OwnerAvatar } from '@/components/task-detail/OwnerAvatar';
+import { OwnerAvatar } from '@/components/org/OwnerAvatar';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input } from '@/components/ui/input';
@@ -101,7 +101,7 @@ function RepoRow({
           ) : candidate.cloned ? (
             '追加済み'
           ) : candidate.registered ? (
-            'Tasks で使用中'
+            '登録済み'
           ) : null}
         </span>
       </label>
@@ -147,7 +147,7 @@ export function AddOrgDialog({
       .then((result) => {
         if (cancelled) return;
         setData(result);
-        // Tasks で使っている repo は、そのまま使えるよう最初から選んでおく
+        // 登録済みの repo は、そのまま使えるよう最初から選んでおく
         setChecked(
           new Set(result.candidates.filter((c) => c.registered && !c.cloned).map((c) => keyOf(c)))
         );
